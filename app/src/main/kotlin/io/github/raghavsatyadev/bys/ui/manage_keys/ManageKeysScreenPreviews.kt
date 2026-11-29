@@ -10,13 +10,13 @@ private const val PREVIEW_NOW_MILLIS = 1_730_000_000_000L
 
 private val sampleKeys =
   listOf(
-    APIKeyDetail(appName = "Personal YouTube Project", key = "AIzaSyPreviewKey001", expiry = 0L),
+    APIKeyDetail(appName = "Personal YouTube Project", key = "example-youtube-key-1", expiry = 0L),
     APIKeyDetail(
       appName = "Backup Quota Key",
-      key = "AIzaSyPreviewKey002",
+      key = "example-youtube-key-2",
       expiry = PREVIEW_NOW_MILLIS - 3_600_000L,
     ),
-    APIKeyDetail(appName = "Home Server Key", key = "AIzaSyPreviewKey003", expiry = 0L),
+    APIKeyDetail(appName = "Home Server Key", key = "example-youtube-key-3", expiry = 0L),
   )
 
 @Preview(name = "Light - Populated", showBackground = true)
