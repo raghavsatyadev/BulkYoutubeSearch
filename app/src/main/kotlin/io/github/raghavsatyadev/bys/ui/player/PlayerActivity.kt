@@ -47,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
@@ -304,5 +305,54 @@ fun PlayerScreenContent(
         }
       }
     }
+  }
+}
+
+@Preview(name = "Light - Portrait", showBackground = true)
+@Composable
+private fun PreviewPlayerScreenLight() {
+  AppTheme {
+    PlayerScreenContent(
+      title = "Midnight City (Official Video)",
+      artist = "M83",
+      immersive = false,
+      fullscreen = false,
+      onBack = {},
+      onEnterFullscreen = {},
+    )
+  }
+}
+
+@Preview(
+  name = "Dark - Portrait",
+  showBackground = true,
+  uiMode = Configuration.UI_MODE_NIGHT_YES,
+)
+@Composable
+private fun PreviewPlayerScreenDark() {
+  AppTheme {
+    PlayerScreenContent(
+      title = "Runaway",
+      artist = "AURORA",
+      immersive = false,
+      fullscreen = false,
+      onBack = {},
+      onEnterFullscreen = {},
+    )
+  }
+}
+
+@Preview(name = "Fullscreen", showBackground = true)
+@Composable
+private fun PreviewPlayerScreenFullscreen() {
+  AppTheme {
+    PlayerScreenContent(
+      title = "Midnight City (Official Video)",
+      artist = "M83",
+      immersive = true,
+      fullscreen = true,
+      onBack = {},
+      onEnterFullscreen = {},
+    )
   }
 }

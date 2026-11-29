@@ -2,6 +2,7 @@
 
 package io.github.raghavsatyadev.bys.ui.search
 
+import android.content.res.Configuration
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.animation.AnimatedContent
@@ -52,6 +53,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.raghavsatyadev.bys.R
@@ -61,6 +63,7 @@ import io.github.raghavsatyadev.bys.ui.components.AppTopBar
 import io.github.raghavsatyadev.bys.ui.components.ShapeIcon
 import io.github.raghavsatyadev.bys.ui.components.StatusPill
 import io.github.raghavsatyadev.bys.ui.theme.AppMotion
+import io.github.raghavsatyadev.bys.ui.theme.AppTheme
 import io.github.raghavsatyadev.support.JsonFilePicker
 import io.github.raghavsatyadev.support.extensions.ImplicitIntentExtensions.shareFile
 import io.github.raghavsatyadev.support.extensions.ads.AdExtensions.showInterstitialAd
@@ -239,6 +242,72 @@ fun SearchScreenContent(
           Text(stringResource(android.R.string.ok))
         }
       },
+    )
+  }
+}
+
+@Preview(name = "Light - Initial", showBackground = true)
+@Composable
+private fun PreviewSearchScreenInitialLight() {
+  SearchPreview(selectedFile = null, remainingCount = 0L, keysCount = 0)
+}
+
+@Preview(name = "Light - Ready to Search", showBackground = true)
+@Composable
+private fun PreviewSearchScreenReady() {
+  SearchPreview(selectedFile = "roadtrip_playlist.json", remainingCount = 24L, keysCount = 2)
+}
+
+@Preview(
+  name = "Dark - Searching",
+  showBackground = true,
+  uiMode = Configuration.UI_MODE_NIGHT_YES,
+)
+@Composable
+private fun PreviewSearchScreenSearchingDark() {
+  SearchPreview(
+    selectedFile = "wishlist_2026.json",
+    remainingCount = 42L,
+    keysCount = 3,
+    oneTimeRunning = true,
+    periodicRunning = true,
+  )
+}
+
+@Preview(name = "Invalid File Dialog", showBackground = true)
+@Composable
+private fun PreviewSearchScreenInvalidFileDialog() {
+  SearchPreview(
+    selectedFile = null,
+    remainingCount = 10L,
+    keysCount = 1,
+    invalidFileDialogVisible = true,
+  )
+}
+
+@Composable
+private fun SearchPreview(
+  selectedFile: String?,
+  remainingCount: Long,
+  keysCount: Int,
+  oneTimeRunning: Boolean = false,
+  periodicRunning: Boolean = false,
+  invalidFileDialogVisible: Boolean = false,
+) {
+  AppTheme {
+    SearchScreenContent(
+      selectedFile = selectedFile,
+      remainingCount = remainingCount,
+      keysCount = keysCount,
+      oneTimeRunning = oneTimeRunning,
+      periodicRunning = periodicRunning,
+      invalidFileDialogVisible = invalidFileDialogVisible,
+      onBack = {},
+      onSelectFile = {},
+      onSearch = {},
+      onManageKeys = {},
+      onShareResults = {},
+      onDismissInvalidFile = {},
     )
   }
 }

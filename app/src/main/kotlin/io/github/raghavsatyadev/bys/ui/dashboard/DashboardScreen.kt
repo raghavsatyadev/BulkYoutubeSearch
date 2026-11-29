@@ -2,6 +2,7 @@
 
 package io.github.raghavsatyadev.bys.ui.dashboard
 
+import android.content.res.Configuration
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -38,6 +39,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.RoundedPolygon
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -48,6 +50,7 @@ import io.github.raghavsatyadev.bys.ui.components.AppTopBar
 import io.github.raghavsatyadev.bys.ui.components.ShapeIcon
 import io.github.raghavsatyadev.bys.ui.components.StatusPill
 import io.github.raghavsatyadev.bys.ui.theme.AppMotion
+import io.github.raghavsatyadev.bys.ui.theme.AppTheme
 import io.github.raghavsatyadev.bys.ui.theme.ENTRANCE_DURATION_MILLIS
 import io.github.raghavsatyadev.bys.ui.theme.StaggeredEntrance
 import io.github.raghavsatyadev.bys.ui.theme.staggerDelayMillis
@@ -172,6 +175,69 @@ fun DashboardScreenContent(
         )
       }
     }
+  }
+}
+
+@Preview(name = "Light - Populated", showBackground = true)
+@Composable
+private fun PreviewDashboardScreenLight() {
+  DashboardPreview(
+    foundCount = 412L,
+    remainingCount = 38L,
+    keysCount = 3,
+    searching = false,
+    reviewed = 128,
+  )
+}
+
+@Preview(
+  name = "Dark - Searching",
+  showBackground = true,
+  uiMode = Configuration.UI_MODE_NIGHT_YES,
+)
+@Composable
+private fun PreviewDashboardScreenSearchingDark() {
+  DashboardPreview(
+    foundCount = 124L,
+    remainingCount = 86L,
+    keysCount = 2,
+    searching = true,
+    reviewed = 19,
+  )
+}
+
+@Preview(name = "Empty", showBackground = true)
+@Composable
+private fun PreviewDashboardScreenEmpty() {
+  DashboardPreview(
+    foundCount = 0L,
+    remainingCount = 0L,
+    keysCount = 0,
+    searching = false,
+    reviewed = 0,
+  )
+}
+
+@Composable
+private fun DashboardPreview(
+  foundCount: Long,
+  remainingCount: Long,
+  keysCount: Int,
+  searching: Boolean,
+  reviewed: Int,
+) {
+  AppTheme {
+    DashboardScreenContent(
+      foundCount = foundCount,
+      remainingCount = remainingCount,
+      keysCount = keysCount,
+      searching = searching,
+      reviewSummary = stringResource(R.string.reviewed_of, reviewed, foundCount.toInt()),
+      onSearch = {},
+      onFoundSongs = {},
+      onManageKeys = {},
+      onReview = {},
+    )
   }
 }
 

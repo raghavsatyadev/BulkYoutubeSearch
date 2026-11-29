@@ -35,12 +35,14 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.graphics.shapes.RoundedPolygon
 import com.google.android.gms.ads.AdView
 import io.github.raghavsatyadev.bys.R
+import io.github.raghavsatyadev.bys.ui.theme.AppTheme
 import io.github.raghavsatyadev.support.extensions.ads.AdExtensions.loadAds
 
 /** A flexible top bar that collapses on scroll; shows a back arrow when [onBack] is set. */
@@ -126,6 +128,19 @@ fun StatusPill(text: String, container: Color, content: Color, modifier: Modifie
       text = text,
       style = MaterialTheme.typography.labelLarge,
       modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+    )
+  }
+}
+
+// Render with: android studio render-compose-preview <this file> StatusPillPreview
+@Preview(showBackground = true)
+@Composable
+private fun StatusPillPreview() {
+  AppTheme {
+    StatusPill(
+      text = "Found",
+      container = MaterialTheme.colorScheme.primaryContainer,
+      content = MaterialTheme.colorScheme.onPrimaryContainer,
     )
   }
 }

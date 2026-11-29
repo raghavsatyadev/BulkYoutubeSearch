@@ -2,6 +2,7 @@
 
 package io.github.raghavsatyadev.bys.ui.manage_keys
 
+import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -47,6 +48,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.raghavsatyadev.bys.R
@@ -56,6 +58,7 @@ import io.github.raghavsatyadev.bys.ui.components.AppTopBar
 import io.github.raghavsatyadev.bys.ui.components.EmptyState
 import io.github.raghavsatyadev.bys.ui.components.ShapeIcon
 import io.github.raghavsatyadev.bys.ui.found_songs.DelayedLoading
+import io.github.raghavsatyadev.bys.ui.theme.AppTheme
 import io.github.raghavsatyadev.support.extensions.DateExtensions.formatMillisToDate
 import io.github.raghavsatyadev.support.extensions.ImplicitIntentExtensions.copyToClipboard
 import io.github.raghavsatyadev.support.models.general.APIKeyDetail
@@ -193,6 +196,66 @@ fun ManageKeysScreenContent(
     )
   }
 }
+
+@Preview(name = "Light - Populated", showBackground = true)
+@Composable
+private fun PreviewManageKeysScreenPopulatedLight() {
+  ManageKeysPreview(keys = previewSampleKeys)
+}
+
+@Preview(
+  name = "Dark - Populated",
+  showBackground = true,
+  uiMode = Configuration.UI_MODE_NIGHT_YES,
+)
+@Composable
+private fun PreviewManageKeysScreenPopulatedDark() {
+  ManageKeysPreview(keys = previewSampleKeys)
+}
+
+@Preview(name = "Empty", showBackground = true)
+@Composable
+private fun PreviewManageKeysScreenEmpty() {
+  ManageKeysPreview(keys = emptyList())
+}
+
+@Preview(name = "Add Key Dialog", showBackground = true)
+@Composable
+private fun PreviewManageKeysScreenAddDialog() {
+  ManageKeysPreview(keys = previewSampleKeys, showAddDialog = true)
+}
+
+@Composable
+private fun ManageKeysPreview(keys: List<APIKeyDetail>, showAddDialog: Boolean = false) {
+  AppTheme {
+    ManageKeysScreenContent(
+      keys = keys,
+      onBack = {},
+      onCopyKey = {},
+      onOpenAddDialog = {},
+      onDismissAddDialog = {},
+      onAddKey = { _, _ -> },
+      onRequestDeleteKey = {},
+      onDismissDeleteDialog = {},
+      onConfirmDeleteKey = {},
+      showAddDialog = showAddDialog,
+      nowMillis = PREVIEW_NOW_MILLIS,
+    )
+  }
+}
+
+private const val PREVIEW_NOW_MILLIS = 1_730_000_000_000L
+
+private val previewSampleKeys =
+  listOf(
+    APIKeyDetail(appName = "Personal YouTube Project", key = "example-youtube-key-1", expiry = 0L),
+    APIKeyDetail(
+      appName = "Backup Quota Key",
+      key = "example-youtube-key-2",
+      expiry = PREVIEW_NOW_MILLIS - 3_600_000L,
+    ),
+    APIKeyDetail(appName = "Home Server Key", key = "example-youtube-key-3", expiry = 0L),
+  )
 
 @Composable
 private fun KeyCard(

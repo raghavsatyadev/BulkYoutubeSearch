@@ -2,6 +2,7 @@
 
 package io.github.raghavsatyadev.bys.ui.review
 
+import android.content.res.Configuration
 import android.provider.DocumentsContract
 import android.text.Html
 import android.widget.Toast
@@ -51,6 +52,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
@@ -209,6 +211,42 @@ fun ReviewListScreenContent(
       }
     }
   }
+}
+
+@Preview(name = "Light - All Items", showBackground = true)
+@Composable
+private fun PreviewReviewListScreenAllLight() {
+  ReviewListPreviewHost(items = previewReviewItems, filter = ReviewFilter.ALL)
+}
+
+@Preview(
+  name = "Dark - Backup Warning",
+  showBackground = true,
+  uiMode = Configuration.UI_MODE_NIGHT_YES,
+)
+@Composable
+private fun PreviewReviewListScreenDarkWarning() {
+  ReviewListPreviewHost(
+    items = previewReviewItems,
+    filter = ReviewFilter.NOT_REVIEWED,
+    backupBlocked = true,
+  )
+}
+
+@Preview(name = "Pick Folder Prompt", showBackground = true)
+@Composable
+private fun PreviewReviewListScreenPickFolder() {
+  ReviewListPreviewHost(
+    items = previewReviewItems,
+    filter = ReviewFilter.NOT_REVIEWED,
+    folderUri = "",
+  )
+}
+
+@Preview(name = "Empty Filter", showBackground = true)
+@Composable
+private fun PreviewReviewListScreenEmptyFilter() {
+  ReviewListPreviewHost(items = previewReviewItems.take(1), filter = ReviewFilter.MATCH)
 }
 
 @Composable

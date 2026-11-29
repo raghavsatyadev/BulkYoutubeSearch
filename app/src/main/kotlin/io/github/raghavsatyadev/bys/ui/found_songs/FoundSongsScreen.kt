@@ -3,6 +3,7 @@
 package io.github.raghavsatyadev.bys.ui.found_songs
 
 import android.content.Context
+import android.content.res.Configuration
 import android.text.Html
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
@@ -47,6 +48,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.raghavsatyadev.bys.R
@@ -306,6 +308,40 @@ fun FoundSongsScreenContent(
       onDismiss = onDismissArtistSheet,
     )
   }
+}
+
+@Preview(name = "Light - Populated", showBackground = true)
+@Composable
+private fun PreviewFoundSongsScreenPopulatedLight() {
+  FoundSongsPreviewHost(songs = previewSampleSongs)
+}
+
+@Preview(
+  name = "Dark - Filtered",
+  showBackground = true,
+  uiMode = Configuration.UI_MODE_NIGHT_YES,
+)
+@Composable
+private fun PreviewFoundSongsScreenFilteredDark() {
+  FoundSongsPreviewHost(
+    songs = previewSampleSongs,
+    query = "Run",
+    sort = SongSort.Release,
+    ascending = false,
+    selectedArtists = setOf("AURORA"),
+  )
+}
+
+@Preview(name = "Empty", showBackground = true)
+@Composable
+private fun PreviewFoundSongsScreenEmpty() {
+  FoundSongsPreviewHost(songs = emptyList())
+}
+
+@Preview(name = "No Matches", showBackground = true)
+@Composable
+private fun PreviewFoundSongsScreenNoMatches() {
+  FoundSongsPreviewHost(songs = previewSampleSongs, query = "acoustic live")
 }
 
 private fun filterAndSort(
