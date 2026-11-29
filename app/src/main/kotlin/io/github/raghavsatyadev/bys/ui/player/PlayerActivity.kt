@@ -42,6 +42,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
@@ -117,7 +118,6 @@ class PlayerActivity : ComponentActivity() {
 
   @Composable
   private fun PlayerScreen(song: SongDetail) {
-    val scroll = TopAppBarDefaults.pinnedScrollBehavior()
     var wasFullscreen by remember { mutableStateOf(false) }
     LaunchedEffect(fullscreen) {
       // Leave the orientation alone on open; only undo what full screen changed.
@@ -130,38 +130,25 @@ class PlayerActivity : ComponentActivity() {
       onBackCompleted = { exitFullscreen() },
     )
     val immersive = inPip || fullscreen
-    // The player stays in the same place in the tree in and out of picture-in-picture, so the
-    // video keeps playing; only the chrome around it comes and goes.
-    Scaffold(
-      topBar = {
-        if (!immersive) {
-          AppTopBar(
-            title = stringResource(R.string.now_playing),
-            scrollBehavior = scroll,
-            onBack = ::finish,
-          )
-        }
-      },
-      bottomBar = { if (!immersive) AdBanner() },
-      containerColor =
-        if (fullscreen) MaterialTheme.colorScheme.scrim else MaterialTheme.colorScheme.background,
-    ) { padding ->
-      Column(
-        modifier =
-          Modifier.fillMaxSize()
-            .padding(
-              if (immersive) androidx.compose.foundation.layout.PaddingValues() else padding
-            ),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-      ) {
+    val decodedTitle =
+      remember(song.title) {
+        Html.fromHtml(song.title, Html.FROM_HTML_MODE_COMPACT)?.toString() ?: song.title
+      }
+    val decodedArtist =
+      remember(song.artist) {
+        Html.fromHtml(song.artist, Html.FROM_HTML_MODE_COMPACT)?.toString() ?: song.artist
+      }
+
+    PlayerScreenContent(
+      title = decodedTitle,
+      artist = decodedArtist,
+      immersive = immersive,
+      fullscreen = fullscreen,
+      onBack = ::finish,
+      onEnterFullscreen = { fullscreen = true },
+      playerContent = { frameModifier ->
         AndroidView(
-          modifier =
-            if (immersive) Modifier.fillMaxSize()
-            else
-              Modifier.padding(16.dp)
-                .fillMaxWidth()
-                .aspectRatio(16f / 9f)
-                .clip(MaterialTheme.shapes.large),
+          modifier = frameModifier,
           factory = { context ->
             YouTubePlayerView(context).also { view ->
               lifecycle.addObserver(view)
@@ -193,37 +180,9 @@ class PlayerActivity : ComponentActivity() {
             }
           },
         )
-        if (!immersive) {
-          FilledTonalButton(
-            onClick = { fullscreen = true },
-            shapes = ButtonDefaults.shapes(),
-            modifier = Modifier.padding(horizontal = 16.dp),
-          ) {
-            Icon(
-              painterResource(R.drawable.ic_fullscreen),
-              contentDescription = null,
-              modifier = Modifier.size(ButtonDefaults.IconSize),
-            )
-            Spacer(Modifier.size(ButtonDefaults.IconSpacing))
-            Text(stringResource(R.string.full_screen))
-          }
-          Column(
-            modifier = Modifier.padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-          ) {
-            Text(
-              Html.fromHtml(song.title, Html.FROM_HTML_MODE_COMPACT).toString(),
-              style = MaterialTheme.typography.headlineSmall,
-            )
-            Text(
-              Html.fromHtml(song.artist, Html.FROM_HTML_MODE_COMPACT).toString(),
-              style = MaterialTheme.typography.titleMedium,
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-          }
-        }
-      }
-    }
+      },
+    )
+
     playerFullscreenView?.let { fullView ->
       AndroidView(
         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim),
@@ -260,5 +219,90 @@ class PlayerActivity : ComponentActivity() {
   ) {
     super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
     inPip = isInPictureInPictureMode
+  }
+}
+
+@Composable
+fun PlayerScreenContent(
+  title: String,
+  artist: String,
+  immersive: Boolean,
+  fullscreen: Boolean,
+  onBack: () -> Unit,
+  onEnterFullscreen: () -> Unit,
+  modifier: Modifier = Modifier,
+  playerContent: @Composable (Modifier) -> Unit = { frameModifier ->
+    Box(
+      modifier = frameModifier.background(MaterialTheme.colorScheme.surfaceContainerHighest),
+      contentAlignment = Alignment.Center,
+    ) {
+      Icon(
+        painter = painterResource(R.drawable.ic_play),
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.size(48.dp),
+      )
+    }
+  },
+) {
+  val scroll = TopAppBarDefaults.pinnedScrollBehavior()
+  // The player stays in the same place in the tree in and out of picture-in-picture, so the
+  // video keeps playing; only the chrome around it comes and goes.
+  Scaffold(
+    modifier = modifier,
+    topBar = {
+      if (!immersive) {
+        AppTopBar(
+          title = stringResource(R.string.now_playing),
+          scrollBehavior = scroll,
+          onBack = onBack,
+        )
+      }
+    },
+    bottomBar = { if (!immersive) AdBanner() },
+    containerColor =
+      if (fullscreen) MaterialTheme.colorScheme.scrim else MaterialTheme.colorScheme.background,
+  ) { padding ->
+    Column(
+      modifier =
+        Modifier.fillMaxSize()
+          .padding(if (immersive) androidx.compose.foundation.layout.PaddingValues() else padding),
+      verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+      val frameModifier =
+        if (immersive) Modifier.fillMaxSize()
+        else
+          Modifier.padding(16.dp)
+            .fillMaxWidth()
+            .aspectRatio(16f / 9f)
+            .clip(MaterialTheme.shapes.large)
+      playerContent(frameModifier)
+      if (!immersive) {
+        FilledTonalButton(
+          onClick = onEnterFullscreen,
+          shapes = ButtonDefaults.shapes(),
+          modifier = Modifier.padding(horizontal = 16.dp),
+        ) {
+          Icon(
+            painterResource(R.drawable.ic_fullscreen),
+            contentDescription = null,
+            modifier = Modifier.size(ButtonDefaults.IconSize),
+          )
+          Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+          Text(stringResource(R.string.full_screen))
+        }
+        Column(
+          modifier = Modifier.padding(horizontal = 16.dp),
+          verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+          Text(title, style = MaterialTheme.typography.headlineSmall)
+          Text(
+            artist,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        }
+      }
+    }
   }
 }

@@ -2,12 +2,12 @@
 
 package io.github.raghavsatyadev.bys.ui.review
 
-import android.net.Uri
 import android.provider.DocumentsContract
 import android.text.Html
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -61,13 +61,6 @@ import io.github.raghavsatyadev.bys.ui.components.StatusPill
 import io.github.raghavsatyadev.support.extensions.ImplicitIntentExtensions.shareFile
 import io.github.raghavsatyadev.support.models.db.song_review.ReviewVerdict
 
-/** Where the folder picker opens first: the folder the videos were copied to. */
-private val INITIAL_FOLDER: Uri =
-  DocumentsContract.buildDocumentUri(
-    "com.android.externalstorage.documents",
-    "primary:Movies/BYS",
-  )
-
 @Composable
 fun ReviewListScreen(viewModel: ReviewViewModel, onBack: () -> Unit, onOpen: (String) -> Unit) {
   val context = LocalContext.current
@@ -77,18 +70,64 @@ fun ReviewListScreen(viewModel: ReviewViewModel, onBack: () -> Unit, onOpen: (St
   val folder by viewModel.folderUri.collectAsStateWithLifecycle()
   val scanning by viewModel.scanning.collectAsStateWithLifecycle()
   val backupBlocked by viewModel.backupBlocked.collectAsStateWithLifecycle()
-  val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+  val initialFolder = remember {
+    DocumentsContract.buildDocumentUri(
+      "com.android.externalstorage.documents",
+      "primary:Movies/BYS",
+    )
+  }
   val pickFolder =
     rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
       uri?.let(viewModel::onFolderPicked)
     }
   // Videos may still be arriving on the phone, so each visit looks again.
   LaunchedEffect(Unit) { viewModel.refresh() }
+
+  ReviewListScreenContent(
+    items = items,
+    filter = filter,
+    folderUri = folder,
+    scanning = scanning,
+    backupBlocked = backupBlocked,
+    onFilterSelect = viewModel::setFilter,
+    onBack = onBack,
+    onPickFolder = { pickFolder.launch(initialFolder) },
+    onBackupNow = {
+      viewModel.backupNow { message ->
+        Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+      }
+    },
+    onExportReviews = { viewModel.exportReviews { file -> context.shareFile(file) } },
+    onOpenItem = { item ->
+      viewModel.startQueue(item.key)
+      onOpen(item.key)
+    },
+    visibleItems = visible,
+  )
+}
+
+@Composable
+fun ReviewListScreenContent(
+  items: List<ReviewItem>?,
+  filter: ReviewFilter,
+  folderUri: String?,
+  scanning: Boolean,
+  backupBlocked: Boolean,
+  onFilterSelect: (ReviewFilter) -> Unit,
+  onBack: () -> Unit,
+  onPickFolder: () -> Unit,
+  onBackupNow: () -> Unit,
+  onExportReviews: () -> Unit,
+  onOpenItem: (ReviewItem) -> Unit,
+  modifier: Modifier = Modifier,
+  visibleItems: List<ReviewItem>? = remember(items, filter) { items?.filter(filter::accepts) },
+) {
+  val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
   val all = items.orEmpty()
   val reviewed = remember(all) { all.reviewedCount() }
 
   Scaffold(
-    modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
+    modifier = modifier.nestedScroll(scroll.nestedScrollConnection),
     topBar = {
       AppTopBar(
         title = stringResource(R.string.review_songs),
@@ -96,32 +135,19 @@ fun ReviewListScreen(viewModel: ReviewViewModel, onBack: () -> Unit, onOpen: (St
         scrollBehavior = scroll,
         onBack = onBack,
         actions = {
-          IconButton(
-            onClick = { pickFolder.launch(INITIAL_FOLDER) },
-            shapes = IconButtonDefaults.shapes(),
-          ) {
+          IconButton(onClick = onPickFolder, shapes = IconButtonDefaults.shapes()) {
             Icon(
               painterResource(R.drawable.ic_folder),
               contentDescription = stringResource(R.string.review_change_folder),
             )
           }
-          IconButton(
-            onClick = {
-              viewModel.backupNow { message ->
-                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
-              }
-            },
-            shapes = IconButtonDefaults.shapes(),
-          ) {
+          IconButton(onClick = onBackupNow, shapes = IconButtonDefaults.shapes()) {
             Icon(
               painterResource(R.drawable.ic_backup),
               contentDescription = stringResource(R.string.review_backup_now),
             )
           }
-          IconButton(
-            onClick = { viewModel.exportReviews { file -> context.shareFile(file) } },
-            shapes = IconButtonDefaults.shapes(),
-          ) {
+          IconButton(onClick = onExportReviews, shapes = IconButtonDefaults.shapes()) {
             Icon(
               painterResource(R.drawable.ic_share),
               contentDescription = stringResource(R.string.review_export),
@@ -133,9 +159,9 @@ fun ReviewListScreen(viewModel: ReviewViewModel, onBack: () -> Unit, onOpen: (St
   ) { padding ->
     Column(modifier = Modifier.fillMaxSize().padding(padding)) {
       when {
-        folder == "" -> PickFolderCard { pickFolder.launch(INITIAL_FOLDER) }
+        folderUri == "" -> PickFolderCard(onPick = onPickFolder)
         scanning -> ScanningRow()
-        folder != null -> {
+        folderUri != null -> {
           val withLocal = remember(all) { all.count { it.local != null } }
           Text(
             stringResource(R.string.review_local_found, withLocal, all.size),
@@ -145,21 +171,19 @@ fun ReviewListScreen(viewModel: ReviewViewModel, onBack: () -> Unit, onOpen: (St
           )
         }
       }
-      if (backupBlocked && !folder.isNullOrEmpty()) {
+      if (backupBlocked && !folderUri.isNullOrEmpty()) {
         Text(
           stringResource(R.string.review_backup_blocked),
           style = MaterialTheme.typography.labelMedium,
           color = MaterialTheme.colorScheme.error,
           modifier =
-            Modifier.clickable { pickFolder.launch(INITIAL_FOLDER) }
-              .padding(horizontal = 16.dp, vertical = 4.dp),
+            Modifier.clickable(onClick = onPickFolder).padding(horizontal = 16.dp, vertical = 4.dp),
         )
       }
-      FilterRow(selected = filter, onSelect = viewModel::setFilter)
-      val shown = visible
+      FilterRow(selected = filter, onSelect = onFilterSelect)
       when {
-        shown == null -> Unit
-        shown.isEmpty() ->
+        visibleItems == null -> Unit
+        visibleItems.isEmpty() ->
           EmptyState(
             painter = painterResource(R.drawable.ic_compare),
             title = stringResource(R.string.review_empty_title),
@@ -173,13 +197,10 @@ fun ReviewListScreen(viewModel: ReviewViewModel, onBack: () -> Unit, onOpen: (St
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
           ) {
-            items(shown, key = { it.key }) { item ->
+            items(visibleItems, key = { it.key }) { item ->
               ReviewRow(
                 item = item,
-                onClick = {
-                  viewModel.startQueue(item.key)
-                  onOpen(item.key)
-                },
+                onClick = { onOpenItem(item) },
                 modifier = Modifier.animateItem(),
               )
             }
@@ -263,7 +284,7 @@ private fun ReviewFilter.label(): String =
   )
 
 internal fun htmlText(text: String): String =
-  Html.fromHtml(text, Html.FROM_HTML_MODE_COMPACT).toString()
+  Html.fromHtml(text, Html.FROM_HTML_MODE_COMPACT)?.toString() ?: text
 
 @Composable
 private fun ReviewRow(item: ReviewItem, onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -283,7 +304,11 @@ private fun ReviewRow(item: ReviewItem, onClick: () -> Unit, modifier: Modifier 
         model = song.thumbnailLow.ifEmpty { song.thumbnailHigh },
         contentDescription = null,
         contentScale = ContentScale.Crop,
-        modifier = Modifier.width(96.dp).aspectRatio(16f / 9f).clip(MaterialTheme.shapes.medium),
+        modifier =
+          Modifier.width(96.dp)
+            .aspectRatio(16f / 9f)
+            .clip(MaterialTheme.shapes.medium)
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
       )
       Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(

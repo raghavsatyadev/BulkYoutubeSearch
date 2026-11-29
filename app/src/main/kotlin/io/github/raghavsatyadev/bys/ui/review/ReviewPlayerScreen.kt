@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -56,6 +57,7 @@ import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.options.IFram
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.views.YouTubePlayerView
 import io.github.raghavsatyadev.bys.R
 import io.github.raghavsatyadev.support.Constants.Other.YOUTUBE_LINK
+import io.github.raghavsatyadev.support.models.db.song_review.ReviewVerdict
 
 /**
  * Compares one found song: the YouTube video on top, the local video under it, and the verdict
@@ -75,17 +77,113 @@ fun ReviewPlayerScreen(viewModel: ReviewViewModel, startKey: String, onBack: () 
   var youTubePlaying by remember { mutableStateOf(false) }
   val exo = rememberLocalPlayer()
   val localPlaying = rememberIsPlaying(exo)
+  val local = item?.local
 
+  LaunchedEffect(key, local == null) {
+    if (local == null) exo.clearMediaItems()
+  }
+
+  ReviewPlayerScreenContent(
+    position = index + 1,
+    total = keys.size,
+    itemKey = key,
+    youtubeTitle =
+      item
+        ?.let {
+          remember(it.song.title, it.song.artist) {
+            "${htmlText(it.song.title)} · ${htmlText(it.song.artist)}"
+          }
+        }
+        .orEmpty(),
+    verdict = item?.review?.verdict,
+    localTitle = local?.path?.substringAfterLast('/')?.substringBeforeLast('.') ?: key,
+    hasLocalVideo = local != null,
+    bothPlaying = youTubePlaying || localPlaying,
+    hasPrevious = index > 0,
+    hasNext = index < keys.lastIndex,
+    onBack = onBack,
+    onPrevious = { if (index > 0) index-- },
+    onNext = { if (index < keys.lastIndex) index++ },
+    onMark = { verdict ->
+      val current = item ?: return@ReviewPlayerScreenContent
+      viewModel.mark(current, verdict)
+      // A new verdict moves on to the next song; tapping the same one only clears it.
+      if (current.review?.verdict != verdict && index < keys.lastIndex) index++
+    },
+    onPlayBoth = {
+      youTube?.play()
+      if (exo.mediaItemCount > 0) exo.play()
+    },
+    onPauseBoth = {
+      youTube?.pause()
+      exo.pause()
+    },
+    youTubeVideo = { frameModifier ->
+      YouTubeVideo(
+        videoId = item?.song?.link?.replace(YOUTUBE_LINK, "").orEmpty(),
+        modifier = frameModifier,
+        onPlayer = { youTube = it },
+        onPlayingChange = { youTubePlaying = it },
+      )
+    },
+    localVideo = { frameModifier ->
+      if (local != null) {
+        LocalVideo(
+          exo = exo,
+          uri = local.uri,
+          muted = localMuted,
+          onToggleMute = { localMuted = !localMuted },
+          playing = localPlaying,
+          modifier = frameModifier,
+        )
+      }
+    },
+  )
+}
+
+@Composable
+fun ReviewPlayerScreenContent(
+  position: Int,
+  total: Int,
+  itemKey: String,
+  youtubeTitle: String,
+  verdict: ReviewVerdict?,
+  localTitle: String,
+  hasLocalVideo: Boolean,
+  bothPlaying: Boolean,
+  hasPrevious: Boolean,
+  hasNext: Boolean,
+  onBack: () -> Unit,
+  onPrevious: () -> Unit,
+  onNext: () -> Unit,
+  onMark: (ReviewVerdict) -> Unit,
+  onPlayBoth: () -> Unit,
+  onPauseBoth: () -> Unit,
+  modifier: Modifier = Modifier,
+  youTubeVideo: @Composable (Modifier) -> Unit = { frameModifier ->
+    ReviewVideoPreviewPlaceholder(
+      label = stringResource(R.string.review_youtube),
+      modifier = frameModifier,
+    )
+  },
+  localVideo: @Composable (Modifier) -> Unit = { frameModifier ->
+    ReviewVideoPreviewPlaceholder(
+      label = stringResource(R.string.review_local),
+      modifier = frameModifier,
+    )
+  },
+) {
   Scaffold(
+    modifier = modifier,
     topBar = {
       TopAppBar(
         title = {
           Text(
-            stringResource(R.string.review_position, index + 1, keys.size),
+            stringResource(R.string.review_position, position, total),
             style = MaterialTheme.typography.titleMedium,
           )
         },
-        actions = { Box(Modifier.padding(end = 12.dp)) { VerdictPill(item?.review?.verdict) } },
+        actions = { Box(Modifier.padding(end = 12.dp)) { VerdictPill(verdict) } },
         expandedHeight = 48.dp,
         navigationIcon = {
           IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
@@ -99,17 +197,12 @@ fun ReviewPlayerScreen(viewModel: ReviewViewModel, startKey: String, onBack: () 
     },
     bottomBar = {
       ReviewControls(
-        verdict = item?.review?.verdict,
-        hasPrevious = index > 0,
-        hasNext = index < keys.lastIndex,
-        onPrevious = { if (index > 0) index-- },
-        onNext = { if (index < keys.lastIndex) index++ },
-        onMark = { verdict ->
-          val current = item ?: return@ReviewControls
-          viewModel.mark(current, verdict)
-          // A new verdict moves on to the next song; tapping the same one only clears it.
-          if (current.review?.verdict != verdict && index < keys.lastIndex) index++
-        },
+        verdict = verdict,
+        hasPrevious = hasPrevious,
+        hasNext = hasNext,
+        onPrevious = onPrevious,
+        onNext = onNext,
+        onMark = onMark,
       )
     },
   ) { padding ->
@@ -117,63 +210,51 @@ fun ReviewPlayerScreen(viewModel: ReviewViewModel, startKey: String, onBack: () 
       modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()),
       verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-      YouTubeVideo(
-        videoId = item?.song?.link?.replace(YOUTUBE_LINK, "").orEmpty(),
-        modifier = videoFrame(),
-        onPlayer = { youTube = it },
-        onPlayingChange = { youTubePlaying = it },
-      )
+      youTubeVideo(videoFrame())
       // One short line under each video, so the videos get the height.
-      TitleLine(
-        label = stringResource(R.string.review_youtube),
-        title =
-          item
-            ?.let {
-              remember(it.song.title, it.song.artist) {
-                "${htmlText(it.song.title)} · ${htmlText(it.song.artist)}"
-              }
-            }
-            .orEmpty(),
-      ) {
-        PlayBothButton(
-          playing = youTubePlaying || localPlaying,
-          onPlay = {
-            youTube?.play()
-            if (exo.mediaItemCount > 0) exo.play()
-          },
-          onPause = {
-            youTube?.pause()
-            exo.pause()
-          },
-        )
+      TitleLine(label = stringResource(R.string.review_youtube), title = youtubeTitle) {
+        PlayBothButton(playing = bothPlaying, onPlay = onPlayBoth, onPause = onPauseBoth)
       }
-      val local = item?.local
-      if (local != null) {
-        LocalVideo(
-          exo = exo,
-          uri = local.uri,
-          muted = localMuted,
-          onToggleMute = { localMuted = !localMuted },
-          playing = localPlaying,
-          modifier = videoFrame(),
-        )
+      if (hasLocalVideo) {
+        localVideo(videoFrame())
       } else {
-        LaunchedEffect(key) { exo.clearMediaItems() }
         Box(
           modifier = videoFrame().background(MaterialTheme.colorScheme.surfaceContainerHighest),
           contentAlignment = Alignment.Center,
         ) {
           Text(
-            stringResource(R.string.review_local_missing, key),
+            stringResource(R.string.review_local_missing, itemKey),
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(16.dp),
           )
         }
       }
-      TitleLine(
-        label = stringResource(R.string.review_local),
-        title = local?.path?.substringAfterLast('/')?.substringBeforeLast('.') ?: key,
+      TitleLine(label = stringResource(R.string.review_local), title = localTitle)
+    }
+  }
+}
+
+@Composable
+private fun ReviewVideoPreviewPlaceholder(label: String, modifier: Modifier = Modifier) {
+  Box(
+    modifier = modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest),
+    contentAlignment = Alignment.Center,
+  ) {
+    Column(
+      horizontalAlignment = Alignment.CenterHorizontally,
+      verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+      Icon(
+        painter = painterResource(R.drawable.ic_play),
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.size(40.dp),
+      )
+      Text(
+        text = label,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
     }
   }

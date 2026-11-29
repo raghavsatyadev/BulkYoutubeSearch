@@ -77,7 +77,6 @@ fun SearchScreen(viewModel: AppViewModel, onBack: () -> Unit, onManageKeys: () -
   val oneTime by viewModel.oneTimeRunning.collectAsStateWithLifecycle()
   val periodic by viewModel.periodicRunning.collectAsStateWithLifecycle()
   var invalidFile by remember { mutableStateOf(false) }
-  val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
   val picker =
     rememberLauncherForActivityResult(JsonFilePicker()) { uri ->
@@ -92,8 +91,47 @@ fun SearchScreen(viewModel: AppViewModel, onBack: () -> Unit, onManageKeys: () -
     activity?.showInterstitialAd(action) ?: action()
   }
 
+  SearchScreenContent(
+    selectedFile = selectedFile,
+    remainingCount = remaining,
+    keysCount = keys?.size ?: 0,
+    oneTimeRunning = oneTime,
+    periodicRunning = periodic,
+    invalidFileDialogVisible = invalidFile,
+    onBack = onBack,
+    onSelectFile = { withAd { picker.launch(Unit) } },
+    onSearch = {
+      haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+      withAd { viewModel.searchVideos() }
+    },
+    onManageKeys = onManageKeys,
+    onShareResults = {
+      withAd { viewModel.prepareSharingFile { file -> context.shareFile(file) } }
+    },
+    onDismissInvalidFile = { invalidFile = false },
+  )
+}
+
+@Composable
+fun SearchScreenContent(
+  selectedFile: String?,
+  remainingCount: Long,
+  keysCount: Int,
+  oneTimeRunning: Boolean,
+  periodicRunning: Boolean,
+  invalidFileDialogVisible: Boolean,
+  onBack: () -> Unit,
+  onSelectFile: () -> Unit,
+  onSearch: () -> Unit,
+  onManageKeys: () -> Unit,
+  onShareResults: () -> Unit,
+  onDismissInvalidFile: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
   Scaffold(
-    modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
+    modifier = modifier.nestedScroll(scroll.nestedScrollConnection),
     topBar = { AppTopBar(stringResource(R.string.search_songs), scroll, onBack = onBack) },
     bottomBar = { AdBanner() },
   ) { padding ->
@@ -115,10 +153,7 @@ fun SearchScreen(viewModel: AppViewModel, onBack: () -> Unit, onManageKeys: () -
           style = MaterialTheme.typography.bodyMedium,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        FilledTonalButton(
-          onClick = { withAd { picker.launch(Unit) } },
-          shapes = ButtonDefaults.shapes(),
-        ) {
+        FilledTonalButton(onClick = onSelectFile, shapes = ButtonDefaults.shapes()) {
           Icon(
             painterResource(R.drawable.ic_upload),
             contentDescription = null,
@@ -131,7 +166,7 @@ fun SearchScreen(viewModel: AppViewModel, onBack: () -> Unit, onManageKeys: () -
       StepCard(step = 2, title = stringResource(R.string.step_search), done = false) {
         val fade = AppMotion.dataSpec<Float>()
         AnimatedContent(
-          remaining,
+          remainingCount,
           transitionSpec = { fadeIn(fade) togetherWith fadeOut(fade) },
           label = "remaining",
         ) {
@@ -141,21 +176,21 @@ fun SearchScreen(viewModel: AppViewModel, onBack: () -> Unit, onManageKeys: () -
           )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-          WorkStatus(running = oneTime, label = stringResource(R.string.search_now_status))
-          WorkStatus(running = periodic, label = stringResource(R.string.daily_search_status))
+          WorkStatus(running = oneTimeRunning, label = stringResource(R.string.search_now_status))
+          WorkStatus(
+            running = periodicRunning,
+            label = stringResource(R.string.daily_search_status),
+          )
         }
         Text(
-          pluralStringResource(R.plurals.keys_count, keys?.size ?: 0, keys?.size ?: 0),
+          pluralStringResource(R.plurals.keys_count, keysCount, keysCount),
           style = MaterialTheme.typography.bodyMedium,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
           Button(
-            onClick = {
-              haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-              withAd { viewModel.searchVideos() }
-            },
-            enabled = selectedFile != null && !oneTime,
+            onClick = onSearch,
+            enabled = selectedFile != null && !oneTimeRunning,
             shapes = ButtonDefaults.shapes(),
           ) {
             Icon(
@@ -177,10 +212,7 @@ fun SearchScreen(viewModel: AppViewModel, onBack: () -> Unit, onManageKeys: () -
           style = MaterialTheme.typography.bodyMedium,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        FilledTonalButton(
-          onClick = { withAd { viewModel.prepareSharingFile { file -> context.shareFile(file) } } },
-          shapes = ButtonDefaults.shapes(),
-        ) {
+        FilledTonalButton(onClick = onShareResults, shapes = ButtonDefaults.shapes()) {
           Icon(
             painterResource(R.drawable.ic_share),
             contentDescription = null,
@@ -195,15 +227,15 @@ fun SearchScreen(viewModel: AppViewModel, onBack: () -> Unit, onManageKeys: () -
     }
   }
 
-  if (invalidFile) {
+  if (invalidFileDialogVisible) {
     AlertDialog(
-      onDismissRequest = { invalidFile = false },
+      onDismissRequest = onDismissInvalidFile,
       title = { Text(stringResource(R.string.invalid_file_title)) },
       text = {
         Text(stringResource(io.github.raghavsatyadev.support.R.string.warning_invalid_json_file))
       },
       confirmButton = {
-        TextButton(onClick = { invalidFile = false }, shapes = ButtonDefaults.shapes()) {
+        TextButton(onClick = onDismissInvalidFile, shapes = ButtonDefaults.shapes()) {
           Text(stringResource(android.R.string.ok))
         }
       },

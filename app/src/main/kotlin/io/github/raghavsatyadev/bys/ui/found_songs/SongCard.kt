@@ -1,5 +1,6 @@
 package io.github.raghavsatyadev.bys.ui.found_songs
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -59,7 +60,11 @@ internal fun SongCard(row: SongRow, onClick: () -> Unit, onDelete: () -> Unit) {
         model = song.thumbnailHigh.ifEmpty { song.thumbnailLow },
         contentDescription = null,
         contentScale = ContentScale.Crop,
-        modifier = Modifier.width(120.dp).aspectRatio(16f / 9f).clip(MaterialTheme.shapes.medium),
+        modifier =
+          Modifier.width(120.dp)
+            .aspectRatio(16f / 9f)
+            .clip(MaterialTheme.shapes.medium)
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
       )
       Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(

@@ -44,6 +44,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -99,6 +100,75 @@ fun FoundSongsScreen(
   var ascending by rememberSaveable { mutableStateOf(true) }
   var showArtistSheet by rememberSaveable { mutableStateOf(false) }
 
+  var entranceDone by rememberSaveable { mutableStateOf(false) }
+  LaunchedEffect(songs != null) {
+    if (songs != null && !entranceDone) {
+      delay((ENTRANCE_DURATION_MILLIS + staggerDelayMillis(songs!!.size)).toLong())
+      entranceDone = true
+    }
+  }
+
+  FoundSongsScreenContent(
+    songs = songs,
+    query = query,
+    onQueryChange = { query = it },
+    sort = sort,
+    onSortChange = { sort = it },
+    ascending = ascending,
+    onAscendingChange = { ascending = it },
+    selectedArtists = selectedArtists,
+    onToggleArtist = { artist ->
+      selectedArtists =
+        if (artist in selectedArtists) selectedArtists - artist else selectedArtists + artist
+    },
+    onRemoveArtist = { selectedArtists = selectedArtists - it },
+    onClearArtists = { selectedArtists = emptySet() },
+    showArtistSheet = showArtistSheet,
+    onOpenArtistSheet = { showArtistSheet = true },
+    onDismissArtistSheet = { showArtistSheet = false },
+    onBack = onBack,
+    onSongClick = { song -> onPlay(song, context) },
+    onDeleteSong = { song ->
+      // Removing is a correction: a plain reject buzz and an undo, no flourish.
+      haptic.performHapticFeedback(HapticFeedbackType.Reject)
+      viewModel.deleteSong(song)
+      scope.launch {
+        if (
+          snackbar.showSnackbar(removed, undo, withDismissAction = true) ==
+            SnackbarResult.ActionPerformed
+        ) {
+          viewModel.restoreSong(song)
+        }
+      }
+    },
+    playEntrance = !entranceDone,
+    snackbarHostState = snackbar,
+  )
+}
+
+@Composable
+fun FoundSongsScreenContent(
+  songs: List<SongDetail>?,
+  query: String,
+  onQueryChange: (String) -> Unit,
+  sort: SongSort,
+  onSortChange: (SongSort) -> Unit,
+  ascending: Boolean,
+  onAscendingChange: (Boolean) -> Unit,
+  selectedArtists: Set<String>,
+  onToggleArtist: (String) -> Unit,
+  onRemoveArtist: (String) -> Unit,
+  onClearArtists: () -> Unit,
+  showArtistSheet: Boolean,
+  onOpenArtistSheet: () -> Unit,
+  onDismissArtistSheet: () -> Unit,
+  onBack: () -> Unit,
+  onSongClick: (SongDetail) -> Unit,
+  onDeleteSong: (SongDetail) -> Unit,
+  modifier: Modifier = Modifier,
+  playEntrance: Boolean = false,
+  snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+) {
   val rows =
     remember(songs) { songs?.map { SongRow(it, it.title.fromHtml(), it.artist.fromHtml()) } }
   // Artists with the most songs first, so the likely picks are at the top of the sheet.
@@ -119,14 +189,6 @@ fun FoundSongsScreen(
       rows?.let { filterAndSort(it, query, selectedArtists, sort, ascending) }
     }
 
-  var entranceDone by rememberSaveable { mutableStateOf(false) }
-  LaunchedEffect(songs != null) {
-    if (songs != null && !entranceDone) {
-      delay((ENTRANCE_DURATION_MILLIS + staggerDelayMillis(songs!!.size)).toLong())
-      entranceDone = true
-    }
-  }
-
   // Scrolling down hides the header (there is no top app bar); scrolling up shows it.
   val listState = rememberLazyListState()
   val bars = remember { ScrollBars() }
@@ -143,6 +205,7 @@ fun FoundSongsScreen(
   val hasSongs = !songs.isNullOrEmpty()
 
   Scaffold(
+    modifier = modifier,
     topBar = {
       // Nothing to search yet: a plain bar keeps the title and the way back.
       if (!hasSongs) {
@@ -153,7 +216,7 @@ fun FoundSongsScreen(
         )
       }
     },
-    snackbarHost = { SnackbarHost(snackbar) },
+    snackbarHost = { SnackbarHost(snackbarHostState) },
     bottomBar = { AdBanner() },
   ) { padding ->
     val list = shown
@@ -180,19 +243,19 @@ fun FoundSongsScreen(
           ) {
             FoundSongsHeader(
               query = query,
-              onQueryChange = { query = it },
+              onQueryChange = onQueryChange,
               onSearchFocus = { searchFocused = it },
               shownCount = list.size,
               onBack = onBack,
               sort = sort,
               ascending = ascending,
-              onSort = { sort = it },
-              onDirection = { ascending = it },
+              onSort = onSortChange,
+              onDirection = onAscendingChange,
               // One artist leaves nothing to choose between.
               showArtistFilter = artists.size > 1,
               selectedArtists = selectedArtists,
-              onOpenArtists = { showArtistSheet = true },
-              onRemoveArtist = { selectedArtists = selectedArtists - it },
+              onOpenArtists = onOpenArtistSheet,
+              onRemoveArtist = onRemoveArtist,
             )
           }
           if (list.isEmpty()) {
@@ -217,25 +280,13 @@ fun FoundSongsScreen(
               itemsIndexed(list, key = { _, row -> row.song.id }) { index, row ->
                 StaggeredEntrance(
                   index = index,
-                  play = !entranceDone,
+                  play = playEntrance,
                   modifier = Modifier.animateItem(),
                 ) {
                   SongCard(
                     row = row,
-                    onClick = { onPlay(row.song, context) },
-                    onDelete = {
-                      // Removing is a correction: a plain reject buzz and an undo, no flourish.
-                      haptic.performHapticFeedback(HapticFeedbackType.Reject)
-                      viewModel.deleteSong(row.song)
-                      scope.launch {
-                        if (
-                          snackbar.showSnackbar(removed, undo, withDismissAction = true) ==
-                            SnackbarResult.ActionPerformed
-                        ) {
-                          viewModel.restoreSong(row.song)
-                        }
-                      }
-                    },
+                    onClick = { onSongClick(row.song) },
+                    onDelete = { onDeleteSong(row.song) },
                   )
                 }
               }
@@ -250,12 +301,9 @@ fun FoundSongsScreen(
     ArtistFilterSheet(
       artists = artists,
       selected = selectedArtists,
-      onToggle = { artist ->
-        selectedArtists =
-          if (artist in selectedArtists) selectedArtists - artist else selectedArtists + artist
-      },
-      onClear = { selectedArtists = emptySet() },
-      onDismiss = { showArtistSheet = false },
+      onToggle = onToggleArtist,
+      onClear = onClearArtists,
+      onDismiss = onDismissArtistSheet,
     )
   }
 }
@@ -290,15 +338,19 @@ private fun filterAndSort(
   }
 }
 
-private fun String.fromHtml(): String = Html.fromHtml(this, Html.FROM_HTML_MODE_COMPACT).toString()
+private fun String.fromHtml(): String =
+  Html.fromHtml(this, Html.FROM_HTML_MODE_COMPACT)?.toString() ?: this
 
 /** Shows a loading indicator only if the wait passes ~400 ms, so a fast load never flashes. */
 @Composable
 fun DelayedLoading(modifier: Modifier = Modifier) {
-  var show by remember { mutableStateOf(false) }
-  LaunchedEffect(Unit) {
-    delay(400)
-    show = true
+  val inspecting = LocalInspectionMode.current
+  var show by remember { mutableStateOf(inspecting) }
+  LaunchedEffect(inspecting) {
+    if (!inspecting) {
+      delay(400)
+      show = true
+    }
   }
   Box(modifier = modifier, contentAlignment = Alignment.Center) { if (show) LoadingIndicator() }
 }

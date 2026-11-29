@@ -68,13 +68,58 @@ fun ManageKeysScreen(viewModel: AppViewModel, onBack: () -> Unit) {
   val haptic = LocalHapticFeedback.current
   val snackbar = remember { SnackbarHostState() }
   val scope = rememberCoroutineScope()
-  val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
   var adding by remember { mutableStateOf(false) }
   var deleting by remember { mutableStateOf<APIKeyDetail?>(null) }
   val copied = stringResource(R.string.key_copied)
 
+  ManageKeysScreenContent(
+    keys = keys,
+    onBack = onBack,
+    onCopyKey = { key ->
+      haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+      context.copyToClipboard("API Key", key.key)
+      scope.launch { snackbar.showSnackbar(copied) }
+    },
+    onOpenAddDialog = { adding = true },
+    onDismissAddDialog = { adding = false },
+    onAddKey = { name, key ->
+      viewModel.addKey(name, key)
+      adding = false
+    },
+    onRequestDeleteKey = { deleting = it },
+    onDismissDeleteDialog = { deleting = null },
+    onConfirmDeleteKey = { key ->
+      haptic.performHapticFeedback(HapticFeedbackType.Reject)
+      viewModel.deleteKey(key.key)
+      deleting = null
+    },
+    showAddDialog = adding,
+    keyPendingDelete = deleting,
+    snackbarHostState = snackbar,
+  )
+}
+
+@Composable
+fun ManageKeysScreenContent(
+  keys: List<APIKeyDetail>?,
+  onBack: () -> Unit,
+  onCopyKey: (APIKeyDetail) -> Unit,
+  onOpenAddDialog: () -> Unit,
+  onDismissAddDialog: () -> Unit,
+  onAddKey: (appName: String, apiKey: String) -> Unit,
+  onRequestDeleteKey: (APIKeyDetail) -> Unit,
+  onDismissDeleteDialog: () -> Unit,
+  onConfirmDeleteKey: (APIKeyDetail) -> Unit,
+  modifier: Modifier = Modifier,
+  showAddDialog: Boolean = false,
+  keyPendingDelete: APIKeyDetail? = null,
+  snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+  nowMillis: Long = System.currentTimeMillis(),
+) {
+  val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
   Scaffold(
-    modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
+    modifier = modifier.nestedScroll(scroll.nestedScrollConnection),
     topBar = {
       AppTopBar(
         title = stringResource(R.string.manage_keys),
@@ -85,18 +130,17 @@ fun ManageKeysScreen(viewModel: AppViewModel, onBack: () -> Unit) {
     },
     floatingActionButton = {
       SmallExtendedFloatingActionButton(
-        onClick = { adding = true },
+        onClick = onOpenAddDialog,
         icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
         text = { Text(stringResource(R.string.add_key)) },
       )
     },
-    snackbarHost = { SnackbarHost(snackbar) },
+    snackbarHost = { SnackbarHost(snackbarHostState) },
     bottomBar = { AdBanner() },
   ) { padding ->
-    val list = keys
     when {
-      list == null -> DelayedLoading(Modifier.fillMaxSize().padding(padding))
-      list.isEmpty() ->
+      keys == null -> DelayedLoading(Modifier.fillMaxSize().padding(padding))
+      keys.isEmpty() ->
         EmptyState(
           painter = painterResource(R.drawable.ic_key),
           title = stringResource(R.string.no_keys_title),
@@ -115,50 +159,34 @@ fun ManageKeysScreen(viewModel: AppViewModel, onBack: () -> Unit) {
             ),
           verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-          items(list, key = { it.key }) { key ->
+          items(keys, key = { it.key }) { key ->
             KeyCard(
               key = key,
+              nowMillis = nowMillis,
               modifier = Modifier.animateItem(),
-              onCopy = {
-                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                context.copyToClipboard("API Key", key.key)
-                scope.launch { snackbar.showSnackbar(copied) }
-              },
-              onDelete = { deleting = key },
+              onCopy = { onCopyKey(key) },
+              onDelete = { onRequestDeleteKey(key) },
             )
           }
         }
     }
   }
 
-  if (adding) {
-    AddKeyDialog(
-      onDismiss = { adding = false },
-      onAdd = { name, key ->
-        viewModel.addKey(name, key)
-        adding = false
-      },
-    )
+  if (showAddDialog) {
+    AddKeyDialog(onDismiss = onDismissAddDialog, onAdd = onAddKey)
   }
-  deleting?.let { key ->
+  keyPendingDelete?.let { key ->
     AlertDialog(
-      onDismissRequest = { deleting = null },
+      onDismissRequest = onDismissDeleteDialog,
       title = { Text(stringResource(R.string.confirm_delete_key_title)) },
       text = { Text(stringResource(R.string.confirm_delete_key_message)) },
       confirmButton = {
-        TextButton(
-          onClick = {
-            haptic.performHapticFeedback(HapticFeedbackType.Reject)
-            viewModel.deleteKey(key.key)
-            deleting = null
-          },
-          shapes = ButtonDefaults.shapes(),
-        ) {
+        TextButton(onClick = { onConfirmDeleteKey(key) }, shapes = ButtonDefaults.shapes()) {
           Text(stringResource(R.string.delete_key), color = MaterialTheme.colorScheme.error)
         }
       },
       dismissButton = {
-        TextButton(onClick = { deleting = null }, shapes = ButtonDefaults.shapes()) {
+        TextButton(onClick = onDismissDeleteDialog, shapes = ButtonDefaults.shapes()) {
           Text(stringResource(android.R.string.cancel))
         }
       },
@@ -169,13 +197,14 @@ fun ManageKeysScreen(viewModel: AppViewModel, onBack: () -> Unit) {
 @Composable
 private fun KeyCard(
   key: APIKeyDetail,
+  nowMillis: Long,
   modifier: Modifier,
   onCopy: () -> Unit,
   onDelete: () -> Unit,
 ) {
   // A key that hit its daily quota is marked with that time and is usable again a day later.
   val resetAt = key.expiry + DAY_MILLIS
-  val expired = key.expiry > 0 && resetAt > System.currentTimeMillis()
+  val expired = key.expiry > 0 && resetAt > nowMillis
   Card(
     modifier = modifier.fillMaxWidth(),
     shape = MaterialTheme.shapes.large,

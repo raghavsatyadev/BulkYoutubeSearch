@@ -67,7 +67,6 @@ fun DashboardScreen(
   val keys by viewModel.keys.collectAsStateWithLifecycle()
   val oneTime by viewModel.oneTimeRunning.collectAsStateWithLifecycle()
   val periodic by viewModel.periodicRunning.collectAsStateWithLifecycle()
-  val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
   // The cards cascade in on the first open only, never on the way back.
   var entranceDone by rememberSaveable { mutableStateOf(false) }
@@ -76,8 +75,38 @@ fun DashboardScreen(
     entranceDone = true
   }
 
+  DashboardScreenContent(
+    foundCount = found,
+    remainingCount = remaining,
+    keysCount = keys?.size ?: 0,
+    searching = oneTime || periodic,
+    reviewSummary = reviewSummary,
+    onSearch = onSearch,
+    onFoundSongs = onFoundSongs,
+    onManageKeys = onManageKeys,
+    onReview = onReview,
+    playEntrance = !entranceDone,
+  )
+}
+
+@Composable
+fun DashboardScreenContent(
+  foundCount: Long,
+  remainingCount: Long,
+  keysCount: Int,
+  searching: Boolean,
+  reviewSummary: String,
+  onSearch: () -> Unit,
+  onFoundSongs: () -> Unit,
+  onManageKeys: () -> Unit,
+  onReview: () -> Unit,
+  modifier: Modifier = Modifier,
+  playEntrance: Boolean = false,
+) {
+  val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
   Scaffold(
-    modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
+    modifier = modifier.nestedScroll(scroll.nestedScrollConnection),
     topBar = {
       AppTopBar(
         title = stringResource(R.string.app_title),
@@ -95,10 +124,10 @@ fun DashboardScreen(
           .padding(horizontal = 16.dp, vertical = 8.dp),
       verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-      StaggeredEntrance(index = 0, play = !entranceDone) {
-        SummaryCard(found = found, remaining = remaining, searching = oneTime || periodic)
+      StaggeredEntrance(index = 0, play = playEntrance) {
+        SummaryCard(found = foundCount, remaining = remainingCount, searching = searching)
       }
-      StaggeredEntrance(index = 1, play = !entranceDone) {
+      StaggeredEntrance(index = 1, play = playEntrance) {
         ActionCard(
           title = stringResource(R.string.search_songs),
           body = stringResource(R.string.search_songs_hint),
@@ -109,10 +138,10 @@ fun DashboardScreen(
           onClick = onSearch,
         )
       }
-      StaggeredEntrance(index = 2, play = !entranceDone) {
+      StaggeredEntrance(index = 2, play = playEntrance) {
         ActionCard(
           title = stringResource(R.string.found_songs),
-          body = pluralString(R.plurals.songs_count, found.toInt()),
+          body = pluralString(R.plurals.songs_count, foundCount.toInt()),
           painter = painterResource(R.drawable.ic_library_music),
           container = MaterialTheme.colorScheme.tertiaryContainer,
           content = MaterialTheme.colorScheme.onTertiaryContainer,
@@ -120,7 +149,7 @@ fun DashboardScreen(
           onClick = onFoundSongs,
         )
       }
-      StaggeredEntrance(index = 3, play = !entranceDone) {
+      StaggeredEntrance(index = 3, play = playEntrance) {
         ActionCard(
           title = stringResource(R.string.review_songs),
           body = reviewSummary,
@@ -131,10 +160,10 @@ fun DashboardScreen(
           onClick = onReview,
         )
       }
-      StaggeredEntrance(index = 4, play = !entranceDone) {
+      StaggeredEntrance(index = 4, play = playEntrance) {
         ActionCard(
           title = stringResource(R.string.manage_keys),
-          body = pluralString(R.plurals.keys_count, keys?.size ?: 0),
+          body = pluralString(R.plurals.keys_count, keysCount),
           painter = painterResource(R.drawable.ic_key),
           container = MaterialTheme.colorScheme.secondaryContainer,
           content = MaterialTheme.colorScheme.onSecondaryContainer,
