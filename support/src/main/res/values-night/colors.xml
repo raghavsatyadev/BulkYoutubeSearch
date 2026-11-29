@@ -1,78 +1,51 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <color name="md_theme_primary_dark" tools:ignore="MissingDefaultResource">#B6C4FF</color>
-    <color name="md_theme_onPrimary_dark" tools:ignore="MissingDefaultResource">#1E2D61</color>
-    <color name="md_theme_primaryContainer_dark" tools:ignore="MissingDefaultResource">#354479
-    </color>
-    <color name="md_theme_onPrimaryContainer_dark" tools:ignore="MissingDefaultResource">#DCE1FF
-    </color>
-    <color name="md_theme_secondary_dark" tools:ignore="MissingDefaultResource">#C2C5DD</color>
-    <color name="md_theme_onSecondary_dark" tools:ignore="MissingDefaultResource">#2B3042</color>
-    <color name="md_theme_secondaryContainer_dark" tools:ignore="MissingDefaultResource">#424659
-    </color>
-    <color name="md_theme_onSecondaryContainer_dark" tools:ignore="MissingDefaultResource">#DEE1F9
-    </color>
-    <color name="md_theme_tertiary_dark" tools:ignore="MissingDefaultResource">#88D1EC</color>
-    <color name="md_theme_onTertiary_dark" tools:ignore="MissingDefaultResource">#003544</color>
-    <color name="md_theme_tertiaryContainer_dark" tools:ignore="MissingDefaultResource">#004D61
-    </color>
-    <color name="md_theme_onTertiaryContainer_dark" tools:ignore="MissingDefaultResource">#B7EAFF
-    </color>
-    <color name="md_theme_error_dark" tools:ignore="MissingDefaultResource">#FFB4AB</color>
-    <color name="md_theme_onError_dark" tools:ignore="MissingDefaultResource">#690005</color>
-    <color name="md_theme_errorContainer_dark" tools:ignore="MissingDefaultResource">#93000A</color>
-    <color name="md_theme_onErrorContainer_dark" tools:ignore="MissingDefaultResource">#FFDAD6
-    </color>
-    <color name="md_theme_background_dark" tools:ignore="MissingDefaultResource">#121318</color>
-    <color name="md_theme_onBackground_dark" tools:ignore="MissingDefaultResource">#E3E1E9</color>
-    <color name="md_theme_surface_dark" tools:ignore="MissingDefaultResource">#121318</color>
-    <color name="md_theme_onSurface_dark" tools:ignore="MissingDefaultResource">#E3E1E9</color>
-    <color name="md_theme_surfaceVariant_dark" tools:ignore="MissingDefaultResource">#45464F</color>
-    <color name="md_theme_onSurfaceVariant_dark" tools:ignore="MissingDefaultResource">#C6C5D0
-    </color>
-    <color name="md_theme_outline_dark" tools:ignore="MissingDefaultResource">#90909A</color>
-    <color name="md_theme_outlineVariant_dark" tools:ignore="MissingDefaultResource">#45464F</color>
+    <color name="md_theme_primary_dark" tools:ignore="MissingDefaultResource">#AFBFFC</color>
+    <color name="md_theme_onPrimary_dark" tools:ignore="MissingDefaultResource">#2A396D</color>
+    <color name="md_theme_primaryContainer_dark" tools:ignore="MissingDefaultResource">#354479</color>
+    <color name="md_theme_onPrimaryContainer_dark" tools:ignore="MissingDefaultResource">#C3CEFF</color>
+    <color name="md_theme_secondary_dark" tools:ignore="MissingDefaultResource">#B1CCC3</color>
+    <color name="md_theme_onSecondary_dark" tools:ignore="MissingDefaultResource">#2D453E</color>
+    <color name="md_theme_secondaryContainer_dark" tools:ignore="MissingDefaultResource">#122A24</color>
+    <color name="md_theme_onSecondaryContainer_dark" tools:ignore="MissingDefaultResource">#8FA9A1</color>
+    <color name="md_theme_tertiary_dark" tools:ignore="MissingDefaultResource">#A7E6FF</color>
+    <color name="md_theme_onTertiary_dark" tools:ignore="MissingDefaultResource">#00566B</color>
+    <color name="md_theme_tertiaryContainer_dark" tools:ignore="MissingDefaultResource">#90D9F4</color>
+    <color name="md_theme_onTertiaryContainer_dark" tools:ignore="MissingDefaultResource">#004C5F</color>
+    <color name="md_theme_error_dark" tools:ignore="MissingDefaultResource">#FD6F85</color>
+    <color name="md_theme_onError_dark" tools:ignore="MissingDefaultResource">#490013</color>
+    <color name="md_theme_errorContainer_dark" tools:ignore="MissingDefaultResource">#8A1632</color>
+    <color name="md_theme_onErrorContainer_dark" tools:ignore="MissingDefaultResource">#FF97A3</color>
+    <color name="md_theme_background_dark" tools:ignore="MissingDefaultResource">#0A0D1B</color>
+    <color name="md_theme_onBackground_dark" tools:ignore="MissingDefaultResource">#E0E4FF</color>
+    <color name="md_theme_surface_dark" tools:ignore="MissingDefaultResource">#0A0D1B</color>
+    <color name="md_theme_onSurface_dark" tools:ignore="MissingDefaultResource">#E0E4FF</color>
+    <color name="md_theme_surfaceVariant_dark" tools:ignore="MissingDefaultResource">#1D243F</color>
+    <color name="md_theme_onSurfaceVariant_dark" tools:ignore="MissingDefaultResource">#A2AACB</color>
+    <color name="md_theme_outline_dark" tools:ignore="MissingDefaultResource">#6D7493</color>
+    <color name="md_theme_outlineVariant_dark" tools:ignore="MissingDefaultResource">#3F4764</color>
     <color name="md_theme_scrim_dark" tools:ignore="MissingDefaultResource">#000000</color>
-    <color name="md_theme_inverseSurface_dark" tools:ignore="MissingDefaultResource">#E3E1E9</color>
-    <color name="md_theme_inverseOnSurface_dark" tools:ignore="MissingDefaultResource">#2F3036
-    </color>
-    <color name="md_theme_inversePrimary_dark" tools:ignore="MissingDefaultResource">#4D5C92</color>
-    <color name="md_theme_primaryFixed_dark" tools:ignore="MissingDefaultResource">#DCE1FF</color>
-    <color name="md_theme_onPrimaryFixed_dark" tools:ignore="MissingDefaultResource">#04164B</color>
-    <color name="md_theme_primaryFixedDim_dark" tools:ignore="MissingDefaultResource">#B6C4FF
-    </color>
-    <color name="md_theme_onPrimaryFixedVariant_dark" tools:ignore="MissingDefaultResource">
-        #354479
-    </color>
-    <color name="md_theme_secondaryFixed_dark" tools:ignore="MissingDefaultResource">#DEE1F9</color>
-    <color name="md_theme_onSecondaryFixed_dark" tools:ignore="MissingDefaultResource">#161B2C
-    </color>
-    <color name="md_theme_secondaryFixedDim_dark" tools:ignore="MissingDefaultResource">#C2C5DD
-    </color>
-    <color name="md_theme_onSecondaryFixedVariant_dark" tools:ignore="MissingDefaultResource">
-        #424659
-    </color>
-    <color name="md_theme_tertiaryFixed_dark" tools:ignore="MissingDefaultResource">#B7EAFF</color>
-    <color name="md_theme_onTertiaryFixed_dark" tools:ignore="MissingDefaultResource">#001F28
-    </color>
-    <color name="md_theme_tertiaryFixedDim_dark" tools:ignore="MissingDefaultResource">#88D1EC
-    </color>
-    <color name="md_theme_onTertiaryFixedVariant_dark" tools:ignore="MissingDefaultResource">
-        #004D61
-    </color>
-    <color name="md_theme_surfaceDim_dark" tools:ignore="MissingDefaultResource">#121318</color>
-    <color name="md_theme_surfaceBright_dark" tools:ignore="MissingDefaultResource">#38393F</color>
-    <color name="md_theme_surfaceContainerLowest_dark" tools:ignore="MissingDefaultResource">
-        #0D0E13
-    </color>
-    <color name="md_theme_surfaceContainerLow_dark" tools:ignore="MissingDefaultResource">#1A1B21
-    </color>
-    <color name="md_theme_surfaceContainer_dark" tools:ignore="MissingDefaultResource">#1E1F25
-    </color>
-    <color name="md_theme_surfaceContainerHigh_dark" tools:ignore="MissingDefaultResource">#292A2F
-    </color>
-    <color name="md_theme_surfaceContainerHighest_dark" tools:ignore="MissingDefaultResource">
-        #34343A
-    </color>
+    <color name="md_theme_inverseSurface_dark" tools:ignore="MissingDefaultResource">#FAF8FF</color>
+    <color name="md_theme_inverseOnSurface_dark" tools:ignore="MissingDefaultResource">#515465</color>
+    <color name="md_theme_inversePrimary_dark" tools:ignore="MissingDefaultResource">#4D5C93</color>
+    <color name="md_theme_primaryFixed_dark" tools:ignore="MissingDefaultResource">#AFBFFC</color>
+    <color name="md_theme_onPrimaryFixed_dark" tools:ignore="MissingDefaultResource">#132457</color>
+    <color name="md_theme_primaryFixedDim_dark" tools:ignore="MissingDefaultResource">#A2B1ED</color>
+    <color name="md_theme_onPrimaryFixedVariant_dark" tools:ignore="MissingDefaultResource">#334277</color>
+    <color name="md_theme_secondaryFixed_dark" tools:ignore="MissingDefaultResource">#DBF7ED</color>
+    <color name="md_theme_onSecondaryFixed_dark" tools:ignore="MissingDefaultResource">#354D46</color>
+    <color name="md_theme_secondaryFixedDim_dark" tools:ignore="MissingDefaultResource">#CDE8DF</color>
+    <color name="md_theme_onSecondaryFixedVariant_dark" tools:ignore="MissingDefaultResource">#516962</color>
+    <color name="md_theme_tertiaryFixed_dark" tools:ignore="MissingDefaultResource">#90D9F4</color>
+    <color name="md_theme_onTertiaryFixed_dark" tools:ignore="MissingDefaultResource">#003746</color>
+    <color name="md_theme_tertiaryFixedDim_dark" tools:ignore="MissingDefaultResource">#82CBE6</color>
+    <color name="md_theme_onTertiaryFixedVariant_dark" tools:ignore="MissingDefaultResource">#00566B</color>
+    <color name="md_theme_surfaceDim_dark" tools:ignore="MissingDefaultResource">#0A0D1B</color>
+    <color name="md_theme_surfaceBright_dark" tools:ignore="MissingDefaultResource">#222B49</color>
+    <color name="md_theme_surfaceContainerLowest_dark" tools:ignore="MissingDefaultResource">#000000</color>
+    <color name="md_theme_surfaceContainerLow_dark" tools:ignore="MissingDefaultResource">#0E1323</color>
+    <color name="md_theme_surfaceContainer_dark" tools:ignore="MissingDefaultResource">#13192D</color>
+    <color name="md_theme_surfaceContainerHigh_dark" tools:ignore="MissingDefaultResource">#181E36</color>
+    <color name="md_theme_surfaceContainerHighest_dark" tools:ignore="MissingDefaultResource">#1D243F</color>
     <color name="md_theme_primary_mediumContrast_dark" tools:ignore="MissingDefaultResource">
         #D4DBFF
     </color>
