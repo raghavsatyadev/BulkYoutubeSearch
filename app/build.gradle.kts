@@ -37,7 +37,7 @@ kotlin { jvmToolchain(21) }
 
 android {
   namespace = libs.versions.nameSpace.get()
-  compileSdk { version = release(libs.versions.compileSdk.get().toInt()) { minorApiLevel = 1 } }
+  compileSdk { version = release(libs.versions.compileSdk.get().toInt()) { minorApiLevel = 2 } }
   // compileSdkPreview = libs.versions.compileSdkPreview.get()
   buildToolsVersion = libs.versions.buildTools.get()
 
