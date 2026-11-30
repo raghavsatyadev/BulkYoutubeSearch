@@ -10,8 +10,6 @@ import androidx.activity.viewModels
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -23,7 +21,6 @@ import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.IntOffset
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -90,20 +87,9 @@ private fun sharedAxisX(
       fadeOut(motion.fastEffectsSpec()))
 }
 
-/**
- * Predictive back: exact reverse of forward [sharedAxisX], scrubbed linearly (`0f..1f`) by
- * NavDisplay with the swipe progress.
- */
-private fun predictivePopTransition(animate: Boolean): ContentTransform {
-  if (!animate) return EnterTransition.None togetherWith ExitTransition.None
-  val linearFloat = tween<Float>(PREDICTIVE_BACK_MS, easing = LinearEasing)
-  val linearOffset = tween<IntOffset>(PREDICTIVE_BACK_MS, easing = LinearEasing)
-  val enter = slideInHorizontally(linearOffset) { -(it * 0.3f).toInt() } + fadeIn(linearFloat)
-  val exit = slideOutHorizontally(linearOffset) { (it * 0.3f).toInt() } + fadeOut(linearFloat)
-  return enter togetherWith exit
-}
-
-private const val PREDICTIVE_BACK_MS = 300
+private fun popTransition(motion: MotionScheme, animate: Boolean): ContentTransform =
+  if (!animate) EnterTransition.None togetherWith ExitTransition.None
+  else sharedAxisX(motion, forward = false, animate = true)
 
 @Composable
 private fun BysApp(viewModel: AppViewModel, reviewViewModel: ReviewViewModel) {
@@ -120,8 +106,8 @@ private fun BysApp(viewModel: AppViewModel, reviewViewModel: ReviewViewModel) {
         rememberViewModelStoreNavEntryDecorator(),
       ),
     transitionSpec = { sharedAxisX(motion, forward = true, animate) },
-    popTransitionSpec = { sharedAxisX(motion, forward = false, animate) },
-    predictivePopTransitionSpec = { predictivePopTransition(animate) },
+    popTransitionSpec = { popTransition(motion, animate) },
+    predictivePopTransitionSpec = { popTransition(motion, animate) },
     entryProvider =
       entryProvider {
         entry<Dashboard> {
