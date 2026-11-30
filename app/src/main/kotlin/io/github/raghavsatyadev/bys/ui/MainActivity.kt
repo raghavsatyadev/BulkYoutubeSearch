@@ -14,8 +14,6 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
@@ -24,7 +22,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -35,7 +32,6 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
-import androidx.navigationevent.NavigationEvent
 import io.github.raghavsatyadev.bys.R
 import io.github.raghavsatyadev.bys.ui.dashboard.DashboardScreen
 import io.github.raghavsatyadev.bys.ui.found_songs.FoundSongsScreen
@@ -95,39 +91,15 @@ private fun sharedAxisX(
 }
 
 /**
- * Edge-aware linear predictive back: NavDisplay scrubs this with the swipe progress (`0f..1f`), so
- * every part uses [LinearEasing] of equal length and fades only in the final third.
+ * Predictive back: exact reverse of forward [sharedAxisX], scrubbed linearly (`0f..1f`) by
+ * NavDisplay with the swipe progress.
  */
-private fun predictivePopTransition(swipeEdge: Int, animate: Boolean): ContentTransform {
+private fun predictivePopTransition(animate: Boolean): ContentTransform {
   if (!animate) return EnterTransition.None togetherWith ExitTransition.None
-  val slideDir =
-    when (swipeEdge) {
-      NavigationEvent.EDGE_LEFT -> 1
-      NavigationEvent.EDGE_RIGHT -> -1
-      else -> 0
-    }
-  val pivotX =
-    when (swipeEdge) {
-      NavigationEvent.EDGE_LEFT -> 0.75f
-      NavigationEvent.EDGE_RIGHT -> 0.25f
-      else -> 0.5f
-    }
   val linearFloat = tween<Float>(PREDICTIVE_BACK_MS, easing = LinearEasing)
   val linearOffset = tween<IntOffset>(PREDICTIVE_BACK_MS, easing = LinearEasing)
-  val enter =
-    scaleIn(linearFloat, initialScale = 0.94f) +
-      slideInHorizontally(linearOffset) { -slideDir * (it / 12) } +
-      fadeIn(linearFloat, initialAlpha = 0.85f)
-  val exit =
-    scaleOut(linearFloat, targetScale = 0.88f, transformOrigin = TransformOrigin(pivotX, 0.5f)) +
-      slideOutHorizontally(linearOffset) { slideDir * (it / 8) } +
-      fadeOut(
-        tween(
-          durationMillis = PREDICTIVE_BACK_MS / 3,
-          delayMillis = PREDICTIVE_BACK_MS * 2 / 3,
-          easing = LinearEasing,
-        )
-      )
+  val enter = slideInHorizontally(linearOffset) { -(it * 0.3f).toInt() } + fadeIn(linearFloat)
+  val exit = slideOutHorizontally(linearOffset) { (it * 0.3f).toInt() } + fadeOut(linearFloat)
   return enter togetherWith exit
 }
 
@@ -149,7 +121,7 @@ private fun BysApp(viewModel: AppViewModel, reviewViewModel: ReviewViewModel) {
       ),
     transitionSpec = { sharedAxisX(motion, forward = true, animate) },
     popTransitionSpec = { sharedAxisX(motion, forward = false, animate) },
-    predictivePopTransitionSpec = { swipeEdge -> predictivePopTransition(swipeEdge, animate) },
+    predictivePopTransitionSpec = { predictivePopTransition(animate) },
     entryProvider =
       entryProvider {
         entry<Dashboard> {
