@@ -47,7 +47,7 @@ object AppLog {
   }
 
   private fun logReleaseException(isLocal: Boolean, throwable: Throwable? = null) {
-    if (!isLocal) {
+    if (!isLocal && !BuildConfig.DEBUG) {
       throwable?.let { Firebase.crashlytics.recordException(it) }
     }
   }

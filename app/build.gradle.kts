@@ -156,6 +156,13 @@ androidComponents {
   }
 }
 
+// DevDebug uses io.github.raghavsatyadev.bys.debug without Firebase registration.
+tasks.configureEach {
+  if (name == "processDevDebugGoogleServices") {
+    enabled = false
+  }
+}
+
 dependencies {
   implementation(project(path = ":support"))
 

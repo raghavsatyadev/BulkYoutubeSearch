@@ -13,7 +13,6 @@ import com.google.android.gms.ads.MobileAds
 import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
 import com.google.firebase.appcheck.appCheck
-import com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory
 import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory
 import io.github.raghavsatyadev.support.AppLog
 import io.github.raghavsatyadev.support.BuildConfig
@@ -80,14 +79,12 @@ class CoreApp : Application(), CoroutineScope {
   private fun setupGoogleServices() {
     if (checkPlayServiceAvailability()) {
       MobileAds.initialize(this)
-      FirebaseApp.initializeApp(this)
-      Firebase.appCheck.installAppCheckProviderFactory(
-        if (!BuildConfig.DEBUG) {
-          DebugAppCheckProviderFactory.getInstance()
-        } else {
+      if (!BuildConfig.DEBUG) {
+        FirebaseApp.initializeApp(this)
+        Firebase.appCheck.installAppCheckProviderFactory(
           PlayIntegrityAppCheckProviderFactory.getInstance()
-        }
-      )
+        )
+      }
     } else {
       Toast.makeText(this, R.string.warning_update_play_service, Toast.LENGTH_SHORT).show()
     }

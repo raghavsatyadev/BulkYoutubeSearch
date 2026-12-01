@@ -1,7 +1,7 @@
 [versions]
 
 # App Name
-debugAppName = "BYS"
+debugAppName = "BYS [D]"
 betaAppName = "BYS Beta"
 releaseAppName = "BYS"
 
@@ -10,7 +10,7 @@ apkName = "BYS"
 
 # Package Names
 nameSpace = "io.github.raghavsatyadev.bys"
-appIdDev = "io.github.raghavsatyadev.bys"
+appIdDev = "io.github.raghavsatyadev.bys.debug"
 appIdProd = "io.github.raghavsatyadev.bys"
 supportId = "io.github.raghavsatyadev.support"
 # SDK Versions
