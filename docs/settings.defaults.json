@@ -1,0 +1,7 @@
+{
+  "$schema": "https://raw.githubusercontent.com/raghavsatyadev/BulkYoutubeSearch/master/docs/settings.schema.json",
+  "schemaVersion": 1,
+  "app": "bys",
+  "apiKeys": [],
+  "reviewFolderUri": null
+}

@@ -5,23 +5,46 @@
   "description": "Every BulkYoutubeSearch user setting. On import every field is optional: a field left out keeps its current value. Unknown keys are reported in settings-import.result.json and otherwise ignored.",
   "type": "object",
   "properties": {
-    "$schema": { "type": "string" },
-    "schemaVersion": { "const": 1 },
-    "app": { "const": "bys" },
+    "$schema": {
+      "description": "Optional link to this schema; the app ignores it.",
+      "type": "string"
+    },
+    "schemaVersion": {
+      "description": "Format version of this file; 1.",
+      "const": 1
+    },
+    "app": {
+      "description": "Which app the file is for; must be \"bys\" when present.",
+      "const": "bys"
+    },
     "apiKeys": {
       "type": "array",
       "description": "YouTube Data API v3 keys the search rotates through. Replaces the whole list. Exported in plain text.",
       "items": {
         "type": "object",
-        "required": ["appName", "key"],
+        "required": [
+          "appName",
+          "key"
+        ],
         "properties": {
-          "appName": { "type": "string", "minLength": 1, "description": "Label for the key, e.g. the Google Cloud project name." },
-          "key": { "type": "string", "minLength": 1 }
+          "appName": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Label for the key, e.g. the Google Cloud project name."
+          },
+          "key": {
+            "description": "The YouTube Data API v3 key itself (plain text).",
+            "type": "string",
+            "minLength": 1
+          }
         }
       }
     },
     "reviewFolderUri": {
-      "type": ["string", "null"],
+      "type": [
+        "string",
+        "null"
+      ],
       "description": "Folder of local videos for Review (and DB backups), as a content:// tree URI. Import accepts only null (forget it) or a folder the app already holds permission for; pick new folders in the app."
     }
   }
