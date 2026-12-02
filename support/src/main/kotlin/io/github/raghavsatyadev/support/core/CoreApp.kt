@@ -22,6 +22,8 @@ import io.github.raghavsatyadev.support.extensions.AppExtensions.kotlinFileName
 import io.github.raghavsatyadev.support.extensions.GoogleExtensions.checkPlayServiceAvailability
 import io.github.raghavsatyadev.support.networking.KtorUtil
 import io.github.raghavsatyadev.support.networking.imageHttpClient
+import io.github.raghavsatyadev.support.preferences.AgentSettingsDrop
+import io.github.raghavsatyadev.support.preferences.SettingsTransfer
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -53,6 +55,10 @@ class CoreApp : Application(), CoroutineScope {
     super.onCreate()
     instance = this
     job = Job()
+    val settings = SettingsTransfer(this)
+    registerActivityLifecycleCallbacks(
+      AgentSettingsDrop(this, this, settings::exportJson, settings::importJson)
+    )
 
     setupGoogleServices()
     RoomDBUtil.getDatabase()

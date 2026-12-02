@@ -26,6 +26,7 @@
 - **Smart API key rotation:** Add multiple YouTube Data API keys in the app; when one hits its daily quota, BYS switches to the next key automatically.
 - **Fast search, filters &amp; sorting:** Search by song or artist, filter by one or more artists with chips, and sort by title, artist, or YouTube release date.
 - **Built-in player:** Watch right inside the app, pop out to picture-in-picture while multitasking, or switch to full-screen landscape in one tap.
+- **Set up by an AI agent:** every setting (API keys included) lives in one JSON file an agent can read or push over adb. See **[Settings for AI agents](docs/agent-settings.md)** and the [settings schema](docs/settings.schema.json).
 
 ---
 

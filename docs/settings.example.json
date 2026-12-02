@@ -1,0 +1,9 @@
+{
+  "$schema": "https://raw.githubusercontent.com/raghavsatyadev/BulkYoutubeSearch/master/docs/settings.schema.json",
+  "schemaVersion": 1,
+  "app": "bys",
+  "apiKeys": [
+    { "appName": "bys-project-1", "key": "AIza...your-key..." }
+  ],
+  "reviewFolderUri": null
+}
