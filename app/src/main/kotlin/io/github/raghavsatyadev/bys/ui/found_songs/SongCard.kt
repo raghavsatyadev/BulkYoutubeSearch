@@ -27,6 +27,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.constraintlayout.compose.ConstraintLayout
+import androidx.constraintlayout.compose.Dimension
 import coil3.compose.AsyncImage
 import io.github.raghavsatyadev.bys.R
 import java.time.OffsetDateTime
@@ -51,22 +53,32 @@ internal fun SongCard(row: SongRow, onClick: () -> Unit, onDelete: () -> Unit) {
     shape = MaterialTheme.shapes.large,
     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
   ) {
-    Row(
-      modifier = Modifier.padding(12.dp),
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    ConstraintLayout(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
+      val (thumbnail, details, deleteButton) = createRefs()
       AsyncImage(
         model = song.thumbnailHigh.ifEmpty { song.thumbnailLow },
         contentDescription = null,
         contentScale = ContentScale.Crop,
         modifier =
-          Modifier.width(120.dp)
+          Modifier.constrainAs(thumbnail) {
+              start.linkTo(parent.start)
+              centerVerticallyTo(parent)
+            }
+            .width(120.dp)
             .aspectRatio(16f / 9f)
             .clip(MaterialTheme.shapes.medium)
             .background(MaterialTheme.colorScheme.surfaceContainerHighest),
       )
-      Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+      Column(
+        modifier =
+          Modifier.constrainAs(details) {
+            start.linkTo(thumbnail.end, 12.dp)
+            end.linkTo(deleteButton.start, 12.dp)
+            centerVerticallyTo(parent)
+            width = Dimension.fillToConstraints
+          },
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+      ) {
         Text(
           row.title,
           style = MaterialTheme.typography.titleSmall,
@@ -102,6 +114,11 @@ internal fun SongCard(row: SongRow, onClick: () -> Unit, onDelete: () -> Unit) {
       }
       FilledTonalIconButton(
         onClick = onDelete,
+        modifier =
+          Modifier.constrainAs(deleteButton) {
+            end.linkTo(parent.end)
+            centerVerticallyTo(parent)
+          },
         shapes = IconButtonDefaults.shapes(),
         colors =
           IconButtonDefaults.filledTonalIconButtonColors(

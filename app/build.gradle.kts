@@ -183,6 +183,7 @@ dependencies {
 
   // Compose
   implementation(libs.bundles.compose)
+  implementation(libs.compose.constraintlayout)
   debugImplementation(libs.compose.ui.tooling)
 
   // Coil
