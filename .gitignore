@@ -38,3 +38,8 @@ secret.properties
 /.gemini/
 /tmp/
 # <<< agent-workflow project kit <<<
+
+# Private agent rules and notes: never commit
+/AGENTS.md
+/CLAUDE.md
+/GEMINI.md
