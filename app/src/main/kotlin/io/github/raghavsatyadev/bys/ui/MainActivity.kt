@@ -26,8 +26,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.scene.NavigationBackHandler
+import androidx.navigation3.scene.SinglePaneSceneStrategy
+import androidx.navigation3.scene.rememberNavigationEventState
+import androidx.navigation3.scene.rememberSceneState
 import androidx.navigation3.ui.NavDisplay
 import io.github.raghavsatyadev.bys.R
 import io.github.raghavsatyadev.bys.ui.dashboard.DashboardScreen
@@ -97,57 +102,70 @@ private fun BysApp(viewModel: AppViewModel, reviewViewModel: ReviewViewModel) {
   val motion = MaterialTheme.motionScheme
   val animate = animationsEnabled()
   val back: () -> Unit = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }
+  val decoratedEntries =
+    rememberDecoratedNavEntries(
+      backStack = backStack,
+      entryDecorators =
+        listOf(
+          rememberSaveableStateHolderNavEntryDecorator(),
+          rememberViewModelStoreNavEntryDecorator(),
+        ),
+      entryProvider =
+        entryProvider {
+          entry<Dashboard> {
+            DashboardScreen(
+              viewModel = viewModel,
+              onSearch = { backStack.add(Search) },
+              onFoundSongs = { backStack.add(FoundSongs) },
+              onManageKeys = { backStack.add(ManageKeys) },
+              onReview = { backStack.add(ReviewList) },
+              reviewSummary = reviewSummary(reviewViewModel),
+            )
+          }
+          entry<Search> {
+            SearchScreen(
+              viewModel = viewModel,
+              onBack = back,
+              onManageKeys = { backStack.add(ManageKeys) },
+            )
+          }
+          entry<FoundSongs> {
+            FoundSongsScreen(
+              viewModel = viewModel,
+              onBack = back,
+              onPlay = { song, context ->
+                context.startActivity(PlayerActivity.intent(context, song.toJsonString()))
+              },
+            )
+          }
+          entry<ManageKeys> { ManageKeysScreen(viewModel = viewModel, onBack = back) }
+          entry<ReviewList> {
+            ReviewListScreen(
+              viewModel = reviewViewModel,
+              onBack = back,
+              onOpen = { key -> backStack.add(ReviewPlayer(key)) },
+            )
+          }
+          entry<ReviewPlayer> { key ->
+            ReviewPlayerScreen(viewModel = reviewViewModel, startKey = key.key, onBack = back)
+          }
+        },
+    )
+  val sceneState =
+    rememberSceneState(
+      entries = decoratedEntries,
+      sceneStrategies = listOf(SinglePaneSceneStrategy()),
+      onBack = back,
+    )
+  val backEventState = rememberNavigationEventState(sceneState)
+  val idleNavEventState = rememberNavigationEventState(sceneState)
+  NavigationBackHandler(sceneState, backEventState, onBackCompleted = back)
   NavDisplay(
-    backStack = backStack,
-    onBack = back,
-    entryDecorators =
-      listOf(
-        rememberSaveableStateHolderNavEntryDecorator(),
-        rememberViewModelStoreNavEntryDecorator(),
-      ),
+    sceneState = sceneState,
+    navigationEventState = idleNavEventState,
     transitionSpec = { sharedAxisX(motion, forward = true, animate) },
     popTransitionSpec = { popTransition(motion, animate) },
     predictivePopTransitionSpec = { popTransition(motion, animate) },
-    entryProvider =
-      entryProvider {
-        entry<Dashboard> {
-          DashboardScreen(
-            viewModel = viewModel,
-            onSearch = { backStack.add(Search) },
-            onFoundSongs = { backStack.add(FoundSongs) },
-            onManageKeys = { backStack.add(ManageKeys) },
-            onReview = { backStack.add(ReviewList) },
-            reviewSummary = reviewSummary(reviewViewModel),
-          )
-        }
-        entry<Search> {
-          SearchScreen(
-            viewModel = viewModel,
-            onBack = back,
-            onManageKeys = { backStack.add(ManageKeys) },
-          )
-        }
-        entry<FoundSongs> {
-          FoundSongsScreen(
-            viewModel = viewModel,
-            onBack = back,
-            onPlay = { song, context ->
-              context.startActivity(PlayerActivity.intent(context, song.toJsonString()))
-            },
-          )
-        }
-        entry<ManageKeys> { ManageKeysScreen(viewModel = viewModel, onBack = back) }
-        entry<ReviewList> {
-          ReviewListScreen(
-            viewModel = reviewViewModel,
-            onBack = back,
-            onOpen = { key -> backStack.add(ReviewPlayer(key)) },
-          )
-        }
-        entry<ReviewPlayer> { key ->
-          ReviewPlayerScreen(viewModel = reviewViewModel, startKey = key.key, onBack = back)
-        }
-      },
   )
 }
 
