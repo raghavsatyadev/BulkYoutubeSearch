@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalTextApi::class)
 
 package io.github.raghavsatyadev.bys.ui.theme
 
@@ -13,13 +13,17 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import io.github.raghavsatyadev.support.R
 
 /**
@@ -70,46 +74,101 @@ private fun appColorScheme(darkTheme: Boolean): ColorScheme {
   )
 }
 
-private val Montserrat =
-  FontFamily(
-    Font(R.font.montserrat_light, FontWeight.Light),
-    Font(R.font.montserrat_regular, FontWeight.Normal),
-    Font(R.font.montserrat_italic, FontWeight.Normal, FontStyle.Italic),
-    Font(R.font.montserrat_medium, FontWeight.Medium),
-    Font(R.font.montserrat_semi_bold, FontWeight.SemiBold),
-    Font(R.font.montserrat_bold, FontWeight.Bold),
-  )
-
-/** Tabular figures, so a changing count does not shift sideways. */
+/** Tabular figures, so song and API-key counts never shift sideways. */
 private const val TABULAR = "tnum"
 
-private fun TextStyle.app(weight: FontWeight? = null, tabular: Boolean = false) =
+private fun googleSansFlexFamily(
+  opsz: Float,
+  rond: Float,
+  wdth: Float,
+  grade: Int,
+): FontFamily {
+  val weights =
+    listOf(
+      FontWeight.Light,
+      FontWeight.Normal,
+      FontWeight.Medium,
+      FontWeight.SemiBold,
+      FontWeight.Bold,
+    )
+  return FontFamily(
+    weights.flatMap { weight ->
+      listOf(
+        Font(
+          resId = R.font.gflex_variable,
+          weight = weight,
+          style = FontStyle.Normal,
+          variationSettings =
+            FontVariation.Settings(
+              FontVariation.weight(weight.weight),
+              FontVariation.width(wdth),
+              FontVariation.grade(grade),
+              FontVariation.Setting("opsz", opsz),
+              FontVariation.Setting("ROND", rond),
+            ),
+        ),
+        Font(
+          resId = R.font.gflex_variable,
+          weight = weight,
+          style = FontStyle.Italic,
+          variationSettings =
+            FontVariation.Settings(
+              FontVariation.weight(weight.weight),
+              FontVariation.width(wdth),
+              FontVariation.grade(grade),
+              FontVariation.slant(-10f),
+              FontVariation.Setting("opsz", opsz),
+              FontVariation.Setting("ROND", rond),
+            ),
+        ),
+      )
+    }
+  )
+}
+
+private fun TextStyle.flex(
+  family: FontFamily,
+  weight: FontWeight? = null,
+  tabular: Boolean = false,
+  trackingEm: Float? = null,
+): TextStyle =
   copy(
-    fontFamily = Montserrat,
+    fontFamily = family,
     fontWeight = weight ?: fontWeight,
+    letterSpacing = if (trackingEm != null) trackingEm.em else letterSpacing,
     fontFeatureSettings = if (tabular) TABULAR else fontFeatureSettings,
   )
 
-private val appTypography =
-  Typography().let {
+private fun buildAppTypography(darkTheme: Boolean): Typography {
+  val grade = if (darkTheme) -25 else 0
+  val displayFamily = googleSansFlexFamily(opsz = 96f, rond = 60f, wdth = 106f, grade = grade)
+  val headlineFamily = googleSansFlexFamily(opsz = 48f, rond = 60f, wdth = 106f, grade = grade)
+  val bodyFamily = googleSansFlexFamily(opsz = 16f, rond = 15f, wdth = 100f, grade = grade)
+
+  return Typography().let {
     Typography(
-      displayLarge = it.displayLarge.app(FontWeight.Bold, tabular = true),
-      displayMedium = it.displayMedium.app(FontWeight.Bold, tabular = true),
-      displaySmall = it.displaySmall.app(FontWeight.Bold, tabular = true),
-      headlineLarge = it.headlineLarge.app(FontWeight.Bold, tabular = true),
-      headlineMedium = it.headlineMedium.app(FontWeight.Bold, tabular = true),
-      headlineSmall = it.headlineSmall.app(FontWeight.SemiBold, tabular = true),
-      titleLarge = it.titleLarge.app(FontWeight.SemiBold),
-      titleMedium = it.titleMedium.app(FontWeight.SemiBold),
-      titleSmall = it.titleSmall.app(FontWeight.SemiBold),
-      bodyLarge = it.bodyLarge.app(),
-      bodyMedium = it.bodyMedium.app(),
-      bodySmall = it.bodySmall.app(),
-      labelLarge = it.labelLarge.app(FontWeight.SemiBold),
-      labelMedium = it.labelMedium.app(FontWeight.Medium),
-      labelSmall = it.labelSmall.app(FontWeight.Medium),
+      displayLarge =
+        it.displayLarge.flex(displayFamily, FontWeight.Bold, tabular = true, trackingEm = -0.025f),
+      displayMedium =
+        it.displayMedium.flex(displayFamily, FontWeight.Bold, tabular = true, trackingEm = -0.02f),
+      displaySmall =
+        it.displaySmall.flex(displayFamily, FontWeight.Bold, tabular = true, trackingEm = -0.015f),
+      headlineLarge =
+        it.headlineLarge.flex(headlineFamily, FontWeight.Bold, tabular = true, trackingEm = -0.02f),
+      headlineMedium = it.headlineMedium.flex(headlineFamily, FontWeight.Bold, tabular = true),
+      headlineSmall = it.headlineSmall.flex(headlineFamily, FontWeight.SemiBold, tabular = true),
+      titleLarge = it.titleLarge.flex(headlineFamily, FontWeight.SemiBold, tabular = true),
+      titleMedium = it.titleMedium.flex(bodyFamily, FontWeight.SemiBold, tabular = true),
+      titleSmall = it.titleSmall.flex(bodyFamily, FontWeight.SemiBold, tabular = true),
+      bodyLarge = it.bodyLarge.flex(bodyFamily),
+      bodyMedium = it.bodyMedium.flex(bodyFamily, tabular = true),
+      bodySmall = it.bodySmall.flex(bodyFamily),
+      labelLarge = it.labelLarge.flex(bodyFamily, FontWeight.SemiBold, tabular = true),
+      labelMedium = it.labelMedium.flex(bodyFamily, FontWeight.Medium, tabular = true),
+      labelSmall = it.labelSmall.flex(bodyFamily, FontWeight.Medium, tabular = true),
     )
   }
+}
 
 private val appShapes =
   Shapes(
@@ -117,14 +176,15 @@ private val appShapes =
     small = RoundedCornerShape(12.dp),
     medium = RoundedCornerShape(16.dp),
     large = RoundedCornerShape(24.dp),
-    extraLarge = RoundedCornerShape(32.dp),
+    extraLarge = RoundedCornerShape(28.dp),
   )
 
 @Composable
 fun AppTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+  val typography = remember(darkTheme) { buildAppTypography(darkTheme) }
   MaterialExpressiveTheme(
     colorScheme = appColorScheme(darkTheme),
-    typography = appTypography,
+    typography = typography,
     shapes = appShapes,
     motionScheme = MotionScheme.expressive(),
     content = content,

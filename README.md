@@ -1,39 +1,53 @@
 <div align="center">
 
-# 🎵 BYS — Bulk YouTube Search
+# BYS: Bulk YouTube Search
 
-**Give it a list of song names; it finds each one on YouTube in the background and builds a playable library on your phone.**
+**Import a JSON list of song names, find every matching YouTube video in the background, and play or review them on Android.**
 
-[![Platform](https://img.shields.io/badge/Platform-Android-0f766e?style=flat-square)](#for-developers)
-[![UI](https://img.shields.io/badge/UI-Material%203%20Expressive-7c3aed?style=flat-square)](#what-it-does)
-[![License: MIT](https://img.shields.io/badge/License-MIT-f59e0b?style=flat-square)](LICENSE)
+[![Platform](https://img.shields.io/badge/Platform-Android-1b6b46?style=flat-square)](#how-to-use)
+[![Stack](https://img.shields.io/badge/Jetpack-Compose-3b4cca?style=flat-square)](#what-it-does)
+[![License: MIT](https://img.shields.io/badge/License-MIT-d97706?style=flat-square)](LICENSE)
+
+[Download](../../releases)
 
 </div>
 
-| Found songs | Search, filter &amp; sort | Player |
-| :---: | :---: | :---: |
-| ![Found songs](docs/screenshots/found-songs.png) | ![Sort menu](docs/screenshots/sort-menu.png) | ![Player](docs/screenshots/player.png) |
+<p align="center">
+  <img src="docs/screenshots/dashboard.png" width="19%" alt="Home screen" />
+  <img src="docs/screenshots/found-songs.png" width="19%" alt="Found songs" />
+  <img src="docs/screenshots/sort-menu.png" width="19%" alt="Sort menu" />
+  <img src="docs/screenshots/artist-filter.png" width="19%" alt="Artist filter" />
+  <img src="docs/screenshots/player.png" width="19%" alt="In-app player" />
+</p>
 
-| Artist filter | Home | Full screen |
-| :---: | :---: | :---: |
-| ![Artist filter](docs/screenshots/artist-filter.png) | ![Home](docs/screenshots/dashboard.png) | ![Full screen player](docs/screenshots/player-fullscreen.png) |
+<p align="center">
+  <img src="docs/screenshots/player-fullscreen.png" width="65%" alt="Full-screen landscape player" />
+</p>
 
 ---
 
 ## What It Does
 
-- **Hands-free bulk search:** Import a JSON list of song names (or an exported video links file) and let the app find every match on YouTube automatically in the background.
-- **Smart API key rotation:** Add multiple YouTube Data API keys in the app; when one hits its daily quota, BYS switches to the next key automatically.
-- **Fast search, filters &amp; sorting:** Search by song or artist, filter by one or more artists with chips, and sort by title, artist, or YouTube release date.
-- **Built-in player:** Watch right inside the app, pop out to picture-in-picture while multitasking, or switch to full-screen landscape in one tap.
-- **Set up by an AI agent:** every setting (API keys included) lives in one JSON file an agent can read or push over adb. See **[Settings for AI agents](docs/agent-settings.md)** and the [settings schema](docs/settings.schema.json).
+- **Background bulk search:** Pick a JSON list of song names (or a previously exported links file) and let WorkManager look up every video on YouTube automatically, including daily resume runs when quota resets.
+- **Automatic API key rotation:** Store multiple YouTube Data API keys in the app. When one key reaches its daily quota, BYS switches to the next available key automatically.
+- **Search, filter, and sort:** Filter your library by one or more artists, search by song or channel name, and sort by title, artist, or YouTube release date.
+- **Built-in playback and side-by-side review:** Watch videos in the app, use picture-in-picture or full-screen landscape mode, and compare YouTube matches against a local videos folder.
+
+---
+
+## How to Use
+
+1. Install the APK from **[Releases](../../releases)**.
+2. Open **Manage API keys** and add at least one YouTube Data API v3 key.
+3. Open **Search Songs**, pick a JSON array of song titles, and start the search.
+4. Browse results in **Found Songs** or export the matched links as JSON to share or back up.
 
 ---
 
 ## For Developers
 
 <details>
-<summary>Build commands &amp; local setup</summary>
+<summary>Build from source &amp; developer notes</summary>
 
 ```bash
 ./gradlew :app:assembleDevDebug       # debug APK
@@ -42,6 +56,7 @@ bash scripts/ci-local.sh              # ktfmt + compile check
 ```
 
 - `keys.json` (YouTube API keys) and your signing keystore are gitignored and stay local.
+- Every setting (including API keys) lives in one JSON file that an automated script or AI agent can read or push over `adb`. See **[Settings for AI agents](docs/agent-settings.md)** and the [settings schema](docs/settings.schema.json).
 - Coding agents start at [AGENTS.md](AGENTS.md).
 
 </details>
