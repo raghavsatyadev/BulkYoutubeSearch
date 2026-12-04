@@ -29,6 +29,7 @@ versionName = "0.0.4"
 # Plugin Versions
 agp = "9.6.0-alpha07"
 kotlin = "2.5.0-RC2"
+hotswan = "2.4.0"
 com-google-devtools-ksp = "2.3.13"
 com-google-gms = "4.6.0"
 
@@ -172,6 +173,7 @@ android-library = { id = "com.android.library", version.ref = "agp" }
 google-gms = { id = "com.google.gms.google-services", version.ref = "com-google-gms" }
 
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+hotswan-compiler = { id = "com.github.skydoves.compose.hotswan.compiler", version.ref = "hotswan" }
 kotlin-parcelize = { id = "org.jetbrains.kotlin.plugin.parcelize", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "com-google-devtools-ksp" }
