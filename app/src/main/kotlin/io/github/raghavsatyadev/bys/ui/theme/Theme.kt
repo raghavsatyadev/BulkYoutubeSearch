@@ -2,7 +2,7 @@
 
 package io.github.raghavsatyadev.bys.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
+import android.content.res.Configuration
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -14,7 +14,9 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -28,12 +30,22 @@ import io.github.raghavsatyadev.support.R
 
 /**
  * The colour roles come from the Material Theme Builder export in the support module
- * (`md_theme_*`), so the Compose screens and any remaining Views share one palette. The resources
- * switch to their `-night` values by themselves; [darkTheme] only picks the scheme's defaults for
- * roles the export does not cover.
+ * (`md_theme_*`), so the Compose screens and any remaining Views share one palette. They are read
+ * through resources forced to [darkTheme]'s night mode, so the saved light/dark choice wins over
+ * the phone's; [darkTheme] also picks the scheme's defaults for roles the export does not cover.
  */
 @Composable
 private fun appColorScheme(darkTheme: Boolean): ColorScheme {
+  val context = LocalContext.current
+  val configuration = LocalConfiguration.current
+  val res =
+    remember(context, configuration, darkTheme) {
+      val night = if (darkTheme) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+      val forced = Configuration(configuration)
+      forced.uiMode = (forced.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or night
+      context.createConfigurationContext(forced).resources
+    }
+  fun colorResource(id: Int) = Color(res.getColor(id, null))
   val base = if (darkTheme) darkColorScheme() else lightColorScheme()
   return base.copy(
     primary = colorResource(R.color.md_theme_primary),
@@ -180,7 +192,7 @@ private val appShapes =
   )
 
 @Composable
-fun AppTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+fun AppTheme(darkTheme: Boolean = savedDarkTheme(), content: @Composable () -> Unit) {
   val typography = remember(darkTheme) { buildAppTypography(darkTheme) }
   MaterialExpressiveTheme(
     colorScheme = appColorScheme(darkTheme),

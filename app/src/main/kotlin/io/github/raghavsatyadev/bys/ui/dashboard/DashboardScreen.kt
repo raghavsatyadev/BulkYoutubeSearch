@@ -31,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -44,6 +45,9 @@ import io.github.raghavsatyadev.bys.ui.components.AppTopBar
 import io.github.raghavsatyadev.bys.ui.theme.AppTheme
 import io.github.raghavsatyadev.bys.ui.theme.ENTRANCE_DURATION_MILLIS
 import io.github.raghavsatyadev.bys.ui.theme.StaggeredEntrance
+import io.github.raghavsatyadev.bys.ui.theme.ThemeMode
+import io.github.raghavsatyadev.bys.ui.theme.ThemePrefs
+import io.github.raghavsatyadev.bys.ui.theme.savedThemeMode
 import io.github.raghavsatyadev.bys.ui.theme.staggerDelayMillis
 import kotlinx.coroutines.delay
 
@@ -61,6 +65,8 @@ fun DashboardScreen(
   val keys by viewModel.keys.collectAsStateWithLifecycle()
   val oneTime by viewModel.oneTimeRunning.collectAsStateWithLifecycle()
   val periodic by viewModel.periodicRunning.collectAsStateWithLifecycle()
+  val context = LocalContext.current
+  val theme = savedThemeMode()
 
   // The tiles cascade in on the first open only, never on the way back.
   var entranceDone by rememberSaveable { mutableStateOf(false) }
@@ -80,6 +86,8 @@ fun DashboardScreen(
     onManageKeys = onManageKeys,
     onReview = onReview,
     playEntrance = !entranceDone,
+    themeMode = theme,
+    onThemeMode = { ThemePrefs.set(context, it) },
   )
 }
 
@@ -96,6 +104,8 @@ fun DashboardScreenContent(
   onReview: () -> Unit,
   modifier: Modifier = Modifier,
   playEntrance: Boolean = false,
+  themeMode: ThemeMode = ThemeMode.SYSTEM,
+  onThemeMode: (ThemeMode) -> Unit = {},
 ) {
   val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
   val scheme = MaterialTheme.colorScheme
@@ -172,6 +182,8 @@ fun DashboardScreenContent(
             onClick = onReview,
           )
         }
+
+        StaggeredEntrance(index = 4, play = playEntrance) { ThemeStrip(themeMode, onThemeMode) }
       }
     }
   }

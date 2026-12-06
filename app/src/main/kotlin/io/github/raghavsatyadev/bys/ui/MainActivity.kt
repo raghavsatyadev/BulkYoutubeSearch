@@ -2,8 +2,10 @@
 
 package io.github.raghavsatyadev.bys.ui
 
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -19,6 +21,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -45,7 +48,9 @@ import io.github.raghavsatyadev.bys.ui.review.ReviewViewModel
 import io.github.raghavsatyadev.bys.ui.review.reviewedCount
 import io.github.raghavsatyadev.bys.ui.search.SearchScreen
 import io.github.raghavsatyadev.bys.ui.theme.AppTheme
+import io.github.raghavsatyadev.bys.ui.theme.ThemeRevealHost
 import io.github.raghavsatyadev.bys.ui.theme.animationsEnabled
+import io.github.raghavsatyadev.bys.ui.theme.savedDarkTheme
 import io.github.raghavsatyadev.support.extensions.serializer.SerializationExtensions.toJsonString
 import kotlinx.serialization.Serializable
 
@@ -70,7 +75,17 @@ class MainActivity : ComponentActivity() {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
     if (savedInstanceState == null) viewModel.setupData()
-    setContent { AppTheme { BysApp(viewModel, reviewViewModel) } }
+    setContent {
+      val dark = savedDarkTheme()
+      // Status and navigation bar icons follow the saved light/dark choice.
+      LaunchedEffect(dark) {
+        val bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
+        enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+      }
+      ThemeRevealHost(themeKey = dark) {
+        AppTheme(darkTheme = dark) { BysApp(viewModel, reviewViewModel) }
+      }
+    }
   }
 }
 
