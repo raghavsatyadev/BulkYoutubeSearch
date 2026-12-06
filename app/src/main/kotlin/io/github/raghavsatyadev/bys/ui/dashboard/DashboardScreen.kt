@@ -55,6 +55,7 @@ import kotlinx.coroutines.delay
 fun DashboardScreen(
   viewModel: AppViewModel,
   onSearch: () -> Unit,
+  onQueueQueries: (List<String>) -> Unit = {},
   onFoundSongs: () -> Unit,
   onManageKeys: () -> Unit,
   onReview: () -> Unit,
@@ -82,6 +83,7 @@ fun DashboardScreen(
     searching = oneTime || periodic,
     reviewSummary = reviewSummary,
     onSearch = onSearch,
+    onQueueQueries = viewModel::queueBulkQueries,
     onFoundSongs = onFoundSongs,
     onManageKeys = onManageKeys,
     onReview = onReview,
@@ -99,6 +101,7 @@ fun DashboardScreenContent(
   searching: Boolean,
   reviewSummary: String,
   onSearch: () -> Unit,
+  onQueueQueries: (List<String>) -> Unit = {},
   onFoundSongs: () -> Unit,
   onManageKeys: () -> Unit,
   onReview: () -> Unit,
@@ -144,7 +147,11 @@ fun DashboardScreenContent(
         }
 
         StaggeredEntrance(index = 1, play = playEntrance) {
-          PrimarySearchHeroCard(onClick = onSearch)
+          BulkQueryCanvas(
+            searching = searching,
+            onQueueQueries = onQueueQueries,
+            onOpenSearch = onSearch,
+          )
         }
 
         StaggeredEntrance(index = 2, play = playEntrance) {
