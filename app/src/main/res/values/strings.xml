@@ -30,6 +30,16 @@
     <string name="found">found</string>
     <string name="remaining">to find</string>
     <string name="searching_now">Searching</string>
+    <string name="bulk_canvas_title">Drop songs to find</string>
+    <string name="bulk_canvas_subtitle">Paste lines or type a song and press Done</string>
+    <string name="bulk_canvas_placeholder">Paste song names, one per line…</string>
+    <string name="paste_list">Paste list</string>
+    <string name="import_json">Import JSON</string>
+    <string name="remove_query_cd">Remove %1$s</string>
+    <plurals name="bulk_canvas_ready">
+        <item quantity="one">%1$d song ready · tap any chip to edit</item>
+        <item quantity="other">%1$d songs ready · tap any chip to edit</item>
+    </plurals>
     <string name="search_songs_hint">Pick a list of song names and find their videos</string>
     <string name="step_pick_list">Pick the song list</string>
     <string name="step_search">Search YouTube</string>

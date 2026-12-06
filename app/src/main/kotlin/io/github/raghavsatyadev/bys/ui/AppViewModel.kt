@@ -65,6 +65,22 @@ class AppViewModel : ViewModel() {
     viewModelScope.launch(Dispatchers.IO) { YoutubeSearchWorker.startWorker() }
   }
 
+  /** Saves pasted or typed bulk queries as the active list and kicks off YouTube search. */
+  fun queueBulkQueries(queries: List<String>) {
+    val cleaned = queries.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+    if (cleaned.isEmpty()) return
+    viewModelScope.launch(Dispatchers.IO) {
+      StorageUtils.createFile(
+          Constants.FileNames.PARENT_FOLDER_NAME,
+          Constants.FileNames.VIDEO_NAMES,
+          true,
+        )
+        .writeText(ArrayList(cleaned).toJsonString())
+      _selectedFile.value = "${cleaned.size} pasted songs"
+      YoutubeSearchWorker.startWorker()
+    }
+  }
+
   fun addKey(appName: String, key: String) {
     viewModelScope.launch(Dispatchers.IO) { AppPrefsUtil.addKeyDetail(appName, key) }
   }
