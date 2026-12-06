@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.raghavsatyadev.bys.R
@@ -63,7 +64,12 @@ fun ThemeStrip(selected: ThemeMode, onPick: (ThemeMode) -> Unit, modifier: Modif
             shape = SegmentedButtonDefaults.itemShape(index, ThemeMode.entries.size),
             modifier = reveal.modifier,
           ) {
-            Text(stringResource(mode.label))
+            Text(
+              stringResource(mode.label),
+              maxLines = 1,
+              softWrap = false,
+              overflow = TextOverflow.Ellipsis,
+            )
           }
         }
       }
