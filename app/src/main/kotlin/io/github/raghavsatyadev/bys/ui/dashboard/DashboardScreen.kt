@@ -3,6 +3,7 @@
 package io.github.raghavsatyadev.bys.ui.dashboard
 
 import android.content.res.Configuration
+import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -68,6 +69,9 @@ fun DashboardScreen(
   val periodic by viewModel.periodicRunning.collectAsStateWithLifecycle()
   val context = LocalContext.current
   val theme = savedThemeMode()
+
+  // Time to full display: the dashboard is ready once its first data (the saved keys) has arrived.
+  ReportDrawnWhen { keys != null }
 
   // The tiles cascade in on the first open only, never on the way back.
   var entranceDone by rememberSaveable { mutableStateOf(false) }

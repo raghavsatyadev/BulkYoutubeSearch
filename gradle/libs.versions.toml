@@ -30,10 +30,14 @@ versionName = "0.0.4"
 agp = "9.6.0-alpha07"
 kotlin = "2.5.0-RC2"
 hotswan = "2.4.0"
+baselineprofile = "1.6.0-alpha02"
 com-google-devtools-ksp = "2.3.13"
 com-google-gms = "4.6.0"
 
 # Library Versions
+benchmark-macro-junit4 = "1.6.0-alpha02"
+profileinstaller = "1.4.1"
+uiautomator = "2.4.1"
 activity = "1.14.0-alpha03"
 androidx-core = "1.20.0-alpha01"
 androidx-junit = "1.4.0-alpha04"
@@ -157,6 +161,11 @@ media3-ui-compose-material3 = { module = "androidx.media3:media3-ui-compose-mate
 #Support
 desugar_jdk_libs = { module = "com.android.tools:desugar_jdk_libs", version.ref = "desugar-jdk-libs" }
 
+#Baseline profile
+androidx-benchmark-macro-junit4 = { module = "androidx.benchmark:benchmark-macro-junit4", version.ref = "benchmark-macro-junit4" }
+androidx-profileinstaller = { module = "androidx.profileinstaller:profileinstaller", version.ref = "profileinstaller" }
+androidx-uiautomator = { module = "androidx.test.uiautomator:uiautomator", version.ref = "uiautomator" }
+
 #Tests
 androidx-junit = { module = "androidx.test.ext:junit", version.ref = "androidx-junit" }
 androidx-room3-testing = { module = "androidx.room3:room3-testing", version.ref = "room3" }
@@ -169,6 +178,8 @@ junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "jun
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
+android-test = { id = "com.android.test", version.ref = "agp" }
+baselineprofile = { id = "androidx.baselineprofile", version.ref = "baselineprofile" }
 
 google-gms = { id = "com.google.gms.google-services", version.ref = "com-google-gms" }
 

@@ -50,33 +50,28 @@
 # Animal Sniffer compileOnly dependency to ensure APIs are compatible with older versions of Java.
 -dontwarn org.codehaus.mojo.animal_sniffer.*
 
-# This rule will properly ProGuard all the model classes in
-# the package com.yourcompany.models. Modify to fit the structure
-# of your app.
--keep class io.github.raghavsatyadev.support.** { *; }
--keepclassmembers class io.github.raghavsatyadev.support.** {
-  *;
-}
+# Audited R8 keeps. This app uses Ktor, kotlinx.serialization and Room 3. No code of ours uses
+# Gson, Retrofit 1/2, Guice, javax.inject, Apache HttpClient, RenderScript or sun.misc.Unsafe, so
+# the old blanket `{ *; }` keeps for them (and for the whole support module) were dead weight.
+# Libraries ship their own consumer rules (kotlinx.serialization, Room, WorkManager, Ktor, Coil).
 
--keep class android.support.v8.renderscript.** { *; }
+# Room opens the database by loading the generated AppDatabase_Impl by name, so the database
+# package (entities, DAOs, the generated *_Impl classes) stays whole.
+-keep class io.github.raghavsatyadev.support.database.** { *; }
+
+# Data models are saved as JSON and in Room, and are read back across app updates and backups: keep
+# their names and fields as they are.
+-keep class io.github.raghavsatyadev.support.models.** { *; }
+
+# WorkManager stores a worker's class name in its database and builds it by name on the next run,
+# so a renamed worker would break daily search after an update. Keep the names only; unused code
+# can still be removed.
+-keepnames class * extends androidx.work.ListenableWorker
 
 #Crashlytics
 -keepattributes SourceFile,LineNumberTable        # Keep file names and line numbers.
 -keep public class * extends java.lang.Exception  # Optional: Keep custom exceptions.
 
-#GSON
--keep class com.google.gson.** { *; }
--keep class com.google.inject.** { *; }
--keep class org.apache.http.** { *; }
--keep class javax.inject.** { *; }
--keep class retrofit.** { *; }
--keep class sun.misc.Unsafe { *; }
--keep class com.google.gson.stream.** { *; }
--keepclassmembernames interface * {
-    @retrofit.http.* <methods>;
-}
--keep interface retrofit.** { *;}
--keep interface com.squareup.** { *; }
 -dontwarn rx.**
 -dontwarn retrofit.**
 -dontwarn javax.annotation.**

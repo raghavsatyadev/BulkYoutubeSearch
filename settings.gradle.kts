@@ -24,4 +24,4 @@ rootProject.buildFileName = "project.gradle.kts"
 
 rootProject.name = "BulkYoutubeSearch"
 
-include(":app", ":support")
+include(":app", ":support", ":baselineprofile")

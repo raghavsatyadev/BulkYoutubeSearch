@@ -14,6 +14,7 @@ plugins {
   alias(libs.plugins.kotlin.parcelize)
   alias(libs.plugins.kotlin.compose)
   alias(libs.plugins.hotswan.compiler)
+  alias(libs.plugins.baselineprofile)
 
   id("com.google.firebase.crashlytics")
 }
@@ -110,14 +111,15 @@ android {
   }
 }
 
+// Prod ships `release`; the baseline profile plugin adds two release clones that must stay enabled.
+val releaseLikeBuildTypes = setOf("release", "nonMinifiedRelease", "benchmarkRelease")
+
 androidComponents {
   beforeVariants { variant ->
     val names = variant.flavorName
+    val releaseLike = variant.buildType in releaseLikeBuildTypes
 
-    if (
-      (names == "Dev" && variant.buildType == "release") ||
-        (names == "Prod" && (variant.buildType != "release"))
-    ) {
+    if ((names == "Dev" && releaseLike) || (names == "Prod" && !releaseLike)) {
       variant.enable = false
     }
   }
@@ -164,8 +166,18 @@ tasks.configureEach {
   }
 }
 
+baselineProfile {
+  // Generated on demand (see .github/workflows/baseline-profile.yml), then committed.
+  automaticGenerationDuringBuild = false
+  saveInSrc = true
+  mergeIntoMain = true
+  dexLayoutOptimization = true
+}
+
 dependencies {
   implementation(project(path = ":support"))
+  implementation(libs.androidx.profileinstaller)
+  "baselineProfile"(project(":baselineprofile"))
 
   // Kotlin
   implementation(libs.bundles.kotlin)
