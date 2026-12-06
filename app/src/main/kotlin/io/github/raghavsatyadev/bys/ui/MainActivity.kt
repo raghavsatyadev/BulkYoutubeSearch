@@ -34,8 +34,6 @@ import androidx.navigation3.scene.SinglePaneSceneStrategy
 import androidx.navigation3.scene.rememberNavigationEventState
 import androidx.navigation3.scene.rememberSceneState
 import androidx.navigation3.ui.NavDisplay
-import androidx.navigationevent.NavigationEvent
-import androidx.navigationevent.NavigationEventTransitionState
 import io.github.raghavsatyadev.bys.R
 import io.github.raghavsatyadev.bys.ui.dashboard.DashboardScreen
 import io.github.raghavsatyadev.bys.ui.found_songs.FoundSongsScreen
@@ -160,16 +158,12 @@ private fun BysApp(viewModel: AppViewModel, reviewViewModel: ReviewViewModel) {
       onBack = back,
     )
   val backEventState = rememberNavigationEventState(sceneState)
-  val idleNavEventState = rememberNavigationEventState(sceneState)
   NavigationBackHandler(sceneState, backEventState, onBackCompleted = back)
-  val isEdgeSwipe =
-    (backEventState.transitionState as? NavigationEventTransitionState.InProgress)
-      ?.latestEvent
-      ?.swipeEdge
-      ?.let { it != NavigationEvent.EDGE_NONE } == true
+  // One state object for every back (edge swipe, back key, in-app button):
+  // swapping it mid-gesture stops the screen following the finger.
   NavDisplay(
     sceneState = sceneState,
-    navigationEventState = if (isEdgeSwipe) backEventState else idleNavEventState,
+    navigationEventState = backEventState,
     transitionSpec = { sharedAxisX(motion, forward = true, animate) },
     popTransitionSpec = { popTransition(motion, animate) },
     predictivePopTransitionSpec = { popTransition(motion, animate) },
