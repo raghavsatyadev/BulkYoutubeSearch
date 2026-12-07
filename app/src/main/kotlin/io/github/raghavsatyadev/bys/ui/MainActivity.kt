@@ -12,17 +12,22 @@ import androidx.activity.viewModels
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -33,11 +38,18 @@ import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.scene.NavigationBackHandler
+import androidx.navigation3.scene.Scene
 import androidx.navigation3.scene.SinglePaneSceneStrategy
 import androidx.navigation3.scene.rememberNavigationEventState
 import androidx.navigation3.scene.rememberSceneState
 import androidx.navigation3.ui.NavDisplay
 import io.github.raghavsatyadev.bys.R
+import io.github.raghavsatyadev.bys.ui.components.CONTAINER_DURATION
+import io.github.raghavsatyadev.bys.ui.components.LocalSharedTransitionScope
+import io.github.raghavsatyadev.bys.ui.components.MANAGE_KEYS_CONTAINER
+import io.github.raghavsatyadev.bys.ui.components.REVIEW_CONTAINER
+import io.github.raghavsatyadev.bys.ui.components.reviewItemContainer
+import io.github.raghavsatyadev.bys.ui.components.sharedContainer
 import io.github.raghavsatyadev.bys.ui.dashboard.DashboardScreen
 import io.github.raghavsatyadev.bys.ui.found_songs.FoundSongsScreen
 import io.github.raghavsatyadev.bys.ui.manage_keys.ManageKeysScreen
@@ -56,11 +68,12 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object Dashboard : NavKey
 
-@Serializable data object Search : NavKey
+/** [container]: the dashboard card the screen grows out of, or null. */
+@Serializable data class Search(val container: String? = null) : NavKey
 
-@Serializable data object FoundSongs : NavKey
+@Serializable data class FoundSongs(val container: String) : NavKey
 
-@Serializable data object ManageKeys : NavKey
+@Serializable data class ManageKeys(val fromCard: Boolean = false) : NavKey
 
 @Serializable data object ReviewList : NavKey
 
@@ -111,6 +124,20 @@ private fun popTransition(motion: MotionScheme, animate: Boolean): ContentTransf
   if (!animate) EnterTransition.None togetherWith ExitTransition.None
   else sharedAxisX(motion, forward = false, animate = true)
 
+private const val GROWS = "bys.containerTransform"
+
+private val growsFromCard: Map<String, Any> = mapOf(GROWS to true)
+
+/** True when the top screen of this scene grows out of a card. */
+private fun Scene<NavKey>.grows(): Boolean = entries.lastOrNull()?.metadata?.get(GROWS) == true
+
+/**
+ * Both screens hold still while a screen grows out of its card (or shrinks back into it): the
+ * shared bounds carry the motion, and the screen underneath stays drawn until the end.
+ */
+private fun hold(): ContentTransform =
+  EnterTransition.None togetherWith fadeOut(tween(CONTAINER_DURATION), targetAlpha = 1f)
+
 @Composable
 private fun BysApp(viewModel: AppViewModel, reviewViewModel: ReviewViewModel) {
   val backStack = rememberNavBackStack(Dashboard)
@@ -130,39 +157,55 @@ private fun BysApp(viewModel: AppViewModel, reviewViewModel: ReviewViewModel) {
           entry<Dashboard> {
             DashboardScreen(
               viewModel = viewModel,
-              onSearch = { backStack.add(Search) },
-              onFoundSongs = { backStack.add(FoundSongs) },
-              onManageKeys = { backStack.add(ManageKeys) },
+              onSearch = { backStack.add(Search(it)) },
+              onFoundSongs = { backStack.add(FoundSongs(it)) },
+              onManageKeys = { backStack.add(ManageKeys(fromCard = true)) },
               onReview = { backStack.add(ReviewList) },
               reviewSummary = reviewSummary(reviewViewModel),
             )
           }
-          entry<Search> {
-            SearchScreen(
-              viewModel = viewModel,
-              onBack = back,
-              onManageKeys = { backStack.add(ManageKeys) },
-            )
+          entry<Search>(
+            metadata = { key -> if (key.container != null) growsFromCard else emptyMap() }
+          ) { key ->
+            GrowingScreen(key.container) {
+              SearchScreen(
+                viewModel = viewModel,
+                onBack = back,
+                onManageKeys = { backStack.add(ManageKeys()) },
+              )
+            }
           }
-          entry<FoundSongs> {
-            FoundSongsScreen(
-              viewModel = viewModel,
-              onBack = back,
-              onPlay = { song, context ->
-                context.startActivity(PlayerActivity.intent(context, song.toJsonString()))
-              },
-            )
+          entry<FoundSongs>(metadata = growsFromCard) { key ->
+            GrowingScreen(key.container) {
+              FoundSongsScreen(
+                viewModel = viewModel,
+                onBack = back,
+                onPlay = { song, context ->
+                  context.startActivity(PlayerActivity.intent(context, song.toJsonString()))
+                },
+              )
+            }
           }
-          entry<ManageKeys> { ManageKeysScreen(viewModel = viewModel, onBack = back) }
-          entry<ReviewList> {
-            ReviewListScreen(
-              viewModel = reviewViewModel,
-              onBack = back,
-              onOpen = { key -> backStack.add(ReviewPlayer(key)) },
-            )
+          entry<ManageKeys>(
+            metadata = { key -> if (key.fromCard) growsFromCard else emptyMap() }
+          ) { key ->
+            GrowingScreen(MANAGE_KEYS_CONTAINER.takeIf { key.fromCard }) {
+              ManageKeysScreen(viewModel = viewModel, onBack = back)
+            }
           }
-          entry<ReviewPlayer> { key ->
-            ReviewPlayerScreen(viewModel = reviewViewModel, startKey = key.key, onBack = back)
+          entry<ReviewList>(metadata = growsFromCard) {
+            GrowingScreen(REVIEW_CONTAINER) {
+              ReviewListScreen(
+                viewModel = reviewViewModel,
+                onBack = back,
+                onOpen = { key -> backStack.add(ReviewPlayer(key)) },
+              )
+            }
+          }
+          entry<ReviewPlayer>(metadata = growsFromCard) { key ->
+            GrowingScreen(reviewItemContainer(key.key)) {
+              ReviewPlayerScreen(viewModel = reviewViewModel, startKey = key.key, onBack = back)
+            }
           }
         },
     )
@@ -176,13 +219,31 @@ private fun BysApp(viewModel: AppViewModel, reviewViewModel: ReviewViewModel) {
   NavigationBackHandler(sceneState, backEventState, onBackCompleted = back)
   // One state object for every back (edge swipe, back key, in-app button):
   // swapping it mid-gesture stops the screen following the finger.
-  NavDisplay(
-    sceneState = sceneState,
-    navigationEventState = backEventState,
-    transitionSpec = { sharedAxisX(motion, forward = true, animate) },
-    popTransitionSpec = { popTransition(motion, animate) },
-    predictivePopTransitionSpec = { popTransition(motion, animate) },
-  )
+  val pop: Scene<NavKey>.() -> ContentTransform = {
+    if (animate && grows()) hold() else popTransition(motion, animate)
+  }
+  SharedTransitionLayout {
+    CompositionLocalProvider(LocalSharedTransitionScope provides this) {
+      NavDisplay(
+        sceneState = sceneState,
+        navigationEventState = backEventState,
+        transitionSpec = {
+          if (animate && targetState.grows()) hold()
+          else sharedAxisX(motion, forward = true, animate)
+        },
+        popTransitionSpec = { initialState.pop() },
+        predictivePopTransitionSpec = { initialState.pop() },
+      )
+    }
+  }
+}
+
+/** A screen that is wrapped whole, background included, so it can grow out of [container]. */
+@Composable
+private fun GrowingScreen(container: String?, content: @Composable () -> Unit) {
+  val modifier =
+    if (container != null) Modifier.sharedContainer(container, fullScreen = true) else Modifier
+  Box(modifier) { content() }
 }
 
 /** "12 of 650 reviewed" for the dashboard card. */

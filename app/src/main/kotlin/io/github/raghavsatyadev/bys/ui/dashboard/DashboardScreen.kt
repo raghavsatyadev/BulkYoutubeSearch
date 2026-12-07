@@ -43,7 +43,14 @@ import io.github.raghavsatyadev.bys.R
 import io.github.raghavsatyadev.bys.ui.AppViewModel
 import io.github.raghavsatyadev.bys.ui.components.AdBanner
 import io.github.raghavsatyadev.bys.ui.components.AppTopBar
+import io.github.raghavsatyadev.bys.ui.components.BULK_QUERY_CONTAINER
+import io.github.raghavsatyadev.bys.ui.components.FOUND_ACTION_CONTAINER
+import io.github.raghavsatyadev.bys.ui.components.FOUND_HERO_CONTAINER
+import io.github.raghavsatyadev.bys.ui.components.MANAGE_KEYS_CONTAINER
+import io.github.raghavsatyadev.bys.ui.components.REMAINING_CONTAINER
+import io.github.raghavsatyadev.bys.ui.components.REVIEW_CONTAINER
 import io.github.raghavsatyadev.bys.ui.components.ThemeToggleButton
+import io.github.raghavsatyadev.bys.ui.components.sharedContainer
 import io.github.raghavsatyadev.bys.ui.theme.AppTheme
 import io.github.raghavsatyadev.bys.ui.theme.ENTRANCE_DURATION_MILLIS
 import io.github.raghavsatyadev.bys.ui.theme.StaggeredEntrance
@@ -56,9 +63,9 @@ import kotlinx.coroutines.delay
 @Composable
 fun DashboardScreen(
   viewModel: AppViewModel,
-  onSearch: () -> Unit,
+  onSearch: (container: String) -> Unit,
   onQueueQueries: (List<String>) -> Unit = {},
-  onFoundSongs: () -> Unit,
+  onFoundSongs: (container: String) -> Unit,
   onManageKeys: () -> Unit,
   onReview: () -> Unit,
   reviewSummary: String,
@@ -105,9 +112,9 @@ fun DashboardScreenContent(
   keysCount: Int,
   searching: Boolean,
   reviewSummary: String,
-  onSearch: () -> Unit,
+  onSearch: (container: String) -> Unit,
   onQueueQueries: (List<String>) -> Unit = {},
-  onFoundSongs: () -> Unit,
+  onFoundSongs: (container: String) -> Unit,
   onManageKeys: () -> Unit,
   onReview: () -> Unit,
   modifier: Modifier = Modifier,
@@ -147,17 +154,19 @@ fun DashboardScreenContent(
             found = foundCount,
             remaining = remainingCount,
             searching = searching,
-            onFoundClick = onFoundSongs,
-            onRemainingClick = onSearch,
+            onFoundClick = { onFoundSongs(FOUND_HERO_CONTAINER) },
+            onRemainingClick = { onSearch(REMAINING_CONTAINER) },
           )
         }
 
         StaggeredEntrance(index = 1, play = playEntrance) {
-          BulkQueryCanvas(
-            searching = searching,
-            onQueueQueries = onQueueQueries,
-            onOpenSearch = onSearch,
-          )
+          Box(Modifier.sharedContainer(BULK_QUERY_CONTAINER)) {
+            BulkQueryCanvas(
+              searching = searching,
+              onQueueQueries = onQueueQueries,
+              onOpenSearch = { onSearch(BULK_QUERY_CONTAINER) },
+            )
+          }
         }
 
         StaggeredEntrance(index = 2, play = playEntrance) {
@@ -172,8 +181,9 @@ fun DashboardScreenContent(
               iconContainer = scheme.secondaryContainer,
               iconContent = scheme.onSecondaryContainer,
               shape = MaterialShapes.Clover4Leaf,
-              onClick = onFoundSongs,
-              modifier = Modifier.weight(1f).fillMaxHeight(),
+              onClick = { onFoundSongs(FOUND_ACTION_CONTAINER) },
+              modifier =
+                Modifier.weight(1f).fillMaxHeight().sharedContainer(FOUND_ACTION_CONTAINER),
             )
             BentoActionTile(
               title = stringResource(R.string.manage_keys),
@@ -183,17 +193,19 @@ fun DashboardScreenContent(
               iconContent = scheme.onTertiaryContainer,
               shape = MaterialShapes.Gem,
               onClick = onManageKeys,
-              modifier = Modifier.weight(1f).fillMaxHeight(),
+              modifier = Modifier.weight(1f).fillMaxHeight().sharedContainer(MANAGE_KEYS_CONTAINER),
             )
           }
         }
 
         StaggeredEntrance(index = 3, play = playEntrance) {
-          CompactReviewStrip(
-            title = stringResource(R.string.review_songs),
-            summary = reviewSummary,
-            onClick = onReview,
-          )
+          Box(Modifier.sharedContainer(REVIEW_CONTAINER)) {
+            CompactReviewStrip(
+              title = stringResource(R.string.review_songs),
+              summary = reviewSummary,
+              onClick = onReview,
+            )
+          }
         }
       }
     }

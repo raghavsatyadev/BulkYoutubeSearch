@@ -60,6 +60,8 @@ import io.github.raghavsatyadev.bys.R
 import io.github.raghavsatyadev.bys.ui.components.AppTopBar
 import io.github.raghavsatyadev.bys.ui.components.EmptyState
 import io.github.raghavsatyadev.bys.ui.components.StatusPill
+import io.github.raghavsatyadev.bys.ui.components.reviewItemContainer
+import io.github.raghavsatyadev.bys.ui.components.sharedContainer
 import io.github.raghavsatyadev.support.extensions.ImplicitIntentExtensions.shareFile
 import io.github.raghavsatyadev.support.models.db.song_review.ReviewVerdict
 
@@ -203,7 +205,7 @@ fun ReviewListScreenContent(
               ReviewRow(
                 item = item,
                 onClick = { onOpenItem(item) },
-                modifier = Modifier.animateItem(),
+                modifier = Modifier.animateItem().sharedContainer(reviewItemContainer(item.key)),
               )
             }
           }

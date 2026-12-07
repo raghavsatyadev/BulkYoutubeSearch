@@ -37,8 +37,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.RoundedPolygon
 import io.github.raghavsatyadev.bys.R
+import io.github.raghavsatyadev.bys.ui.components.FOUND_HERO_CONTAINER
+import io.github.raghavsatyadev.bys.ui.components.REMAINING_CONTAINER
 import io.github.raghavsatyadev.bys.ui.components.ShapeIcon
 import io.github.raghavsatyadev.bys.ui.components.StatusPill
+import io.github.raghavsatyadev.bys.ui.components.sharedContainer
 import io.github.raghavsatyadev.bys.ui.theme.AppMotion
 
 /**
@@ -92,7 +95,7 @@ internal fun LibraryHeroBento(
         badgeContainer = scheme.secondary,
         badgeContent = scheme.onSecondary,
         onClick = onFoundClick,
-        modifier = Modifier.weight(1.12f).fillMaxHeight(),
+        modifier = Modifier.weight(1.12f).fillMaxHeight().sharedContainer(FOUND_HERO_CONTAINER),
       )
       MetricHeroTile(
         value = remaining,
@@ -104,7 +107,7 @@ internal fun LibraryHeroBento(
         badgeContainer = scheme.tertiary,
         badgeContent = scheme.onTertiary,
         onClick = onRemainingClick,
-        modifier = Modifier.weight(1f).fillMaxHeight(),
+        modifier = Modifier.weight(1f).fillMaxHeight().sharedContainer(REMAINING_CONTAINER),
       )
     }
 
