@@ -37,6 +37,9 @@ val props =
 
 kotlin { jvmToolchain(21) }
 
+val generatingBaselineProfile =
+  gradle.startParameter.taskNames.any { it.endsWith("BaselineProfile") }
+
 android {
   namespace = libs.versions.nameSpace.get()
   compileSdk { version = release(libs.versions.compileSdk.get().toInt()) { minorApiLevel = 2 } }
@@ -82,6 +85,8 @@ android {
       ndk {
         abiFilters.clear()
         abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a"))
+        // The managed device that generates the profile is x86_64.
+        if (generatingBaselineProfile) abiFilters.add("x86_64")
       }
     }
     getByName("debug") {
@@ -122,6 +127,9 @@ androidComponents {
     if ((names == "Dev" && releaseLike) || (names == "Prod" && !releaseLike)) {
       variant.enable = false
     }
+    // generateBaselineProfile collects every non-debuggable variant, and :baselineprofile has no
+    // Dev variant to serve DevBeta.
+    if (generatingBaselineProfile && variant.buildType == "beta") variant.enable = false
   }
 
   // Copies release APK, mapping file and AAB to build/outputs/apk with a timestamped name.
