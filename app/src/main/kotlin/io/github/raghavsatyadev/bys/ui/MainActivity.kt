@@ -13,6 +13,7 @@ import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -29,6 +30,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.IntOffset
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -102,6 +104,14 @@ class MainActivity : ComponentActivity() {
   }
 }
 
+private const val SLIDE_MILLIS = 350
+
+private const val FADE_IN_MILLIS = 220
+
+private const val FADE_OUT_MILLIS = 120
+
+private val SlideEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+
 /**
  * Peer screens slide on the shared X axis: forward enters from the right, back retraces it to the
  * right, so predictive back shows the true reversal. With motion off the screens only fade.
@@ -114,10 +124,11 @@ private fun sharedAxisX(
   if (!animate)
     return fadeIn(motion.defaultEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec())
   val dir = if (forward) 1 else -1
-  return (slideInHorizontally(motion.defaultSpatialSpec()) { (it * 0.3f).toInt() * dir } +
-    fadeIn(motion.defaultEffectsSpec())) togetherWith
-    (slideOutHorizontally(motion.defaultSpatialSpec()) { -(it * 0.3f).toInt() * dir } +
-      fadeOut(motion.fastEffectsSpec()))
+  // Fixed-duration tweens, not springs: predictive back seeks them by duration.
+  val slide = tween<IntOffset>(SLIDE_MILLIS, easing = SlideEasing)
+  return (slideInHorizontally(slide) { (it * 0.3f).toInt() * dir } +
+    fadeIn(tween(FADE_IN_MILLIS))) togetherWith
+    (slideOutHorizontally(slide) { -(it * 0.3f).toInt() * dir } + fadeOut(tween(FADE_OUT_MILLIS)))
 }
 
 private fun popTransition(motion: MotionScheme, animate: Boolean): ContentTransform =
