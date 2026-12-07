@@ -127,9 +127,11 @@ androidComponents {
     if ((names == "Dev" && releaseLike) || (names == "Prod" && !releaseLike)) {
       variant.enable = false
     }
-    // generateBaselineProfile collects every non-debuggable variant, and :baselineprofile has no
-    // Dev variant to serve DevBeta.
-    if (generatingBaselineProfile && variant.buildType == "beta") variant.enable = false
+    // generateBaselineProfile collects every non-debuggable variant (DevBeta and the plugin's
+    // clones of it), and :baselineprofile has no Dev variant to serve them.
+    if (generatingBaselineProfile && names == "Dev" && variant.buildType != "debug") {
+      variant.enable = false
+    }
   }
 
   // Copies release APK, mapping file and AAB to build/outputs/apk with a timestamped name.
