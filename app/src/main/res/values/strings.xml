@@ -114,7 +114,7 @@
     <string name="review_filter_mismatch">Not match</string>
     <string name="review_filter_rejected">Rejected</string>
     <string name="review_empty_title">Nothing here</string>
-    <string name="review_empty_hint">No songs fit this filter.</string>
+    <string name="review_empty_hint">No songs fit this filter. Pick another filter to see your other songs.</string>
     <string name="review_no_local">No local video</string>
     <string name="review_position">%1$d of %2$d</string>
     <string name="review_youtube">YouTube</string>

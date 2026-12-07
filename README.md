@@ -32,6 +32,7 @@
 - **Automatic API key rotation:** Store multiple YouTube Data API keys in the app. When one key reaches its daily quota, BYS switches to the next available key automatically.
 - **Search, filter, and sort:** Filter your library by one or more artists, search by song or channel name, and sort by title, artist, or YouTube release date.
 - **Built-in playback and side-by-side review:** Watch videos in the app, use picture-in-picture or full-screen landscape mode, and compare YouTube matches against a local videos folder.
+- **Quick theme switch:** A sun/moon button in the top bar changes light or dark at once with a circular reveal, and dashboard cards and review rows grow into the screens they open.
 
 ---
 

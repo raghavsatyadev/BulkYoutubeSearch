@@ -133,7 +133,7 @@ internal fun BulkQueryCanvas(
             text =
               if (queries.isEmpty()) stringResource(R.string.bulk_canvas_subtitle)
               else pluralStringResource(R.plurals.bulk_canvas_ready, queries.size, queries.size),
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
             color = scheme.onSurfaceVariant,
           )
         }
