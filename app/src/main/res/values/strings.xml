@@ -95,10 +95,8 @@
     <string name="done">Done</string>
     <string name="remove_artist_filter">Remove %1$s from the filter</string>
     <!-- Song review -->
-    <string name="theme_title">Theme</string>
-    <string name="theme_system">System</string>
-    <string name="theme_light">Light</string>
-    <string name="theme_dark">Dark</string>
+    <string name="theme_switch_to_light">Switch to light theme</string>
+    <string name="theme_switch_to_dark">Switch to dark theme</string>
     <string name="review_songs">Review songs</string>
     <string name="review_songs_hint">Compare each YouTube video with your local video</string>
     <string name="reviewed_of">%1$d of %2$d reviewed</string>

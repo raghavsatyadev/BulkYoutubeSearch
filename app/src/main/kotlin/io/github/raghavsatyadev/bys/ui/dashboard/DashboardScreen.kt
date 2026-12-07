@@ -43,6 +43,7 @@ import io.github.raghavsatyadev.bys.R
 import io.github.raghavsatyadev.bys.ui.AppViewModel
 import io.github.raghavsatyadev.bys.ui.components.AdBanner
 import io.github.raghavsatyadev.bys.ui.components.AppTopBar
+import io.github.raghavsatyadev.bys.ui.components.ThemeToggleButton
 import io.github.raghavsatyadev.bys.ui.theme.AppTheme
 import io.github.raghavsatyadev.bys.ui.theme.ENTRANCE_DURATION_MILLIS
 import io.github.raghavsatyadev.bys.ui.theme.StaggeredEntrance
@@ -124,6 +125,7 @@ fun DashboardScreenContent(
         title = stringResource(R.string.app_title),
         subtitle = stringResource(R.string.app_subtitle),
         scrollBehavior = scroll,
+        actions = { ThemeToggleButton(themeMode, onThemeMode) },
       )
     },
     bottomBar = { AdBanner() },
@@ -193,8 +195,6 @@ fun DashboardScreenContent(
             onClick = onReview,
           )
         }
-
-        StaggeredEntrance(index = 4, play = playEntrance) { ThemeStrip(themeMode, onThemeMode) }
       }
     }
   }
