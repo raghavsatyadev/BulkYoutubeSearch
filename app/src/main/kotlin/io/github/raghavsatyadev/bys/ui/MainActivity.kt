@@ -20,6 +20,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
@@ -142,12 +143,21 @@ private val growsFromCard: Map<String, Any> = mapOf(GROWS to true)
 /** True when the top screen of this scene grows out of a card. */
 private fun Scene<NavKey>.grows(): Boolean = entries.lastOrNull()?.metadata?.get(GROWS) == true
 
+/** How long the leaving screen takes to fade once the container transform is nearly done. */
+private const val HOLD_FADE_MILLIS = 80
+
 /**
  * Both screens hold still while a screen grows out of its card (or shrinks back into it): the
  * shared bounds carry the motion, and the screen underneath stays drawn until the end.
+ *
+ * The entering side keeps a real (if invisible, 0.99 → 1) fade that lasts the whole transform, so
+ * the scene transition always has something to run. The leaving side fades only at the end, as in
+ * JobFinder and SCUS. Under a predictive back swipe navigation3 1.3 scrubs only these fades (delays
+ * ignored); the shared bounds follow the finger through sharedContainer's SeekToTarget config.
  */
 private fun hold(): ContentTransform =
-  EnterTransition.None togetherWith fadeOut(tween(CONTAINER_DURATION), targetAlpha = 1f)
+  fadeIn(tween(CONTAINER_DURATION), initialAlpha = 0.99f) togetherWith
+    fadeOut(tween(HOLD_FADE_MILLIS, delayMillis = CONTAINER_DURATION - HOLD_FADE_MILLIS))
 
 @Composable
 private fun BysApp(viewModel: AppViewModel, reviewViewModel: ReviewViewModel) {
@@ -155,86 +165,88 @@ private fun BysApp(viewModel: AppViewModel, reviewViewModel: ReviewViewModel) {
   val motion = MaterialTheme.motionScheme
   val animate = animationsEnabled()
   val back: () -> Unit = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }
-  val decoratedEntries =
-    rememberDecoratedNavEntries(
-      backStack = backStack,
-      entryDecorators =
-        listOf(
-          rememberSaveableStateHolderNavEntryDecorator(),
-          rememberViewModelStoreNavEntryDecorator(),
-        ),
-      entryProvider =
-        entryProvider {
-          entry<Dashboard> {
-            DashboardScreen(
-              viewModel = viewModel,
-              onSearch = { backStack.add(Search(it)) },
-              onFoundSongs = { backStack.add(FoundSongs(it)) },
-              onManageKeys = { backStack.add(ManageKeys(fromCard = true)) },
-              onReview = { backStack.add(ReviewList) },
-              reviewSummary = reviewSummary(reviewViewModel),
-            )
-          }
-          entry<Search>(
-            metadata = { key -> if (key.container != null) growsFromCard else emptyMap() }
-          ) { key ->
-            GrowingScreen(key.container) {
-              SearchScreen(
-                viewModel = viewModel,
-                onBack = back,
-                onManageKeys = { backStack.add(ManageKeys()) },
-              )
-            }
-          }
-          entry<FoundSongs>(metadata = growsFromCard) { key ->
-            GrowingScreen(key.container) {
-              FoundSongsScreen(
-                viewModel = viewModel,
-                onBack = back,
-                onPlay = { song, context ->
-                  context.startActivity(PlayerActivity.intent(context, song.toJsonString()))
-                },
-              )
-            }
-          }
-          entry<ManageKeys>(
-            metadata = { key -> if (key.fromCard) growsFromCard else emptyMap() }
-          ) { key ->
-            GrowingScreen(MANAGE_KEYS_CONTAINER.takeIf { key.fromCard }) {
-              ManageKeysScreen(viewModel = viewModel, onBack = back)
-            }
-          }
-          entry<ReviewList>(metadata = growsFromCard) {
-            GrowingScreen(REVIEW_CONTAINER) {
-              ReviewListScreen(
-                viewModel = reviewViewModel,
-                onBack = back,
-                onOpen = { key -> backStack.add(ReviewPlayer(key)) },
-              )
-            }
-          }
-          entry<ReviewPlayer>(metadata = growsFromCard) { key ->
-            GrowingScreen(reviewItemContainer(key.key)) {
-              ReviewPlayerScreen(viewModel = reviewViewModel, startKey = key.key, onBack = back)
-            }
-          }
-        },
-    )
-  val sceneState =
-    rememberSceneState(
-      entries = decoratedEntries,
-      sceneStrategies = listOf(SinglePaneSceneStrategy()),
-      onBack = back,
-    )
-  val backEventState = rememberNavigationEventState(sceneState)
-  NavigationBackHandler(sceneState, backEventState, onBackCompleted = back)
   // One state object for every back (edge swipe, back key, in-app button):
   // swapping it mid-gesture stops the screen following the finger.
   val pop: Scene<NavKey>.() -> ContentTransform = {
     if (animate && grows()) hold() else popTransition(motion, animate)
   }
+  // Entries, scenes and the back handler live inside the layout, so the scenes share its scope.
   SharedTransitionLayout {
     CompositionLocalProvider(LocalSharedTransitionScope provides this) {
+      val decoratedEntries =
+        rememberDecoratedNavEntries(
+          backStack = backStack,
+          entryDecorators =
+            listOf(
+              rememberSaveableStateHolderNavEntryDecorator(),
+              rememberViewModelStoreNavEntryDecorator(),
+            ),
+          entryProvider =
+            entryProvider {
+              entry<Dashboard> {
+                DashboardScreen(
+                  viewModel = viewModel,
+                  onSearch = { backStack.add(Search(it)) },
+                  onFoundSongs = { backStack.add(FoundSongs(it)) },
+                  onManageKeys = { backStack.add(ManageKeys(fromCard = true)) },
+                  onReview = { backStack.add(ReviewList) },
+                  reviewSummary = reviewSummary(reviewViewModel),
+                )
+              }
+              entry<Search>(
+                metadata = { key -> if (key.container != null) growsFromCard else emptyMap() }
+              ) { key ->
+                GrowingScreen(key.container) {
+                  SearchScreen(
+                    viewModel = viewModel,
+                    onBack = back,
+                    onManageKeys = { backStack.add(ManageKeys()) },
+                  )
+                }
+              }
+              entry<FoundSongs>(metadata = growsFromCard) { key ->
+                GrowingScreen(key.container) {
+                  FoundSongsScreen(
+                    viewModel = viewModel,
+                    onBack = back,
+                    onPlay = { song, context ->
+                      context.startActivity(PlayerActivity.intent(context, song.toJsonString()))
+                    },
+                  )
+                }
+              }
+              entry<ManageKeys>(
+                metadata = { key -> if (key.fromCard) growsFromCard else emptyMap() }
+              ) { key ->
+                GrowingScreen(MANAGE_KEYS_CONTAINER.takeIf { key.fromCard }) {
+                  ManageKeysScreen(viewModel = viewModel, onBack = back)
+                }
+              }
+              entry<ReviewList>(metadata = growsFromCard) {
+                GrowingScreen(REVIEW_CONTAINER) {
+                  ReviewListScreen(
+                    viewModel = reviewViewModel,
+                    onBack = back,
+                    onOpen = { key -> backStack.add(ReviewPlayer(key)) },
+                  )
+                }
+              }
+              entry<ReviewPlayer>(metadata = growsFromCard) { key ->
+                GrowingScreen(reviewItemContainer(key.key)) {
+                  ReviewPlayerScreen(viewModel = reviewViewModel, startKey = key.key, onBack = back)
+                }
+              }
+            },
+        )
+      val sceneState =
+        rememberSceneState(
+          entries = decoratedEntries,
+          sceneStrategies = listOf(SinglePaneSceneStrategy()),
+          sharedTransitionScope = this@SharedTransitionLayout,
+          onBack = back,
+        )
+      val backEventState = rememberNavigationEventState(sceneState)
+      NavigationBackHandler(sceneState, backEventState, onBackCompleted = back)
       NavDisplay(
         sceneState = sceneState,
         navigationEventState = backEventState,
@@ -253,7 +265,13 @@ private fun BysApp(viewModel: AppViewModel, reviewViewModel: ReviewViewModel) {
 @Composable
 private fun GrowingScreen(container: String?, content: @Composable () -> Unit) {
   val modifier =
-    if (container != null) Modifier.sharedContainer(container, fullScreen = true) else Modifier
+    if (container != null) {
+      // An opaque backdrop, so the screen underneath never shows through while it shrinks.
+      Modifier.sharedContainer(container, fullScreen = true)
+        .background(MaterialTheme.colorScheme.background)
+    } else {
+      Modifier
+    }
   Box(modifier) { content() }
 }
 

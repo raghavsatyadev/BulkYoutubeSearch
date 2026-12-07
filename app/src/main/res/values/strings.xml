@@ -6,9 +6,10 @@
     <string name="key_app_name">App Name</string>
     <string name="expired_on">Expired On</string>
     <string name="key_details">Key Details</string>
-    <string name="copy_key">Copy Key</string>
     <string name="add_key">Add Key</string>
     <string name="delete_key">Delete</string>
+    <string name="copy_key_for">Copy key %1$s</string>
+    <string name="delete_key_for">Delete %1$s</string>
     <string name="delete_song">Delete song</string>
     <string name="api_key_hint">API Key</string>
     <string name="confirm_delete_key_title">Delete Key</string>

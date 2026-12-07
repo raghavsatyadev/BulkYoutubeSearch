@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
@@ -41,6 +41,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
@@ -48,6 +49,9 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -56,7 +60,9 @@ import io.github.raghavsatyadev.bys.ui.AppViewModel
 import io.github.raghavsatyadev.bys.ui.components.AdBanner
 import io.github.raghavsatyadev.bys.ui.components.AppTopBar
 import io.github.raghavsatyadev.bys.ui.components.EmptyState
+import io.github.raghavsatyadev.bys.ui.components.SegmentedGap
 import io.github.raghavsatyadev.bys.ui.components.ShapeIcon
+import io.github.raghavsatyadev.bys.ui.components.segmentedItemShape
 import io.github.raghavsatyadev.bys.ui.found_songs.DelayedLoading
 import io.github.raghavsatyadev.bys.ui.theme.AppTheme
 import io.github.raghavsatyadev.support.extensions.DateExtensions.formatMillisToDate
@@ -132,10 +138,13 @@ fun ManageKeysScreenContent(
       )
     },
     floatingActionButton = {
+      // TalkBack reads one explicit label; the visible text is not read a second time.
+      val addLabel = stringResource(R.string.add_api_key)
       SmallExtendedFloatingActionButton(
         onClick = onOpenAddDialog,
+        modifier = Modifier.semantics { contentDescription = addLabel },
         icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
-        text = { Text(stringResource(R.string.add_key)) },
+        text = { Text(stringResource(R.string.add_key), Modifier.clearAndSetSemantics {}) },
       )
     },
     snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -160,13 +169,21 @@ fun ManageKeysScreenContent(
               top = padding.calculateTopPadding() + 8.dp,
               bottom = padding.calculateBottomPadding() + 96.dp,
             ),
-          verticalArrangement = Arrangement.spacedBy(12.dp),
+          // One segmented group: rows meet with a hairline gap and share the outer corners.
+          verticalArrangement = Arrangement.spacedBy(SegmentedGap),
         ) {
-          items(keys, key = { it.key }) { key ->
+          itemsIndexed(keys, key = { _, key -> key.key }) { index, key ->
             KeyCard(
               key = key,
               nowMillis = nowMillis,
-              modifier = Modifier.animateItem(),
+              shape = segmentedItemShape(index, keys.size),
+              // Springs (M3E) for rows sliding into place when a key is added or removed.
+              modifier =
+                Modifier.animateItem(
+                  fadeInSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+                  placementSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+                  fadeOutSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+                ),
               onCopy = { onCopyKey(key) },
               onDelete = { onRequestDeleteKey(key) },
             )
@@ -261,6 +278,7 @@ private val previewSampleKeys =
 private fun KeyCard(
   key: APIKeyDetail,
   nowMillis: Long,
+  shape: Shape,
   modifier: Modifier,
   onCopy: () -> Unit,
   onDelete: () -> Unit,
@@ -270,7 +288,7 @@ private fun KeyCard(
   val expired = key.expiry > 0 && resetAt > nowMillis
   Card(
     modifier = modifier.fillMaxWidth(),
-    shape = MaterialTheme.shapes.large,
+    shape = shape,
     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
   ) {
     Row(
@@ -323,7 +341,7 @@ private fun KeyCard(
         ) {
           Icon(
             painterResource(R.drawable.ic_copy),
-            contentDescription = stringResource(R.string.copy_key),
+            contentDescription = stringResource(R.string.copy_key_for, key.appName),
           )
         }
         FilledTonalIconButton(
@@ -347,7 +365,7 @@ private fun KeyCard(
         ) {
           Icon(
             painterResource(R.drawable.ic_delete),
-            contentDescription = stringResource(R.string.delete_key),
+            contentDescription = stringResource(R.string.delete_key_for, key.appName),
           )
         }
       }

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Splash icon: the brand magnifier with a play button in its lens. 288dp canvas; the art stays
+  inside the centre 192dp circle the system keeps. Colours follow the theme's primary container,
+  so it reads in light and dark. splash_icon_animated draws it in.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="288dp"
+  android:height="288dp"
+  android:viewportWidth="288"
+  android:viewportHeight="288">
+  <path
+    android:name="ring"
+    android:pathData="M132,88a44,44 0,1 1,0 88a44,44 0,1 1,0 -88"
+    android:strokeWidth="14"
+    android:strokeColor="@color/md_theme_onPrimaryContainer"
+    android:strokeLineCap="round" />
+  <path
+    android:name="handle"
+    android:pathData="M166,166L198,198"
+    android:strokeWidth="18"
+    android:strokeColor="@color/md_theme_onPrimaryContainer"
+    android:strokeLineCap="round" />
+  <group
+    android:name="play"
+    android:pivotX="131"
+    android:pivotY="132">
+    <path
+      android:fillColor="@color/md_theme_primary"
+      android:pathData="M120,113L152,132L120,151Z" />
+  </group>
+</vector>

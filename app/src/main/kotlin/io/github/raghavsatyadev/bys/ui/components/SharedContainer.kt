@@ -11,12 +11,15 @@ import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -42,8 +45,9 @@ private val Emphasized = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 /**
  * A container transform: the card and the screen it opens mark their containers with the same
  * [key], and the screen grows out of the card. Every back plays it in reverse; the edge swipe
- * scrubs it. The [fullScreen] side rounds its corners from [cardCorner] to square as it opens. Does
- * nothing outside the nav host or with animations off.
+ * scrubs its bounds (the corner and fades play out on release). The [fullScreen] side rounds its
+ * corners from [cardCorner] to square as it opens. Does nothing outside the nav host or with
+ * animations off.
  */
 @Composable
 fun Modifier.sharedContainer(
@@ -63,9 +67,21 @@ fun Modifier.sharedContainer(
     ) {
       if (fullScreen && it == EnterExitState.Visible) 0.dp else cardCorner
     }
+  val shape = RoundedCornerShape(corner)
+  val backdrop = MaterialTheme.colorScheme.background
   return with(transition) {
     this@sharedContainer.sharedBounds(
-        sharedContentState = rememberSharedContentState(key = key),
+        // navigation3 1.3 drives predictive back as a deferred transition: only the scene's own
+        // fade/scale/slide follow the finger, and by default (FollowContainer) a shared element
+        // just
+        // copies the scene's scale and offset. The grow/shrink scenes have neither, so the screen
+        // sat frozen until release. SeekToTarget moves the bounds with the gesture's progress.
+        sharedContentState =
+          rememberSharedContentState(
+            key = key,
+            config =
+              SharedContentConfig(SharedTransitionScope.DeferredTransitionBehavior.SeekToTarget),
+          ),
         animatedVisibilityScope = visibility,
         enter = enter,
         exit = exit,
@@ -76,8 +92,13 @@ fun Modifier.sharedContainer(
             ContentScale.FillWidth,
             Alignment.TopCenter,
           ),
-        clipInOverlayDuringTransition = OverlayClip(RoundedCornerShape(corner)),
+        clipInOverlayDuringTransition = OverlayClip(shape),
       )
       .skipToLookaheadSize()
+      // A screen shrinking into its card is an opaque, rounded surface the whole way: nothing
+      // inside
+      // it (a FAB, the bottom bar) draws past the shrinking bounds, and the screen behind never
+      // shows through it.
+      .then(if (fullScreen) Modifier.clip(shape).background(backdrop) else Modifier)
   }
 }

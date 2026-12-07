@@ -3,9 +3,7 @@
 package io.github.raghavsatyadev.bys.ui.theme
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
@@ -20,6 +18,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 
 /**
  * Motion roles: pick the spec by what moves. A value read as data (a count, a progress end) never
@@ -40,9 +39,6 @@ object AppMotion {
   @Composable
   @ReadOnlyComposable
   fun <T> effectsSpec(): FiniteAnimationSpec<T> = MaterialTheme.motionScheme.defaultEffectsSpec()
-
-  /** Material's emphasized decelerate curve: quick to arrive, gentle to settle. */
-  val EmphasizedDecelerate = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
 }
 
 /**
@@ -56,7 +52,11 @@ fun animationsEnabled(): Boolean {
   return scale > 0f
 }
 
-/** How long one list item takes to fade and rise in. */
+/**
+ * About how long one list item's entrance spring ([StaggeredEntrance], M3E fast spatial) takes to
+ * settle. A spring has no fixed duration, so this is only the wait used before acting on a list
+ * that has finished coming in.
+ */
 const val ENTRANCE_DURATION_MILLIS: Int = 180
 private const val STAGGER_STEP_MILLIS = 40
 private const val STAGGER_MAX_DELAY_MILLIS = 120
@@ -78,23 +78,19 @@ fun StaggeredEntrance(
 ) {
   val animate = play && animationsEnabled() && !LocalInspectionMode.current
   val progress = remember { Animatable(if (animate) 0f else 1f) }
+  // A spatial spring (M3E): the lift settles with a touch of bounce instead of a fixed curve.
+  val spec = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
   LaunchedEffect(Unit) {
     if (progress.value < 1f) {
-      progress.animateTo(
-        1f,
-        tween(
-          durationMillis = ENTRANCE_DURATION_MILLIS,
-          delayMillis = staggerDelayMillis(index),
-          easing = AppMotion.EmphasizedDecelerate,
-        ),
-      )
+      delay(staggerDelayMillis(index).toLong())
+      progress.animateTo(1f, spec)
     }
   }
   val offset = with(LocalDensity.current) { 16.dp.toPx() }
   Box(
     modifier =
       modifier.graphicsLayer {
-        alpha = progress.value
+        alpha = progress.value.coerceIn(0f, 1f)
         translationY = (1f - progress.value) * offset
       }
   ) {

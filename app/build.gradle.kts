@@ -13,10 +13,16 @@ plugins {
   alias(libs.plugins.kotlin.serialization)
   alias(libs.plugins.kotlin.parcelize)
   alias(libs.plugins.kotlin.compose)
-  alias(libs.plugins.hotswan.compiler)
   alias(libs.plugins.baselineprofile)
 
   id("com.google.firebase.crashlytics")
+}
+
+// Compose HotSwan hot reload is opt-in (-Photswan=true): it rewrites debug methods and its
+// interpreter crashes on API 37 and in layoutlib screenshot rendering, so normal builds leave it
+// out.
+if (providers.gradleProperty("hotswan").orNull == "true") {
+  apply(plugin = "com.github.skydoves.compose.hotswan.compiler")
 }
 
 sonar {

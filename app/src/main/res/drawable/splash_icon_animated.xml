@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 12+ splash: the lens draws round, the handle follows, then the play button pops in.
+  750ms in all, within the system's 1000ms limit; it ends on splash_icon's resting frame.
+  The vector below is splash_icon's art in its starting state (strokes undrawn, play button at
+  scale 0), so frame 0 is empty instead of flashing the finished icon. splash_icon itself stays
+  static for Android 11 and lower; keep the two in step when the art changes.
+-->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:aapt="http://schemas.android.com/aapt">
+  <aapt:attr name="android:drawable">
+    <vector
+      android:width="288dp"
+      android:height="288dp"
+      android:viewportWidth="288"
+      android:viewportHeight="288">
+      <path
+        android:name="ring"
+        android:pathData="M132,88a44,44 0,1 1,0 88a44,44 0,1 1,0 -88"
+        android:strokeWidth="14"
+        android:strokeColor="@color/md_theme_onPrimaryContainer"
+        android:strokeLineCap="round"
+        android:trimPathEnd="0" />
+      <path
+        android:name="handle"
+        android:pathData="M166,166L198,198"
+        android:strokeWidth="18"
+        android:strokeColor="@color/md_theme_onPrimaryContainer"
+        android:strokeLineCap="round"
+        android:trimPathEnd="0" />
+      <group
+        android:name="play"
+        android:pivotX="131"
+        android:pivotY="132"
+        android:scaleX="0"
+        android:scaleY="0">
+        <path
+          android:fillColor="@color/md_theme_primary"
+          android:pathData="M120,113L152,132L120,151Z" />
+      </group>
+    </vector>
+  </aapt:attr>
+  <target android:name="ring">
+    <aapt:attr name="android:animation">
+      <objectAnimator android:propertyName="trimPathEnd" android:valueType="floatType"
+        android:valueFrom="0" android:valueTo="1" android:duration="450"
+        android:interpolator="@android:interpolator/fast_out_slow_in" />
+    </aapt:attr>
+  </target>
+  <target android:name="handle">
+    <aapt:attr name="android:animation">
+      <objectAnimator android:propertyName="trimPathEnd" android:valueType="floatType"
+        android:valueFrom="0" android:valueTo="1" android:startOffset="300"
+        android:duration="250" android:interpolator="@android:interpolator/decelerate_cubic" />
+    </aapt:attr>
+  </target>
+  <target android:name="play">
+    <aapt:attr name="android:animation">
+      <set>
+        <objectAnimator android:propertyName="scaleX" android:valueType="floatType"
+          android:valueFrom="0" android:valueTo="1" android:startOffset="400"
+          android:duration="350" android:interpolator="@android:interpolator/overshoot" />
+        <objectAnimator android:propertyName="scaleY" android:valueType="floatType"
+          android:valueFrom="0" android:valueTo="1" android:startOffset="400"
+          android:duration="350" android:interpolator="@android:interpolator/overshoot" />
+      </set>
+    </aapt:attr>
+  </target>
+</animated-vector>
