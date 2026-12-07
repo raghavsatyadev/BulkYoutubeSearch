@@ -6,6 +6,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.Direction
+import androidx.test.uiautomator.StaleObjectException
+import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 
 internal const val TARGET_APP_ID = "io.github.raghavsatyadev.bys"
@@ -40,21 +42,21 @@ internal fun MacrobenchmarkScope.startOpenDocumentEntry() {
 internal fun MacrobenchmarkScope.waitForText(
   text: String,
   timeoutMs: Long = SHORT_WAIT_MS,
-): Boolean = device.wait(Until.hasObject(By.textContains(text)), timeoutMs)
+): Boolean = device.wait(Until.hasObject(By.pkg(packageName).textContains(text)), timeoutMs)
 
 /** Taps the first match. A fresh install has no keys or songs, so every step may be absent. */
 internal fun MacrobenchmarkScope.clickOptional(
   selector: BySelector,
   timeoutMs: Long = SHORT_WAIT_MS,
 ): Boolean {
-  val target = device.wait(Until.findObject(selector), timeoutMs) ?: return false
-  target.click()
+  if (!device.wait(Until.hasObject(selector), timeoutMs)) return false
+  val clicked = onFresh(selector) { it.click() }
   device.waitForIdle()
-  return true
+  return clicked
 }
 
 internal fun MacrobenchmarkScope.clickText(text: String, timeoutMs: Long = SHORT_WAIT_MS) =
-  clickOptional(By.textContains(text), timeoutMs)
+  clickOptional(By.pkg(packageName).textContains(text), timeoutMs)
 
 internal fun MacrobenchmarkScope.goBack() {
   device.pressBack()
@@ -63,14 +65,35 @@ internal fun MacrobenchmarkScope.goBack() {
 
 /** Flings the first scrollable area down and back up; does nothing when nothing scrolls. */
 internal fun MacrobenchmarkScope.scrollMainList(repetitions: Int = 2) {
-  val list = device.wait(Until.findObject(By.scrollable(true)), SHORT_WAIT_MS) ?: return
-  list.setGestureMargin(device.displayWidth / 5)
-  repeat(repetitions) {
-    list.fling(Direction.DOWN)
-    device.waitForIdle()
+  val scrollable = By.pkg(packageName).scrollable(true)
+  if (!device.wait(Until.hasObject(scrollable), SHORT_WAIT_MS)) return
+  listOf(Direction.DOWN, Direction.UP).forEach { direction ->
+    repeat(repetitions) {
+      onFresh(scrollable) {
+        it.setGestureMargin(device.displayWidth / 5)
+        it.fling(direction)
+      }
+      device.waitForIdle()
+    }
   }
-  repeat(repetitions) {
-    list.fling(Direction.UP)
-    device.waitForIdle()
+}
+
+/**
+ * Finds the object afresh for every try: a recomposition or screen transition between the find and
+ * the use leaves a held UiObject2 stale. False when nothing matches.
+ */
+private fun MacrobenchmarkScope.onFresh(
+  selector: BySelector,
+  action: (UiObject2) -> Unit,
+): Boolean {
+  repeat(3) {
+    val target = device.findObject(selector) ?: return false
+    try {
+      action(target)
+      return true
+    } catch (_: StaleObjectException) {
+      device.waitForIdle()
+    }
   }
+  return false
 }

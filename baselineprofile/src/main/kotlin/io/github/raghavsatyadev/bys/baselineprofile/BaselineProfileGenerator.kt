@@ -55,7 +55,7 @@ class BaselineProfileGenerator {
     if (!clickText("Found Songs")) return
     scrollMainList()
     if (clickText("Artists")) goBack() // artist filter sheet
-    if (clickOptional(By.desc("Sort songs"))) goBack() // sort menu
+    if (clickOptional(By.pkg(packageName).desc("Sort songs"))) goBack() // sort menu
     // Tap the first song card: it opens PlayerActivity, and back returns here.
     device.click(device.displayWidth / 2, device.displayHeight * 6 / 10)
     device.waitForIdle()
