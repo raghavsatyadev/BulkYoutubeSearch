@@ -211,6 +211,7 @@ dependencies {
   implementation(libs.bundles.google)
 
   // Compose
+  implementation(platform(libs.compose.bom))
   implementation(libs.bundles.compose)
   implementation(libs.compose.constraintlayout)
   debugImplementation(libs.compose.ui.tooling)

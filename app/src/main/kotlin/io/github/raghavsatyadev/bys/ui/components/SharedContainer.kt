@@ -19,7 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -67,21 +67,20 @@ fun Modifier.sharedContainer(
     ) {
       if (fullScreen && it == EnterExitState.Visible) 0.dp else cardCorner
     }
-  val shape = RoundedCornerShape(corner)
+  val containerShape = RoundedCornerShape(corner)
   val backdrop = MaterialTheme.colorScheme.background
   return with(transition) {
+    // navigation3 1.3 drives predictive back as a deferred transition: only the scene's own
+    // fade/scale/slide follow the finger, and by default (FollowContainer) a shared element
+    // just copies the scene's scale and offset. The grow/shrink scenes have neither, so the
+    // screen sat frozen until release. SeekToTarget moves the bounds with the gesture's progress.
+    val sharedState =
+      rememberSharedContentState(
+        key = key,
+        config = SharedContentConfig(SharedTransitionScope.DeferredTransitionBehavior.SeekToTarget),
+      )
     this@sharedContainer.sharedBounds(
-        // navigation3 1.3 drives predictive back as a deferred transition: only the scene's own
-        // fade/scale/slide follow the finger, and by default (FollowContainer) a shared element
-        // just
-        // copies the scene's scale and offset. The grow/shrink scenes have neither, so the screen
-        // sat frozen until release. SeekToTarget moves the bounds with the gesture's progress.
-        sharedContentState =
-          rememberSharedContentState(
-            key = key,
-            config =
-              SharedContentConfig(SharedTransitionScope.DeferredTransitionBehavior.SeekToTarget),
-          ),
+        sharedContentState = sharedState,
         animatedVisibilityScope = visibility,
         enter = enter,
         exit = exit,
@@ -92,13 +91,24 @@ fun Modifier.sharedContainer(
             ContentScale.FillWidth,
             Alignment.TopCenter,
           ),
-        clipInOverlayDuringTransition = OverlayClip(shape),
+        clipInOverlayDuringTransition = OverlayClip(containerShape),
       )
       .skipToLookaheadSize()
       // A screen shrinking into its card is an opaque, rounded surface the whole way: nothing
-      // inside
-      // it (a FAB, the bottom bar) draws past the shrinking bounds, and the screen behind never
-      // shows through it.
-      .then(if (fullScreen) Modifier.clip(shape).background(backdrop) else Modifier)
+      // inside it (a FAB, the bottom bar) draws past the shrinking bounds, and the screen behind
+      // never shows through it. With no matching card (a deeper route pushed on top), keep corners
+      // square.
+      .then(
+        if (fullScreen) {
+          Modifier.graphicsLayer {
+              val shouldClip = sharedState.isMatchFound && corner > 0.dp
+              shape = containerShape
+              clip = shouldClip
+            }
+            .background(backdrop)
+        } else {
+          Modifier
+        }
+      )
   }
 }

@@ -26,7 +26,7 @@ room3 { schemaDirectory("$projectDir/schemas") }
 
 android {
   namespace = libs.versions.supportId.get()
-  compileSdk = libs.versions.compileSdk.get().toInt()
+  compileSdk { version = release(libs.versions.compileSdk.get().toInt()) { minorApiLevel = 2 } }
   // compileSdkPreview = libs.versions.compileSdkPreview.get()
   buildToolsVersion = libs.versions.buildTools.get()
 
