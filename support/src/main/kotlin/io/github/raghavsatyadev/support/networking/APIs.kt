@@ -9,6 +9,7 @@ import io.github.raghavsatyadev.support.models.general.YoutubeSearchData
 import io.github.raghavsatyadev.support.models.general.YoutubeVideoList
 import io.ktor.client.call.body
 import io.ktor.client.request.get
+import java.net.URLEncoder
 
 object APIs {
 
@@ -63,7 +64,10 @@ object APIs {
 
   private fun getYoutubeSearchURL(query: String, key: String): String {
     val encodedQuery =
-      HtmlCompat.fromHtml(query, HtmlCompat.FROM_HTML_MODE_LEGACY).toString().replace(" ", "+")
+      URLEncoder.encode(
+        HtmlCompat.fromHtml(query, HtmlCompat.FROM_HTML_MODE_LEGACY).toString(),
+        Charsets.UTF_8.displayName(),
+      )
     return "$YOUTUBE_SEARCH_URL${
             encodedQuery
         }&key=$key"

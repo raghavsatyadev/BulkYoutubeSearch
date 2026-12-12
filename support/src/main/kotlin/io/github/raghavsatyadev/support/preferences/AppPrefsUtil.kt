@@ -12,7 +12,8 @@ import kotlinx.coroutines.flow.map
 
 object AppPrefsUtil {
   suspend fun saveKeyDetail(currentKeyDetails: APIKeyDetail, currentMilliSecond: Long) {
-    val apiKeyDetails = getNonExpiredKeyDetails()
+    // Start from every stored key, so keys in cool-down (and user-added keys) are kept.
+    val apiKeyDetails = getAllKeyDetails()
     val keyDetail = apiKeyDetails.find { it.key == currentKeyDetails.key }
     keyDetail?.expiry = currentMilliSecond
     saveAllKeyDetail(apiKeyDetails)

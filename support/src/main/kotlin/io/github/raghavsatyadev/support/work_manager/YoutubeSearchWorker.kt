@@ -16,6 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
@@ -54,25 +55,18 @@ class YoutubeSearchWorker(appContext: Context, workerParams: WorkerParameters) :
       if (!periodicWorkRunning) {
 
         val oneTimeWorkRequest = OneTimeWorkRequestBuilder<YoutubeSearchWorker>().build()
-
-        // Chain the periodic work to start after the one-time work completes
         manager.enqueueUniqueWork(UNIQUE_WORK_NAME, ExistingWorkPolicy.KEEP, oneTimeWorkRequest)
 
-        oneTimeWorkStatus.collectLatest { infos ->
-          val oneTimeWorkRunning = infos.any { it.state == WorkInfo.State.RUNNING }
-
-          if (!oneTimeWorkRunning) {
-            // Start the periodic work
-            val periodicWorkRequest =
-              PeriodicWorkRequestBuilder<YoutubeSearchWorker>(1, TimeUnit.DAYS).build()
-
-            manager.enqueueUniquePeriodicWork(
-              UNIQUE_WORK_NAME_PERIODIC,
-              ExistingPeriodicWorkPolicy.KEEP,
-              periodicWorkRequest,
-            )
-          }
-        }
+        // The daily work waits a day before its first run, so it never overlaps the search above.
+        val periodicWorkRequest =
+          PeriodicWorkRequestBuilder<YoutubeSearchWorker>(1, TimeUnit.DAYS)
+            .setInitialDelay(1, TimeUnit.DAYS)
+            .build()
+        manager.enqueueUniquePeriodicWork(
+          UNIQUE_WORK_NAME_PERIODIC,
+          ExistingPeriodicWorkPolicy.KEEP,
+          periodicWorkRequest,
+        )
       }
     }
 
@@ -80,15 +74,11 @@ class YoutubeSearchWorker(appContext: Context, workerParams: WorkerParameters) :
       onOneTimeWorkStatusChanged: ((Boolean) -> Unit),
       onPeriodicWorkStatusChanged: ((Boolean) -> Unit),
     ) {
-      oneTimeWorkStatus.collectLatest { infos ->
-        val oneTimeWorkRunning = infos.any { it.state == WorkInfo.State.RUNNING }
-
-        onOneTimeWorkStatusChanged(oneTimeWorkRunning)
-      }
-      periodicWorkStatus.collectLatest { infos ->
-        val periodicWorkRunning = infos.any { it.state == WorkInfo.State.RUNNING }
-        onPeriodicWorkStatusChanged(periodicWorkRunning)
-      }
+      combine(oneTimeRunning(), periodicRunning()) { oneTime, periodic -> oneTime to periodic }
+        .collectLatest { (oneTime, periodic) ->
+          onOneTimeWorkStatusChanged(oneTime)
+          onPeriodicWorkStatusChanged(periodic)
+        }
     }
   }
 

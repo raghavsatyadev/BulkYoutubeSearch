@@ -17,7 +17,8 @@ import io.github.raghavsatyadev.support.networking.APIs
 import io.github.raghavsatyadev.support.preferences.AppPrefsUtil
 import java.io.File
 import java.io.FileWriter
-import java.io.IOException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import org.json.JSONArray
 
@@ -54,6 +55,8 @@ object YoutubeSearchUtil {
           break
         }
       } catch (e: Exception) {
+        // A stopped worker must stop here, not move on to the next title.
+        currentCoroutineContext().ensureActive()
         AppLog.loge(false, kotlinFileName, "searchVideos", e, Exception())
         break
       }
@@ -123,7 +126,7 @@ object YoutubeSearchUtil {
     return try {
       APIs.videoPublishDates(videoIds, keyDetail.key)
     } catch (e: Exception) {
-      if (e.message == "quotaExceeded") {
+      if (e.isQuotaSpent()) {
         AppPrefsUtil.saveKeyDetail(keyDetail, System.currentTimeMillis())
         apiKeys.remove(keyDetail)
         fetchPublishDates(videoIds)
@@ -150,9 +153,18 @@ object YoutubeSearchUtil {
       val appName = keyDetail.getString("name")
       apiKeyDetails.add(APIKeyDetail(appName, key, System.currentTimeMillis()))
     }
-    AppPrefsUtil.saveAllKeyDetail(apiKeyDetails)
+    // Keep user-added keys stored alongside the built-in ones.
+    val userKeyDetails =
+      AppPrefsUtil.getKeyDetails().first().filter { stored ->
+        apiKeyDetails.none { it.key == stored.key }
+      }
+    AppPrefsUtil.saveAllKeyDetail(ArrayList(apiKeyDetails + userKeyDetails))
     return apiKeyDetails
   }
+
+  /** YouTube reports a spent daily quota under either reason. */
+  private fun Exception.isQuotaSpent(): Boolean =
+    message == "quotaExceeded" || message == "dailyLimitExceeded"
 
   private suspend fun searchYoutubeForVideo(oldSongDetail: SongDetail): Pair<Boolean, SongDetail?> {
     if (apiKeys.isEmpty()) {
@@ -165,7 +177,8 @@ object YoutubeSearchUtil {
 
         return buildSongDetailObject(searchData, oldSongDetail)
       } catch (e: Exception) {
-        if (e.message == "quotaExceeded") {
+        currentCoroutineContext().ensureActive()
+        if (e.isQuotaSpent()) {
           AppPrefsUtil.saveKeyDetail(currentKeyDetail, System.currentTimeMillis())
           apiKeys.remove(currentKeyDetail)
           return searchYoutubeForVideo(oldSongDetail)
@@ -221,7 +234,8 @@ object YoutubeSearchUtil {
         return ArrayList()
       }
       return readStringFromFile.toKotlinObject()
-    } catch (e: IOException) {
+    } catch (e: Exception) {
+      // Also covers a malformed or half-written file, which must not crash the app on start.
       AppLog.loge(false, this@YoutubeSearchUtil.kotlinFileName, "getVideoTitles", e, Exception())
     }
     return ArrayList()
