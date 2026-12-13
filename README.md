@@ -50,15 +50,14 @@
 <details>
 <summary>Build from source &amp; developer notes</summary>
 
+Build the debug APK in one command:
+
 ```bash
-./gradlew :app:assembleDevDebug       # debug APK
-./gradlew :app:assembleProdRelease    # release APK (requires keystore & keys.json)
-bash scripts/ci-local.sh              # ktfmt + compile check
+git clone https://github.com/raghavsatyadev/BulkYoutubeSearch.git && cd BulkYoutubeSearch && ./gradlew :app:assembleDevDebug
 ```
 
 - `keys.json` (YouTube API keys) and your signing keystore are gitignored and stay local.
 - Every setting (including API keys) lives in one JSON file that an automated script or AI agent can read or push over `adb`. See **[Settings for AI agents](docs/agent-settings.md)** and the [settings schema](docs/settings.schema.json).
-- Coding agents start at [AGENTS.md](AGENTS.md).
 
 </details>
 
