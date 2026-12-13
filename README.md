@@ -50,10 +50,12 @@
 <details>
 <summary>Build from source &amp; developer notes</summary>
 
-Build the debug APK in one command:
+Build the debug APK:
 
 ```bash
-git clone https://github.com/raghavsatyadev/BulkYoutubeSearch.git && cd BulkYoutubeSearch && ./gradlew :app:assembleDevDebug
+git clone https://github.com/raghavsatyadev/BulkYoutubeSearch.git
+cd BulkYoutubeSearch
+./gradlew :app:assembleDevDebug
 ```
 
 - `keys.json` (YouTube API keys) and your signing keystore are gitignored and stay local.
