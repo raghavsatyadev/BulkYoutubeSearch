@@ -5,6 +5,7 @@ package io.github.raghavsatyadev.bys.ui.dashboard
 import android.content.res.Configuration
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -13,6 +14,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,6 +27,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import io.github.raghavsatyadev.bys.R
 import io.github.raghavsatyadev.bys.ui.components.IconTooltip
 import io.github.raghavsatyadev.bys.ui.theme.AppTheme
+import io.github.raghavsatyadev.diagnostics.ui.DiagnosticsSettingsSection
 
 /**
  * The top-bar settings menu: the privacy policy, the YouTube Terms of Service, where UMP says the
@@ -43,6 +46,8 @@ fun PrivacyMenu(
   onCheckForUpdates: () -> Unit = {},
 ) {
   var open by remember { mutableStateOf(initiallyOpen) }
+  var showDiagnostics by remember { mutableStateOf(false) }
+  if (showDiagnostics) DiagnosticsDialog(onDismiss = { showDiagnostics = false })
   val label = stringResource(R.string.settings_and_privacy)
   Box(modifier) {
     IconTooltip(label) {
@@ -75,8 +80,21 @@ fun PrivacyMenu(
           onCheckForUpdates()
         }
       }
+      MenuItem(R.string.diagnostics_and_feedback) {
+        open = false
+        showDiagnostics = true
+      }
     }
   }
+}
+
+@Composable
+private fun DiagnosticsDialog(onDismiss: () -> Unit) {
+  AlertDialog(
+    onDismissRequest = onDismiss,
+    confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
+    text = { DiagnosticsSettingsSection() },
+  )
 }
 
 @Composable

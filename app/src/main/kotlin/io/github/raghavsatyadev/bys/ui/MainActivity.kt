@@ -69,6 +69,7 @@ import io.github.raghavsatyadev.bys.ui.theme.animationsEnabled
 import io.github.raghavsatyadev.bys.ui.theme.savedDarkTheme
 import io.github.raghavsatyadev.bys.update.SelfUpdateHost
 import io.github.raghavsatyadev.bys.update.UpdateViewModel
+import io.github.raghavsatyadev.diagnostics.ui.DiagnosticsHost
 import io.github.raghavsatyadev.support.extensions.ads.AdConsent
 import io.github.raghavsatyadev.support.extensions.serializer.SerializationExtensions.toJsonString
 import kotlinx.serialization.Serializable
@@ -114,6 +115,7 @@ class MainActivity : ComponentActivity() {
             onCheckForUpdates = { if (BuildConfig.SELF_UPDATE_ENABLED) updateViewModel.checkNow() },
           )
           if (BuildConfig.SELF_UPDATE_ENABLED) SelfUpdateHost(updateViewModel)
+          DiagnosticsHost()
         }
       }
     }

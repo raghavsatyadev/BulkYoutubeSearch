@@ -142,6 +142,8 @@
     <string name="privacy_policy">Privacy policy</string>
     <string name="youtube_terms">YouTube Terms of Service</string>
     <string name="privacy_options">Privacy options</string>
+    <string name="diagnostics_and_feedback">Diagnostics and feedback</string>
+    <string name="close">Close</string>
     <!-- Self-update (GitHub builds only) -->
     <string name="check_for_updates">Check for updates</string>
     <string name="update_title">Update</string>

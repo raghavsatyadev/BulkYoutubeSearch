@@ -125,6 +125,8 @@ androidComponents {
 }
 
 dependencies {
+  implementation(libs.diagnostics.core)
+
   // Kotlin
   implementation(libs.bundles.kotlin)
 

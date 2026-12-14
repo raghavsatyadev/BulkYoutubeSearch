@@ -206,6 +206,8 @@ baselineProfile {
 
 dependencies {
   implementation(project(path = ":support"))
+  implementation(libs.diagnostics.core)
+  implementation(libs.diagnostics.ui)
   implementation(libs.androidx.profileinstaller)
   "baselineProfile"(project(":baselineprofile"))
 

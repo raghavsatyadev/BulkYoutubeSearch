@@ -1,4 +1,5 @@
 [versions]
+localDiagnostics = "0.1.1"
 
 # App Name
 debugAppName = "BYS [D]"
@@ -79,6 +80,8 @@ youtube = "13.1.0"
 media3 = "1.12.0-rc01"
 
 [libraries]
+diagnostics-core = { module = "com.github.raghavsatyadev.LocalDiagnostics:diagnostics-core", version.ref = "localDiagnostics" }
+diagnostics-ui = { module = "com.github.raghavsatyadev.LocalDiagnostics:diagnostics-ui", version.ref = "localDiagnostics" }
 # Classpaths
 com-google-firebase = { group = "com.google.firebase", name = "firebase-crashlytics-gradle", version.ref = "firebase-crashlytics-gradle" }
 

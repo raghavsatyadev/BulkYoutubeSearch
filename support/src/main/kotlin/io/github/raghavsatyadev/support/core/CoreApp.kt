@@ -13,6 +13,9 @@ import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
 import com.google.firebase.appcheck.appCheck
 import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory
+import io.github.raghavsatyadev.diagnostics.AndroidDiagnosticsPlatform
+import io.github.raghavsatyadev.diagnostics.DiagnosticsConfig
+import io.github.raghavsatyadev.diagnostics.DiagnosticsManager
 import io.github.raghavsatyadev.support.AppLog
 import io.github.raghavsatyadev.support.BuildConfig
 import io.github.raghavsatyadev.support.R
@@ -53,6 +56,7 @@ class CoreApp : Application(), CoroutineScope {
   override fun onCreate() {
     super.onCreate()
     instance = this
+    setupDiagnostics()
     job = Job()
     val settings = SettingsTransfer(this)
     registerActivityLifecycleCallbacks(
@@ -63,6 +67,18 @@ class CoreApp : Application(), CoroutineScope {
     RoomDBUtil.getDatabase()
     KtorUtil.httpClient
     setupCoil()
+  }
+
+  private fun setupDiagnostics() {
+    // Opt-in only: nothing is written until the user agrees.
+    DiagnosticsManager.initialize(
+      DiagnosticsConfig(
+        appName = "Bulk YouTube Search",
+        appVersion = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty(),
+        githubRepo = "raghavsatyadev/BulkYoutubeSearch",
+      ),
+      AndroidDiagnosticsPlatform(this),
+    )
   }
 
   private fun setupCoil() {
