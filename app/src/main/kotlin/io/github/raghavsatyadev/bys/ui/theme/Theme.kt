@@ -1,15 +1,9 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalTextApi::class)
-
 package io.github.raghavsatyadev.bys.ui.theme
 
 import android.content.res.Configuration
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialExpressiveTheme
-import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Shapes
-import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -17,15 +11,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.ExperimentalTextApi
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontVariation
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
+import io.github.raghavsatyadev.appkit.theme.AppThemeMode
+import io.github.raghavsatyadev.appkit.theme.ui.ExpressiveAppTheme
 import io.github.raghavsatyadev.support.R
 
 /**
@@ -86,102 +74,6 @@ private fun appColorScheme(darkTheme: Boolean): ColorScheme {
   )
 }
 
-/** Tabular figures, so song and API-key counts never shift sideways. */
-private const val TABULAR = "tnum"
-
-private fun googleSansFlexFamily(
-  opsz: Float,
-  rond: Float,
-  wdth: Float,
-  grade: Int,
-): FontFamily {
-  val weights =
-    listOf(
-      FontWeight.Light,
-      FontWeight.Normal,
-      FontWeight.Medium,
-      FontWeight.SemiBold,
-      FontWeight.Bold,
-    )
-  return FontFamily(
-    weights.flatMap { weight ->
-      listOf(
-        Font(
-          resId = R.font.gflex_variable,
-          weight = weight,
-          style = FontStyle.Normal,
-          variationSettings =
-            FontVariation.Settings(
-              FontVariation.weight(weight.weight),
-              FontVariation.width(wdth),
-              FontVariation.grade(grade),
-              FontVariation.Setting("opsz", opsz),
-              FontVariation.Setting("ROND", rond),
-            ),
-        ),
-        Font(
-          resId = R.font.gflex_variable,
-          weight = weight,
-          style = FontStyle.Italic,
-          variationSettings =
-            FontVariation.Settings(
-              FontVariation.weight(weight.weight),
-              FontVariation.width(wdth),
-              FontVariation.grade(grade),
-              FontVariation.slant(-10f),
-              FontVariation.Setting("opsz", opsz),
-              FontVariation.Setting("ROND", rond),
-            ),
-        ),
-      )
-    }
-  )
-}
-
-private fun TextStyle.flex(
-  family: FontFamily,
-  weight: FontWeight? = null,
-  tabular: Boolean = false,
-  trackingEm: Float? = null,
-): TextStyle =
-  copy(
-    fontFamily = family,
-    fontWeight = weight ?: fontWeight,
-    letterSpacing = if (trackingEm != null) trackingEm.em else letterSpacing,
-    fontFeatureSettings = if (tabular) TABULAR else fontFeatureSettings,
-  )
-
-private fun buildAppTypography(darkTheme: Boolean): Typography {
-  val grade = if (darkTheme) -25 else 0
-  val displayFamily = googleSansFlexFamily(opsz = 96f, rond = 60f, wdth = 106f, grade = grade)
-  val headlineFamily = googleSansFlexFamily(opsz = 48f, rond = 60f, wdth = 106f, grade = grade)
-  val bodyFamily = googleSansFlexFamily(opsz = 16f, rond = 15f, wdth = 100f, grade = grade)
-
-  return Typography().let {
-    Typography(
-      displayLarge =
-        it.displayLarge.flex(displayFamily, FontWeight.Bold, tabular = true, trackingEm = -0.025f),
-      displayMedium =
-        it.displayMedium.flex(displayFamily, FontWeight.Bold, tabular = true, trackingEm = -0.02f),
-      displaySmall =
-        it.displaySmall.flex(displayFamily, FontWeight.Bold, tabular = true, trackingEm = -0.015f),
-      headlineLarge =
-        it.headlineLarge.flex(headlineFamily, FontWeight.Bold, tabular = true, trackingEm = -0.02f),
-      headlineMedium = it.headlineMedium.flex(headlineFamily, FontWeight.Bold, tabular = true),
-      headlineSmall = it.headlineSmall.flex(headlineFamily, FontWeight.SemiBold, tabular = true),
-      titleLarge = it.titleLarge.flex(headlineFamily, FontWeight.SemiBold, tabular = true),
-      titleMedium = it.titleMedium.flex(bodyFamily, FontWeight.SemiBold, tabular = true),
-      titleSmall = it.titleSmall.flex(bodyFamily, FontWeight.SemiBold, tabular = true),
-      bodyLarge = it.bodyLarge.flex(bodyFamily),
-      bodyMedium = it.bodyMedium.flex(bodyFamily, tabular = true),
-      bodySmall = it.bodySmall.flex(bodyFamily),
-      labelLarge = it.labelLarge.flex(bodyFamily, FontWeight.SemiBold, tabular = true),
-      labelMedium = it.labelMedium.flex(bodyFamily, FontWeight.Medium, tabular = true),
-      labelSmall = it.labelSmall.flex(bodyFamily, FontWeight.Medium, tabular = true),
-    )
-  }
-}
-
 private val appShapes =
   Shapes(
     extraSmall = RoundedCornerShape(8.dp),
@@ -191,14 +83,16 @@ private val appShapes =
     extraLarge = RoundedCornerShape(28.dp),
   )
 
+/**
+ * AppKit's expressive theme (Google Sans Flex typography, expressive motion, system bars and the
+ * circular theme reveal) over the brand colours from the support module.
+ */
 @Composable
 fun AppTheme(darkTheme: Boolean = savedDarkTheme(), content: @Composable () -> Unit) {
-  val typography = remember(darkTheme) { buildAppTypography(darkTheme) }
-  MaterialExpressiveTheme(
+  ExpressiveAppTheme(
+    mode = AppThemeMode.of(darkTheme),
     colorScheme = appColorScheme(darkTheme),
-    typography = typography,
     shapes = appShapes,
-    motionScheme = MotionScheme.expressive(),
     content = content,
   )
 }

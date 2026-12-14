@@ -2,6 +2,6 @@
 <manifest
     xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- DevDebug runs the self-updater too. FileProvider comes from :support. -->
+    <!-- DevDebug runs the self-updater too. The installer FileProvider comes from AppKit updater-android-installer. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 </manifest>

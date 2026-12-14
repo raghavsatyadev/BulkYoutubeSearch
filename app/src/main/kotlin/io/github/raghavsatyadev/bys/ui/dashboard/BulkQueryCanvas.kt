@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
@@ -57,10 +58,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.motion.luminousEnergyBorder
 import io.github.raghavsatyadev.bys.R
 import io.github.raghavsatyadev.bys.ui.components.ShapeIcon
 import io.github.raghavsatyadev.bys.ui.theme.AppTheme
-import io.github.raghavsatyadev.bys.ui.theme.luminousEnergySurface
 
 /** Splits pasted or typed bulk text into cleaned, deduplicated song queries. */
 internal fun parseBulkQueries(raw: String): List<String> =
@@ -106,7 +107,11 @@ internal fun BulkQueryCanvas(
     modifier =
       modifier
         .fillMaxWidth()
-        .luminousEnergySurface(active = isActive, seedColor = scheme.primary, cornerRadius = 28.dp),
+        .luminousEnergyBorder(
+          active = isActive,
+          shape = RoundedCornerShape(28.dp),
+          seed = scheme.primary,
+        ),
   ) {
     Column(
       modifier = Modifier.padding(18.dp),

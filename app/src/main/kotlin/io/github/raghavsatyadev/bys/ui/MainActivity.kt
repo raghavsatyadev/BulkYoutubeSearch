@@ -2,10 +2,8 @@
 
 package io.github.raghavsatyadev.bys.ui
 
-import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -27,7 +25,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -46,14 +43,16 @@ import androidx.navigation3.scene.SinglePaneSceneStrategy
 import androidx.navigation3.scene.rememberNavigationEventState
 import androidx.navigation3.scene.rememberSceneState
 import androidx.navigation3.ui.NavDisplay
-import io.github.raghavsatyadev.bys.BuildConfig
+import io.github.raghavsatyadev.appkit.diagnostics.ui.DiagnosticsHost
+import io.github.raghavsatyadev.appkit.motion.animationsEnabled
+import io.github.raghavsatyadev.appkit.nav3.CONTAINER_DURATION
+import io.github.raghavsatyadev.appkit.nav3.LocalSharedTransitionScope
+import io.github.raghavsatyadev.appkit.nav3.sharedContainer
+import io.github.raghavsatyadev.appkit.updater.ui.UpdateDialog
 import io.github.raghavsatyadev.bys.R
-import io.github.raghavsatyadev.bys.ui.components.CONTAINER_DURATION
-import io.github.raghavsatyadev.bys.ui.components.LocalSharedTransitionScope
 import io.github.raghavsatyadev.bys.ui.components.MANAGE_KEYS_CONTAINER
 import io.github.raghavsatyadev.bys.ui.components.REVIEW_CONTAINER
 import io.github.raghavsatyadev.bys.ui.components.reviewItemContainer
-import io.github.raghavsatyadev.bys.ui.components.sharedContainer
 import io.github.raghavsatyadev.bys.ui.dashboard.DashboardScreen
 import io.github.raghavsatyadev.bys.ui.found_songs.FoundSongsScreen
 import io.github.raghavsatyadev.bys.ui.manage_keys.ManageKeysScreen
@@ -64,12 +63,8 @@ import io.github.raghavsatyadev.bys.ui.review.ReviewViewModel
 import io.github.raghavsatyadev.bys.ui.review.reviewedCount
 import io.github.raghavsatyadev.bys.ui.search.SearchScreen
 import io.github.raghavsatyadev.bys.ui.theme.AppTheme
-import io.github.raghavsatyadev.bys.ui.theme.ThemeRevealHost
-import io.github.raghavsatyadev.bys.ui.theme.animationsEnabled
 import io.github.raghavsatyadev.bys.ui.theme.savedDarkTheme
-import io.github.raghavsatyadev.bys.update.SelfUpdateHost
-import io.github.raghavsatyadev.bys.update.UpdateViewModel
-import io.github.raghavsatyadev.diagnostics.ui.DiagnosticsHost
+import io.github.raghavsatyadev.bys.update.AppUpdatesHolder
 import io.github.raghavsatyadev.support.extensions.ads.AdConsent
 import io.github.raghavsatyadev.support.extensions.serializer.SerializationExtensions.toJsonString
 import kotlinx.serialization.Serializable
@@ -90,7 +85,6 @@ import kotlinx.serialization.Serializable
 class MainActivity : ComponentActivity() {
   private val viewModel: AppViewModel by viewModels()
   private val reviewViewModel: ReviewViewModel by viewModels()
-  private val updateViewModel: UpdateViewModel by viewModels()
 
   override fun onCreate(savedInstanceState: Bundle?) {
     installSplashScreen()
@@ -99,26 +93,26 @@ class MainActivity : ComponentActivity() {
     if (savedInstanceState == null) viewModel.setupData()
     // UMP consent first; ads (and the Mobile Ads SDK) start only once it allows them.
     AdConsent.gather(this)
-    if (BuildConfig.SELF_UPDATE_ENABLED) updateViewModel.autoCheck()
+    val updates = AppUpdatesHolder.get(this)
+    if (savedInstanceState == null) updates.check(manual = false)
     setContent {
-      val dark = savedDarkTheme()
-      // Status and navigation bar icons follow the saved light/dark choice.
-      LaunchedEffect(dark) {
-        val bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
-        enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
-      }
-      ThemeRevealHost(themeKey = dark) {
-        AppTheme(darkTheme = dark) {
-          BysApp(
-            viewModel = viewModel,
-            reviewViewModel = reviewViewModel,
-            onCheckForUpdates = { if (BuildConfig.SELF_UPDATE_ENABLED) updateViewModel.checkNow() },
-          )
-          if (BuildConfig.SELF_UPDATE_ENABLED) SelfUpdateHost(updateViewModel)
-          DiagnosticsHost()
-        }
+      // ExpressiveAppTheme (inside AppTheme) hosts the theme reveal and keeps the system bar
+      // icons in step with the saved light/dark choice.
+      AppTheme(darkTheme = savedDarkTheme()) {
+        BysApp(
+          viewModel = viewModel,
+          reviewViewModel = reviewViewModel,
+          onCheckForUpdates = { updates.check(manual = true) },
+        )
+        UpdateDialog(updates)
+        DiagnosticsHost()
       }
     }
+  }
+
+  override fun onResume() {
+    super.onResume()
+    AppUpdatesHolder.attach(this)
   }
 }
 
@@ -289,7 +283,11 @@ private fun GrowingScreen(container: String?, content: @Composable () -> Unit) {
   val modifier =
     if (container != null) {
       // An opaque backdrop, so the screen underneath never shows through while it shrinks.
-      Modifier.sharedContainer(container, fullScreen = true)
+      Modifier.sharedContainer(
+          container,
+          fullScreen = true,
+          backdrop = MaterialTheme.colorScheme.background,
+        )
         .background(MaterialTheme.colorScheme.background)
     } else {
       Modifier

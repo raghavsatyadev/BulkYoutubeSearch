@@ -2,6 +2,6 @@
 <manifest
     xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Self-update from GitHub Releases. FileProvider comes from :support. -->
+    <!-- Self-update from GitHub Releases. The installer FileProvider comes from AppKit updater-android-installer. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 </manifest>

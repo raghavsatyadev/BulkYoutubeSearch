@@ -36,13 +36,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.RoundedPolygon
+import io.github.raghavsatyadev.appkit.motion.AppMotion
+import io.github.raghavsatyadev.appkit.nav3.sharedContainer
 import io.github.raghavsatyadev.bys.R
 import io.github.raghavsatyadev.bys.ui.components.FOUND_HERO_CONTAINER
 import io.github.raghavsatyadev.bys.ui.components.REMAINING_CONTAINER
 import io.github.raghavsatyadev.bys.ui.components.ShapeIcon
 import io.github.raghavsatyadev.bys.ui.components.StatusPill
-import io.github.raghavsatyadev.bys.ui.components.sharedContainer
-import io.github.raghavsatyadev.bys.ui.theme.AppMotion
 
 /**
  * Open library header + 2-up side-by-side semantic Bento hero tiles (`Found` in emerald container
@@ -140,7 +140,7 @@ private fun MetricHeroTile(
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val fade = AppMotion.dataSpec<Float>()
+  val fade = AppMotion.effects<Float>()
   Surface(
     onClick = onClick,
     shape = MaterialTheme.shapes.extraLarge,

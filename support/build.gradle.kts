@@ -125,7 +125,9 @@ androidComponents {
 }
 
 dependencies {
-  implementation(libs.diagnostics.core)
+  implementation(appkit.appkit.diagnostics.core)
+  api(appkit.appkit.core.utils)
+  implementation(appkit.appkit.settings.transfer)
 
   // Kotlin
   implementation(libs.bundles.kotlin)

@@ -56,13 +56,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.raghavsatyadev.appkit.motion.AppMotion
 import io.github.raghavsatyadev.bys.R
 import io.github.raghavsatyadev.bys.ui.AppViewModel
 import io.github.raghavsatyadev.bys.ui.components.AdBanner
 import io.github.raghavsatyadev.bys.ui.components.AppTopBar
 import io.github.raghavsatyadev.bys.ui.components.ShapeIcon
 import io.github.raghavsatyadev.bys.ui.components.StatusPill
-import io.github.raghavsatyadev.bys.ui.theme.AppMotion
 import io.github.raghavsatyadev.bys.ui.theme.AppTheme
 import io.github.raghavsatyadev.support.JsonFilePicker
 import io.github.raghavsatyadev.support.extensions.ImplicitIntentExtensions.shareFile
@@ -167,7 +167,7 @@ fun SearchScreenContent(
       }
 
       StepCard(step = 2, title = stringResource(R.string.step_search), done = false) {
-        val fade = AppMotion.dataSpec<Float>()
+        val fade = AppMotion.effects<Float>()
         AnimatedContent(
           remainingCount,
           transitionSpec = { fadeIn(fade) togetherWith fadeOut(fade) },
@@ -330,7 +330,7 @@ private fun StepCard(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
       ) {
-        val fade = AppMotion.effectsSpec<Float>()
+        val fade = AppMotion.effects<Float>()
         AnimatedContent(
           done,
           transitionSpec = { fadeIn(fade) togetherWith fadeOut(fade) },

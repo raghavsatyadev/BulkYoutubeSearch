@@ -40,6 +40,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.raghavsatyadev.appkit.motion.ENTRANCE_DURATION_MILLIS
+import io.github.raghavsatyadev.appkit.motion.StaggeredEntrance
+import io.github.raghavsatyadev.appkit.motion.staggerDelayMillis
+import io.github.raghavsatyadev.appkit.nav3.sharedContainer
+import io.github.raghavsatyadev.appkit.theme.AppThemeMode
+import io.github.raghavsatyadev.appkit.theme.ui.ExpressiveThemeToggleButton
 import io.github.raghavsatyadev.bys.BuildConfig
 import io.github.raghavsatyadev.bys.R
 import io.github.raghavsatyadev.bys.ui.AppViewModel
@@ -51,15 +57,9 @@ import io.github.raghavsatyadev.bys.ui.components.FOUND_HERO_CONTAINER
 import io.github.raghavsatyadev.bys.ui.components.MANAGE_KEYS_CONTAINER
 import io.github.raghavsatyadev.bys.ui.components.REMAINING_CONTAINER
 import io.github.raghavsatyadev.bys.ui.components.REVIEW_CONTAINER
-import io.github.raghavsatyadev.bys.ui.components.ThemeToggleButton
-import io.github.raghavsatyadev.bys.ui.components.sharedContainer
 import io.github.raghavsatyadev.bys.ui.theme.AppTheme
-import io.github.raghavsatyadev.bys.ui.theme.ENTRANCE_DURATION_MILLIS
-import io.github.raghavsatyadev.bys.ui.theme.StaggeredEntrance
-import io.github.raghavsatyadev.bys.ui.theme.ThemeMode
 import io.github.raghavsatyadev.bys.ui.theme.ThemePrefs
 import io.github.raghavsatyadev.bys.ui.theme.savedThemeMode
-import io.github.raghavsatyadev.bys.ui.theme.staggerDelayMillis
 import io.github.raghavsatyadev.support.Constants.Other.PRIVACY_POLICY_URL
 import io.github.raghavsatyadev.support.Constants.Other.YOUTUBE_TERMS_URL
 import io.github.raghavsatyadev.support.extensions.ImplicitIntentExtensions.openBrowser
@@ -133,8 +133,8 @@ fun DashboardScreenContent(
   onReview: () -> Unit,
   modifier: Modifier = Modifier,
   playEntrance: Boolean = false,
-  themeMode: ThemeMode = ThemeMode.SYSTEM,
-  onThemeMode: (ThemeMode) -> Unit = {},
+  themeMode: AppThemeMode = AppThemeMode.DARK,
+  onThemeMode: (AppThemeMode) -> Unit = {},
   privacyOptionsRequired: Boolean = false,
   onPrivacyPolicy: () -> Unit = {},
   onYoutubeTerms: () -> Unit = {},
@@ -153,8 +153,15 @@ fun DashboardScreenContent(
         subtitle = stringResource(R.string.app_subtitle),
         scrollBehavior = scroll,
         actions = {
-          ThemeToggleButton(themeMode, onThemeMode)
+          ExpressiveThemeToggleButton(
+            mode = themeMode,
+            onModeChange = onThemeMode,
+            toLightLabel = stringResource(R.string.theme_switch_to_light),
+            toDarkLabel = stringResource(R.string.theme_switch_to_dark),
+          )
           PrivacyMenu(
+            themeMode = themeMode,
+            onThemeMode = onThemeMode,
             privacyOptionsRequired = privacyOptionsRequired,
             onPrivacyPolicy = onPrivacyPolicy,
             onYoutubeTerms = onYoutubeTerms,

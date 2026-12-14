@@ -206,8 +206,20 @@ baselineProfile {
 
 dependencies {
   implementation(project(path = ":support"))
-  implementation(libs.diagnostics.core)
-  implementation(libs.diagnostics.ui)
+  implementation(appkit.appkit.diagnostics.core)
+  implementation(appkit.appkit.diagnostics.ui)
+  implementation(appkit.appkit.theme.reveal)
+  implementation(appkit.appkit.theme.ui)
+  implementation(appkit.appkit.ui.motion)
+  implementation(appkit.appkit.ui.components)
+  implementation(appkit.appkit.ui.nav3)
+  implementation(appkit.appkit.updater.core)
+  implementation(appkit.appkit.updater.ui)
+  implementation(appkit.appkit.settings.transfer)
+  // The GitHub APK installer ships only in Dev (debug-only) and Git (release-only) flavors,
+  // never Prod. Flavor-level configurations also cover the baseline-profile release clones.
+  "DevImplementation"(appkit.appkit.updater.android.installer)
+  "GitImplementation"(appkit.appkit.updater.android.installer)
   implementation(libs.androidx.profileinstaller)
   "baselineProfile"(project(":baselineprofile"))
 

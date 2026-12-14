@@ -2,28 +2,32 @@ package io.github.raghavsatyadev.bys.baselineprofile
 
 import android.content.Intent
 import androidx.benchmark.macro.MacrobenchmarkScope
-import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
+import io.github.raghavsatyadev.appkit.benchmark.BenchmarkEnvironment
+import io.github.raghavsatyadev.appkit.benchmark.waitForAppForeground
 
 internal const val TARGET_APP_ID = "io.github.raghavsatyadev.bys"
 
 private const val UI_WAIT_MS = 5_000L
 private const val SHORT_WAIT_MS = 2_000L
 
-/** The app under test; the Gradle module passes the real id of the built variant. */
+/**
+ * The app under test; the Gradle module passes the real id of the built variant through AppKit's
+ * `targetAppId` instrumentation argument.
+ */
 internal fun benchmarkTargetPackageName(): String =
-  InstrumentationRegistry.getArguments().getString("targetAppId")?.takeIf { it.isNotBlank() }
-    ?: TARGET_APP_ID
+  BenchmarkEnvironment.targetPackage(TARGET_APP_ID).ifBlank { TARGET_APP_ID }
 
 /** Cold start from the launcher icon, then wait until the dashboard is on screen. */
 internal fun MacrobenchmarkScope.coldStartDashboard() {
   pressHome()
   startActivityAndWait()
+  waitForAppForeground("coldStartDashboard")
   waitForText("Bulk YouTube Search", UI_WAIT_MS)
 }
 

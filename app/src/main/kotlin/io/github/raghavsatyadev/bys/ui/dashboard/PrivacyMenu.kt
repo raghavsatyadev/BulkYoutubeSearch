@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 
 package io.github.raghavsatyadev.bys.ui.dashboard
 
@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -24,15 +25,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import io.github.raghavsatyadev.appkit.components.IconTooltip
+import io.github.raghavsatyadev.appkit.diagnostics.ui.DiagnosticsSettingsSection
+import io.github.raghavsatyadev.appkit.theme.AppThemeMode
+import io.github.raghavsatyadev.appkit.theme.ui.ExpressiveThemeSwitchRow
 import io.github.raghavsatyadev.bys.R
-import io.github.raghavsatyadev.bys.ui.components.IconTooltip
 import io.github.raghavsatyadev.bys.ui.theme.AppTheme
-import io.github.raghavsatyadev.diagnostics.ui.DiagnosticsSettingsSection
 
 /**
- * The top-bar settings menu: the privacy policy, the YouTube Terms of Service, where UMP says the
- * user must be able to change it (for example in the EEA or UK) the ad consent form, and in
- * self-updating builds a manual update check.
+ * The top-bar settings menu: the dark-theme switch, the privacy policy, the YouTube Terms of
+ * Service, where UMP says the user must be able to change it (for example in the EEA or UK) the ad
+ * consent form, and in self-updating builds a manual update check.
  */
 @Composable
 fun PrivacyMenu(
@@ -42,6 +45,8 @@ fun PrivacyMenu(
   onPrivacyOptions: () -> Unit,
   modifier: Modifier = Modifier,
   initiallyOpen: Boolean = false,
+  themeMode: AppThemeMode = AppThemeMode.DARK,
+  onThemeMode: (AppThemeMode) -> Unit = {},
   showCheckForUpdates: Boolean = false,
   onCheckForUpdates: () -> Unit = {},
 ) {
@@ -60,6 +65,11 @@ fun PrivacyMenu(
       onDismissRequest = { open = false },
       shape = MaterialTheme.shapes.large,
     ) {
+      ExpressiveThemeSwitchRow(
+        mode = themeMode,
+        onModeChange = onThemeMode,
+        title = stringResource(R.string.settings_dark_theme),
+      )
       MenuItem(R.string.privacy_policy) {
         open = false
         onPrivacyPolicy()
@@ -112,6 +122,7 @@ private fun PrivacyMenuLightPreview() {
       onYoutubeTerms = {},
       onPrivacyOptions = {},
       initiallyOpen = true,
+      themeMode = AppThemeMode.LIGHT,
       showCheckForUpdates = true,
     )
   }

@@ -51,16 +51,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.raghavsatyadev.appkit.components.rememberHideOnScroll
+import io.github.raghavsatyadev.appkit.motion.ENTRANCE_DURATION_MILLIS
+import io.github.raghavsatyadev.appkit.motion.StaggeredEntrance
+import io.github.raghavsatyadev.appkit.motion.animationsEnabled
+import io.github.raghavsatyadev.appkit.motion.staggerDelayMillis
 import io.github.raghavsatyadev.bys.R
 import io.github.raghavsatyadev.bys.ui.AppViewModel
 import io.github.raghavsatyadev.bys.ui.components.AdBanner
 import io.github.raghavsatyadev.bys.ui.components.AppTopBar
 import io.github.raghavsatyadev.bys.ui.components.EmptyState
-import io.github.raghavsatyadev.bys.ui.components.ScrollBars
-import io.github.raghavsatyadev.bys.ui.theme.ENTRANCE_DURATION_MILLIS
-import io.github.raghavsatyadev.bys.ui.theme.StaggeredEntrance
-import io.github.raghavsatyadev.bys.ui.theme.animationsEnabled
-import io.github.raghavsatyadev.bys.ui.theme.staggerDelayMillis
 import io.github.raghavsatyadev.support.models.db.song_detail.SongDetail
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -193,7 +193,7 @@ fun FoundSongsScreenContent(
 
   // Scrolling down hides the header (there is no top app bar); scrolling up shows it.
   val listState = rememberLazyListState()
-  val bars = remember { ScrollBars() }
+  val bars = rememberHideOnScroll()
   var searchFocused by remember { mutableStateOf(false) }
   val atTop by remember {
     derivedStateOf {

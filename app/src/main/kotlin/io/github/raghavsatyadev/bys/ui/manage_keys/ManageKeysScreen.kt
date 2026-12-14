@@ -55,14 +55,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.raghavsatyadev.appkit.components.getSegmentedItemShape
 import io.github.raghavsatyadev.bys.R
 import io.github.raghavsatyadev.bys.ui.AppViewModel
 import io.github.raghavsatyadev.bys.ui.components.AdBanner
 import io.github.raghavsatyadev.bys.ui.components.AppTopBar
 import io.github.raghavsatyadev.bys.ui.components.EmptyState
-import io.github.raghavsatyadev.bys.ui.components.SegmentedGap
 import io.github.raghavsatyadev.bys.ui.components.ShapeIcon
-import io.github.raghavsatyadev.bys.ui.components.segmentedItemShape
 import io.github.raghavsatyadev.bys.ui.found_songs.DelayedLoading
 import io.github.raghavsatyadev.bys.ui.theme.AppTheme
 import io.github.raghavsatyadev.support.extensions.DateExtensions.formatMillisToDate
@@ -170,13 +169,13 @@ fun ManageKeysScreenContent(
               bottom = padding.calculateBottomPadding() + 96.dp,
             ),
           // One segmented group: rows meet with a hairline gap and share the outer corners.
-          verticalArrangement = Arrangement.spacedBy(SegmentedGap),
+          verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
           itemsIndexed(keys, key = { _, key -> key.key }) { index, key ->
             KeyCard(
               key = key,
               nowMillis = nowMillis,
-              shape = segmentedItemShape(index, keys.size),
+              shape = getSegmentedItemShape(index, keys.size),
               // Springs (M3E) for rows sliding into place when a key is added or removed.
               modifier =
                 Modifier.animateItem(

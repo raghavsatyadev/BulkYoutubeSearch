@@ -65,6 +65,7 @@ androidComponents {
 }
 
 dependencies {
+  implementation(appkit.appkit.benchmark.support)
   implementation(libs.androidx.junit)
   implementation(libs.androidx.test.core)
   implementation(libs.androidx.uiautomator)

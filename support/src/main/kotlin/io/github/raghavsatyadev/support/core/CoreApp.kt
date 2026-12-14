@@ -13,9 +13,10 @@ import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
 import com.google.firebase.appcheck.appCheck
 import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory
-import io.github.raghavsatyadev.diagnostics.AndroidDiagnosticsPlatform
-import io.github.raghavsatyadev.diagnostics.DiagnosticsConfig
-import io.github.raghavsatyadev.diagnostics.DiagnosticsManager
+import io.github.raghavsatyadev.appkit.diagnostics.AndroidDiagnosticsPlatform
+import io.github.raghavsatyadev.appkit.diagnostics.DiagnosticsConfig
+import io.github.raghavsatyadev.appkit.diagnostics.DiagnosticsManager
+import io.github.raghavsatyadev.appkit.settings.AgentSettingsDrop
 import io.github.raghavsatyadev.support.AppLog
 import io.github.raghavsatyadev.support.BuildConfig
 import io.github.raghavsatyadev.support.R
@@ -24,7 +25,6 @@ import io.github.raghavsatyadev.support.extensions.AppExtensions.kotlinFileName
 import io.github.raghavsatyadev.support.extensions.GoogleExtensions.checkPlayServiceAvailability
 import io.github.raghavsatyadev.support.networking.KtorUtil
 import io.github.raghavsatyadev.support.networking.imageHttpClient
-import io.github.raghavsatyadev.support.preferences.AgentSettingsDrop
 import io.github.raghavsatyadev.support.preferences.SettingsTransfer
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -59,9 +59,7 @@ class CoreApp : Application(), CoroutineScope {
     setupDiagnostics()
     job = Job()
     val settings = SettingsTransfer(this)
-    registerActivityLifecycleCallbacks(
-      AgentSettingsDrop(this, this, settings::exportJson, settings::importJson)
-    )
+    AgentSettingsDrop(this, this, settings::exportJson, settings::importJson).register(this)
 
     setupGoogleServices()
     RoomDBUtil.getDatabase()
