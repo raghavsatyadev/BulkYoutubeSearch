@@ -5,15 +5,15 @@ import java.util.Date
 import java.util.Properties
 
 plugins {
-  alias(libs.plugins.android.application)
+  alias(appkit.plugins.android.application)
 
   alias(libs.plugins.google.gms)
 
-  alias(libs.plugins.ksp)
-  alias(libs.plugins.kotlin.serialization)
-  alias(libs.plugins.kotlin.parcelize)
-  alias(libs.plugins.kotlin.compose)
-  alias(libs.plugins.baselineprofile)
+  alias(appkit.plugins.ksp)
+  alias(appkit.plugins.kotlin.serialization)
+  alias(appkit.plugins.kotlin.parcelize)
+  alias(appkit.plugins.compose.compiler)
+  alias(appkit.plugins.baselineprofile)
 
   id("com.google.firebase.crashlytics")
 }
@@ -220,51 +220,78 @@ dependencies {
   // never Prod. Flavor-level configurations also cover the baseline-profile release clones.
   "DevImplementation"(appkit.appkit.updater.android.installer)
   "GitImplementation"(appkit.appkit.updater.android.installer)
-  implementation(libs.androidx.profileinstaller)
+  implementation(appkit.androidx.profileinstaller)
   "baselineProfile"(project(":baselineprofile"))
 
   // Kotlin
-  implementation(libs.bundles.kotlin)
+  implementation(libs.kotlin.stdlib.jdk8)
+  implementation(appkit.kotlinx.coroutines.android)
+  implementation(appkit.kotlinx.coroutines.core)
+  implementation(appkit.kotlinx.serialization.json)
 
   // Android
   implementation(libs.bundles.androidx)
+  implementation(appkit.androidx.core.ktx)
+  implementation(appkit.androidx.datastore.preferences)
+  implementation(appkit.androidx.splashscreen)
+  implementation(appkit.material)
 
   // LifeCycle
-  implementation(libs.bundles.lifecycle)
+  implementation(libs.lifecycle.common.java8)
+  implementation(appkit.bundles.lifecycle)
 
   // Firebase
   implementation(libs.bundles.firebase)
 
   // Google
   implementation(libs.bundles.google)
+  implementation(appkit.play.services.auth)
 
   // Compose
-  implementation(platform(libs.compose.bom))
-  implementation(libs.bundles.compose)
-  implementation(libs.compose.constraintlayout)
-  debugImplementation(libs.compose.ui.tooling)
+  implementation(platform(appkit.androidx.compose.bom))
+  // Includes androidx Compose ui and foundation on the same version.
+  implementation(appkit.bundles.compose)
+  implementation(appkit.lifecycle.runtime.compose)
+  implementation(appkit.bundles.navigation)
+  implementation(appkit.navigationevent.compose)
+  implementation(appkit.compose.constraint)
+  debugImplementation(appkit.androidx.compose.ui.tooling)
 
   // Coil
-  implementation(libs.bundles.coil)
+  implementation(appkit.coil)
+  implementation(appkit.bundles.coil.mp)
 
   // Ktor
   implementation(libs.bundles.ktor)
+  implementation(appkit.bundles.ktor.client)
+  implementation(appkit.ktor.client.okhttp)
 
   // Admob
-  implementation(libs.play.services.ads)
+  implementation(appkit.play.services.ads)
 
   // Room
 
   // WorkManager
-  implementation(libs.androidx.work.runtime)
+  implementation(appkit.androidx.work.runtime)
 
   // Test
-  testImplementation(libs.bundles.test)
-  androidTestImplementation(libs.bundles.androidTest)
+  testImplementation(appkit.androidx.junit)
+  testImplementation(appkit.room3.testing)
+  testImplementation(appkit.androidx.rules)
+  testImplementation(appkit.androidx.runner)
+  testImplementation(appkit.androidx.test.core)
+  testImplementation(appkit.junit)
+  testImplementation(appkit.junit.jupiter)
+  androidTestImplementation(appkit.androidx.junit)
+  androidTestImplementation(appkit.room3.testing)
+  androidTestImplementation(appkit.androidx.rules)
+  androidTestImplementation(appkit.androidx.runner)
+  androidTestImplementation(appkit.androidx.test.core)
 
   // Others
   implementation(libs.bundles.other)
-  coreLibraryDesugaring(libs.desugar.jdk.libs)
+  implementation(appkit.androidx.media3.exoplayer)
+  coreLibraryDesugaring(appkit.desugar.jdk.libs)
 }
 
 fun getBuildName(variantName: String): String {

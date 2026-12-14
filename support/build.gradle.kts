@@ -4,13 +4,13 @@ import groovy.json.JsonSlurper
 import java.util.Properties
 
 plugins {
-  alias(libs.plugins.android.library)
+  alias(appkit.plugins.android.library)
 
-  alias(libs.plugins.ksp)
-  alias(libs.plugins.kotlin.serialization)
-  alias(libs.plugins.kotlin.parcelize)
+  alias(appkit.plugins.ksp)
+  alias(appkit.plugins.kotlin.serialization)
+  alias(appkit.plugins.kotlin.parcelize)
 
-  alias(libs.plugins.room3)
+  alias(appkit.plugins.room3)
 }
 
 fun readProperties(propertiesFile: File) =
@@ -130,42 +130,65 @@ dependencies {
   implementation(appkit.appkit.settings.transfer)
 
   // Kotlin
-  implementation(libs.bundles.kotlin)
+  implementation(libs.kotlin.stdlib.jdk8)
+  implementation(appkit.kotlinx.coroutines.android)
+  implementation(appkit.kotlinx.coroutines.core)
+  implementation(appkit.kotlinx.serialization.json)
 
   // Android
   implementation(libs.bundles.androidx)
+  implementation(appkit.androidx.core.ktx)
+  implementation(appkit.androidx.datastore.preferences)
+  implementation(appkit.androidx.splashscreen)
+  implementation(appkit.material)
 
   // LifeCycle
-  implementation(libs.bundles.lifecycle)
+  implementation(libs.lifecycle.common.java8)
+  implementation(appkit.lifecycle.runtime)
+  implementation(appkit.lifecycle.viewmodel)
 
   // Firebase
   implementation(libs.bundles.firebase)
 
   // Google
   implementation(libs.bundles.google)
+  implementation(appkit.play.services.auth)
 
   // Coil
-  implementation(libs.bundles.coil)
+  implementation(appkit.coil)
+  implementation(appkit.bundles.coil.mp)
 
   // Ktor
   implementation(libs.bundles.ktor)
+  implementation(appkit.bundles.ktor.client)
+  implementation(appkit.ktor.client.okhttp)
 
   // Admob
-  implementation(libs.play.services.ads)
+  implementation(appkit.play.services.ads)
 
   // Room
-  implementation(libs.room3.runtime)
-  implementation(libs.sqlite.bundled)
-  ksp(libs.room3.compiler)
+  implementation(appkit.bundles.room.mp)
+  ksp(appkit.room3.compiler.mp)
 
   // WorkManager
-  implementation(libs.androidx.work.runtime)
+  implementation(appkit.androidx.work.runtime)
 
   // Test
-  testImplementation(libs.bundles.test)
-  androidTestImplementation(libs.bundles.androidTest)
+  testImplementation(appkit.androidx.junit)
+  testImplementation(appkit.room3.testing)
+  testImplementation(appkit.androidx.rules)
+  testImplementation(appkit.androidx.runner)
+  testImplementation(appkit.androidx.test.core)
+  testImplementation(appkit.junit)
+  testImplementation(appkit.junit.jupiter)
+  androidTestImplementation(appkit.androidx.junit)
+  androidTestImplementation(appkit.room3.testing)
+  androidTestImplementation(appkit.androidx.rules)
+  androidTestImplementation(appkit.androidx.runner)
+  androidTestImplementation(appkit.androidx.test.core)
 
   // Others
   implementation(libs.bundles.other)
-  coreLibraryDesugaring(libs.desugar.jdk.libs)
+  implementation(appkit.androidx.media3.exoplayer)
+  coreLibraryDesugaring(appkit.desugar.jdk.libs)
 }

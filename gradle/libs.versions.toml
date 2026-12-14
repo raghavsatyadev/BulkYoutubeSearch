@@ -27,55 +27,24 @@ versionCode = "6"
 versionName = "0.0.5"
 
 # Plugin Versions
-agp = "9.6.0-alpha09"
-kotlin = "2.5.0"
-hotswan = "2.4.1"
-baselineprofile = "1.6.0-alpha03"
-com-google-devtools-ksp = "2.3.15"
 com-google-gms = "4.6.0"
+firebase-crashlytics-gradle = "3.0.8"
+sonarqube = "7.6.0.18749"
 
-# Library Versions
-benchmark-macro-junit4 = "1.6.0-alpha03"
-profileinstaller = "1.4.1"
-uiautomator = "2.4.1"
-activity = "1.14.0-alpha03"
-androidx-core = "1.20.0-rc01"
-androidx-junit = "1.4.0-alpha04"
-androidx-test-core = "1.8.0-alpha04"
-coil = "3.7.0"
-compose-bom = "2026.12.00"
-compose-ui = "1.14.0-alpha02"
-compose-material3 = "1.6.0-alpha02"
-constraintlayout-compose = "1.1.2"
-navigation3 = "1.3.0-alpha06"
-navigationevent = "1.2.0"
+# App-specific library versions. Shared ones come from the AppKit catalog (`appkit`).
 collection = "1.7.0"
-coroutines = "1.11.0"
 credentials = "1.7.0-alpha03"
-datastore = "1.3.0"
-desugar-jdk-libs = "2.1.5"
 firebase-analytics = "24.0.0"
 firebase-appcheck = "20.1.1"
 firebase-crashlytics = "21.1.1"
-firebase-crashlytics-gradle = "3.0.8"
 google-id = "1.2.1"
-junit = "4.13.2"
-junit-jupiter = "6.2.0-M1"
-ktor = "3.6.2"
-lifecycle = "2.12.0-alpha07"
-material = "1.14.0"
-play-services-ads = "25.5.0"
-play-services-auth = "22.0.0"
-room3 = "3.1.0-alpha04"
-sqlite-bundled = "2.8.0-alpha04"
-rules = "1.8.0-alpha04"
-runner = "1.8.0-alpha04"
-serialization = "1.13.0"
-sonarqube = "7.6.0.18749"
-splashscreen = "1.2.0"
 ump = "4.0.0"
-work-manager = "2.12.0"
 youtube = "13.1.0"
+# Not in AppKit but tied to an AppKit version: keep these equal to AppKit's same-named keys.
+kotlin = "2.5.0"
+activity = "1.14.0-alpha03"
+lifecycle = "2.12.0-alpha07"
+ktor = "3.6.2"
 media3 = "1.12.0-rc01"
 
 [libraries]
@@ -85,157 +54,43 @@ com-google-firebase = { group = "com.google.firebase", name = "firebase-crashlyt
 # Android
 androidx-activity = { module = "androidx.activity:activity-ktx", version.ref = "activity" }
 androidx-collection = { module = "androidx.collection:collection-ktx", version.ref = "collection" }
-androidx-core = { group = "androidx.core", name = "core-ktx", version.ref = "androidx-core" }
 androidx-credentials = { module = "androidx.credentials:credentials", version.ref = "credentials" }
-androidx-datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore" }
 androidx-play-credentials = { module = "androidx.credentials:credentials-play-services-auth", version.ref = "credentials" }
-androidx-splashscreen = { module = "androidx.core:core-splashscreen", version.ref = "splashscreen" }
 
-material = { module = "com.google.android.material:material", version.ref = "material" }
-
-#Kotlin
+# Kotlin
 kotlin-stdlib-jdk8 = { module = "org.jetbrains.kotlin:kotlin-stdlib-jdk8", version.ref = "kotlin" }
-kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
-kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
-kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
 
-#Lifecycle
+# Lifecycle
 lifecycle-common-java8 = { module = "androidx.lifecycle:lifecycle-common-java8", version.ref = "lifecycle" }
-lifecycle-viewmodel = { module = "androidx.lifecycle:lifecycle-viewmodel-ktx", version.ref = "lifecycle" }
-lifecycle-runtime = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycle" }
 
-#Navigation
-
-#Firebase
+# Firebase
 firebase-analytics = { module = "com.google.firebase:firebase-analytics", version.ref = "firebase-analytics" }
 firebase-crashlytics = { module = "com.google.firebase:firebase-crashlytics", version.ref = "firebase-crashlytics" }
 firebase-appcheck-debug = { module = "com.google.firebase:firebase-appcheck-debug", version.ref = "firebase-appcheck" }
 firebase-appcheck-playintegrity = { module = "com.google.firebase:firebase-appcheck-playintegrity", version.ref = "firebase-appcheck" }
 
-#Google
-play-services-auth = { module = "com.google.android.gms:play-services-auth", version.ref = "play-services-auth" }
-play-services-ads = { module = "com.google.android.gms:play-services-ads", version.ref = "play-services-ads" }
+# Google
 google-id = { module = "com.google.android.libraries.identity.googleid:googleid", version.ref = "google-id" }
 ump = { module = "com.google.android.ump:user-messaging-platform", version.ref = "ump" }
 
-#Ktor
+# Ktor
 ktor-client-android = { module = "io.ktor:ktor-client-android", version.ref = "ktor" }
-ktor-client-content-negotiation = { module = "io.ktor:ktor-client-content-negotiation", version.ref = "ktor" }
-ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
-ktor-client-logging = { module = "io.ktor:ktor-client-logging", version.ref = "ktor" }
-ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
 ktor-client-serialization-jvm = { module = "io.ktor:ktor-client-serialization-jvm", version.ref = "ktor" }
-ktor-serialization-kotlinx-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktor" }
 
-#Room
-room3-runtime = { module = "androidx.room3:room3-runtime", version.ref = "room3" }
-room3-compiler = { module = "androidx.room3:room3-compiler", version.ref = "room3" }
-sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.ref = "sqlite-bundled" }
-
-#WorkManager
-androidx-work-runtime = { module = "androidx.work:work-runtime-ktx", version.ref = "work-manager" }
-
-#Compose
-compose-bom = { module = "androidx.compose:compose-bom-alpha", version.ref = "compose-bom" }
-compose-activity = { module = "androidx.activity:activity-compose", version.ref = "activity" }
-compose-ui = { module = "androidx.compose.ui:ui", version.ref = "compose-ui" }
-compose-foundation = { module = "androidx.compose.foundation:foundation", version.ref = "compose-ui" }
-compose-animation = { module = "androidx.compose.animation:animation", version.ref = "compose-ui" }
-compose-material3 = { module = "androidx.compose.material3:material3", version.ref = "compose-material3" }
-compose-ui-preview = { module = "androidx.compose.ui:ui-tooling-preview", version.ref = "compose-ui" }
-compose-constraintlayout = { module = "androidx.constraintlayout:constraintlayout-compose", version.ref = "constraintlayout-compose" }
-compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling", version.ref = "compose-ui" }
-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
-navigation3-runtime = { module = "androidx.navigation3:navigation3-runtime", version.ref = "navigation3" }
-navigation3-ui = { module = "androidx.navigation3:navigation3-ui", version.ref = "navigation3" }
-lifecycle-viewmodel-navigation3 = { module = "androidx.lifecycle:lifecycle-viewmodel-navigation3", version.ref = "lifecycle" }
-navigationevent-compose = { module = "androidx.navigationevent:navigationevent-compose", version.ref = "navigationevent" }
-coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
-
-#Coil
-coil = { module = "io.coil-kt.coil3:coil", version.ref = "coil" }
-coil-network-ktor3 = { module = "io.coil-kt.coil3:coil-network-ktor3", version.ref = "coil" }
-
-#Other
+# Other
 youtube = { module = "com.pierfrancescosoffritti.androidyoutubeplayer:core", version.ref = "youtube" }
-media3-exoplayer = { module = "androidx.media3:media3-exoplayer", version.ref = "media3" }
 media3-ui-compose-material3 = { module = "androidx.media3:media3-ui-compose-material3", version.ref = "media3" }
 
-#Support
-desugar_jdk_libs = { module = "com.android.tools:desugar_jdk_libs", version.ref = "desugar-jdk-libs" }
-
-#Baseline profile
-androidx-benchmark-macro-junit4 = { module = "androidx.benchmark:benchmark-macro-junit4", version.ref = "benchmark-macro-junit4" }
-androidx-profileinstaller = { module = "androidx.profileinstaller:profileinstaller", version.ref = "profileinstaller" }
-androidx-uiautomator = { module = "androidx.test.uiautomator:uiautomator", version.ref = "uiautomator" }
-
-#Tests
-androidx-junit = { module = "androidx.test.ext:junit", version.ref = "androidx-junit" }
-androidx-room3-testing = { module = "androidx.room3:room3-testing", version.ref = "room3" }
-androidx-rules = { module = "androidx.test:rules", version.ref = "rules" }
-androidx-runner = { module = "androidx.test:runner", version.ref = "runner" }
-androidx-test-core = { module = "androidx.test:core-ktx", version.ref = "androidx-test-core" }
-junit = { group = "junit", name = "junit", version.ref = "junit" }
-junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit-jupiter" }
-
 [plugins]
-android-application = { id = "com.android.application", version.ref = "agp" }
-android-library = { id = "com.android.library", version.ref = "agp" }
-android-test = { id = "com.android.test", version.ref = "agp" }
-baselineprofile = { id = "androidx.baselineprofile", version.ref = "baselineprofile" }
-
 google-gms = { id = "com.google.gms.google-services", version.ref = "com-google-gms" }
-
-kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
-hotswan-compiler = { id = "com.github.skydoves.compose.hotswan.compiler", version.ref = "hotswan" }
-kotlin-parcelize = { id = "org.jetbrains.kotlin.plugin.parcelize", version.ref = "kotlin" }
-kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
-ksp = { id = "com.google.devtools.ksp", version.ref = "com-google-devtools-ksp" }
-
 org-sonarqube = { id = "org.sonarqube", version.ref = "sonarqube" }
-room3 = { id = "androidx.room3", version.ref = "room3" }
 
 [bundles]
-kotlin = [
-    "kotlin-stdlib-jdk8",
-    "kotlinx-coroutines-android",
-    "kotlinx-coroutines-core",
-    "kotlinx-serialization-json",
-]
 androidx = [
     "androidx-activity",
     "androidx-collection",
-    "androidx-core",
     "androidx-credentials",
-    "androidx-datastore-preferences",
     "androidx-play-credentials",
-    "androidx-splashscreen",
-    "material",
-]
-lifecycle = [
-    "lifecycle-common-java8",
-    "lifecycle-runtime",
-    "lifecycle-viewmodel",
-]
-coil = [
-    "coil",
-    "coil-compose",
-    "coil-network-ktor3",
-]
-compose = [
-    "compose-activity",
-    "compose-ui",
-    "compose-foundation",
-    "compose-animation",
-    "compose-material3",
-    "compose-ui-preview",
-    "lifecycle-runtime-compose",
-    "lifecycle-viewmodel-compose",
-    "navigation3-runtime",
-    "navigation3-ui",
-    "lifecycle-viewmodel-navigation3",
-    "navigationevent-compose",
 ]
 firebase = [
     "firebase-analytics",
@@ -245,37 +100,13 @@ firebase = [
 ]
 google = [
     "google-id",
-    "play-services-ads",
-    "play-services-auth",
     "ump",
 ]
 ktor = [
     "ktor-client-android",
-    "ktor-client-content-negotiation",
-    "ktor-client-core",
-    "ktor-client-logging",
-    "ktor-client-okhttp",
     "ktor-client-serialization-jvm",
-    "ktor-serialization-kotlinx-json",
 ]
 other = [
     "youtube",
-    "media3-exoplayer",
     "media3-ui-compose-material3",
-]
-test = [
-    "androidx-junit",
-    "androidx-room3-testing",
-    "androidx-rules",
-    "androidx-runner",
-    "androidx-test-core",
-    "junit",
-    "junit-jupiter"
-]
-androidTest = [
-    "androidx-junit",
-    "androidx-room3-testing",
-    "androidx-rules",
-    "androidx-runner",
-    "androidx-test-core",
 ]
