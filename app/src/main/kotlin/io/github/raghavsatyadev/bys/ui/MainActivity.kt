@@ -66,6 +66,7 @@ import io.github.raghavsatyadev.bys.ui.theme.AppTheme
 import io.github.raghavsatyadev.bys.ui.theme.ThemeRevealHost
 import io.github.raghavsatyadev.bys.ui.theme.animationsEnabled
 import io.github.raghavsatyadev.bys.ui.theme.savedDarkTheme
+import io.github.raghavsatyadev.support.extensions.ads.AdConsent
 import io.github.raghavsatyadev.support.extensions.serializer.SerializationExtensions.toJsonString
 import kotlinx.serialization.Serializable
 
@@ -91,6 +92,8 @@ class MainActivity : ComponentActivity() {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
     if (savedInstanceState == null) viewModel.setupData()
+    // UMP consent first; ads (and the Mobile Ads SDK) start only once it allows them.
+    AdConsent.gather(this)
     setContent {
       val dark = savedDarkTheme()
       // Status and navigation bar icons follow the saved light/dark choice.

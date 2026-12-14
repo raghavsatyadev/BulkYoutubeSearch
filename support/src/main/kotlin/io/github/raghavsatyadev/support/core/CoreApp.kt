@@ -9,7 +9,6 @@ import coil3.disk.directory
 import coil3.memory.MemoryCache
 import coil3.network.ktor3.KtorNetworkFetcherFactory
 import coil3.util.DebugLogger
-import com.google.android.gms.ads.MobileAds
 import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
 import com.google.firebase.appcheck.appCheck
@@ -84,7 +83,7 @@ class CoreApp : Application(), CoroutineScope {
 
   private fun setupGoogleServices() {
     if (checkPlayServiceAvailability()) {
-      MobileAds.initialize(this)
+      // Mobile Ads starts later, once UMP consent allows ad requests (see AdConsent).
       if (!BuildConfig.DEBUG) {
         FirebaseApp.initializeApp(this)
         Firebase.appCheck.installAppCheckProviderFactory(

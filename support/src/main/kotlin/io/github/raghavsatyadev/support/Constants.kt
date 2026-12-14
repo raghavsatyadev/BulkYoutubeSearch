@@ -7,6 +7,10 @@ object Constants {
     const val MEDIA_TYPE_JSON = "application/json; charset=utf-8"
 
     const val YOUTUBE_LINK = "https://www.youtube.com/watch?v="
+
+    const val PRIVACY_POLICY_URL = "https://raghavsatyadev.github.io/projects/bys/privacy/"
+
+    const val YOUTUBE_TERMS_URL = "https://www.youtube.com/t/terms"
   }
 
   object DB {

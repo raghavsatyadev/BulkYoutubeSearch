@@ -2,6 +2,7 @@
 
 package io.github.raghavsatyadev.bys.ui.dashboard
 
+import android.app.Activity
 import android.content.res.Configuration
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.foundation.layout.Arrangement
@@ -58,6 +59,10 @@ import io.github.raghavsatyadev.bys.ui.theme.ThemeMode
 import io.github.raghavsatyadev.bys.ui.theme.ThemePrefs
 import io.github.raghavsatyadev.bys.ui.theme.savedThemeMode
 import io.github.raghavsatyadev.bys.ui.theme.staggerDelayMillis
+import io.github.raghavsatyadev.support.Constants.Other.PRIVACY_POLICY_URL
+import io.github.raghavsatyadev.support.Constants.Other.YOUTUBE_TERMS_URL
+import io.github.raghavsatyadev.support.extensions.ImplicitIntentExtensions.openBrowser
+import io.github.raghavsatyadev.support.extensions.ads.AdConsent
 import kotlinx.coroutines.delay
 
 @Composable
@@ -77,6 +82,7 @@ fun DashboardScreen(
   val periodic by viewModel.periodicRunning.collectAsStateWithLifecycle()
   val context = LocalContext.current
   val theme = savedThemeMode()
+  val privacyOptionsRequired by AdConsent.privacyOptionsRequired.collectAsStateWithLifecycle()
 
   // Time to full display: the dashboard is ready once its first data (the saved keys) has arrived.
   ReportDrawnWhen { keys != null }
@@ -102,6 +108,10 @@ fun DashboardScreen(
     playEntrance = !entranceDone,
     themeMode = theme,
     onThemeMode = { ThemePrefs.set(context, it) },
+    privacyOptionsRequired = privacyOptionsRequired,
+    onPrivacyPolicy = { context.openBrowser(PRIVACY_POLICY_URL) },
+    onYoutubeTerms = { context.openBrowser(YOUTUBE_TERMS_URL) },
+    onPrivacyOptions = { (context as? Activity)?.let { AdConsent.showPrivacyOptions(it) } },
   )
 }
 
@@ -121,6 +131,10 @@ fun DashboardScreenContent(
   playEntrance: Boolean = false,
   themeMode: ThemeMode = ThemeMode.SYSTEM,
   onThemeMode: (ThemeMode) -> Unit = {},
+  privacyOptionsRequired: Boolean = false,
+  onPrivacyPolicy: () -> Unit = {},
+  onYoutubeTerms: () -> Unit = {},
+  onPrivacyOptions: () -> Unit = {},
 ) {
   val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
   val scheme = MaterialTheme.colorScheme
@@ -132,7 +146,15 @@ fun DashboardScreenContent(
         title = stringResource(R.string.app_title),
         subtitle = stringResource(R.string.app_subtitle),
         scrollBehavior = scroll,
-        actions = { ThemeToggleButton(themeMode, onThemeMode) },
+        actions = {
+          ThemeToggleButton(themeMode, onThemeMode)
+          PrivacyMenu(
+            privacyOptionsRequired = privacyOptionsRequired,
+            onPrivacyPolicy = onPrivacyPolicy,
+            onYoutubeTerms = onYoutubeTerms,
+            onPrivacyOptions = onPrivacyOptions,
+          )
+        },
       )
     },
     bottomBar = { AdBanner() },

@@ -58,7 +58,7 @@ cd BulkYoutubeSearch
 ./gradlew :app:assembleDevDebug
 ```
 
-- `keys.json` (YouTube API keys) and your signing keystore are gitignored and stay local.
+- `keys.json` (YouTube API keys) and your signing keystore are gitignored and stay local. Only Dev builds bundle `keys.json`; Prod release builds never do, so users add their own keys in the app.
 - Every setting (including API keys) lives in one JSON file that an automated script or AI agent can read or push over `adb`. See **[Settings for AI agents](docs/agent-settings.md)** and the [settings schema](docs/settings.schema.json).
 
 </details>

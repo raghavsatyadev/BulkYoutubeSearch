@@ -1,0 +1,109 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
+package io.github.raghavsatyadev.bys.ui.dashboard
+
+import android.content.res.Configuration
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
+import io.github.raghavsatyadev.bys.R
+import io.github.raghavsatyadev.bys.ui.components.IconTooltip
+import io.github.raghavsatyadev.bys.ui.theme.AppTheme
+
+/**
+ * The top-bar settings menu: the privacy policy, the YouTube Terms of Service and, where UMP says
+ * the user must be able to change it (for example in the EEA or UK), the ad consent form.
+ */
+@Composable
+fun PrivacyMenu(
+  privacyOptionsRequired: Boolean,
+  onPrivacyPolicy: () -> Unit,
+  onYoutubeTerms: () -> Unit,
+  onPrivacyOptions: () -> Unit,
+  modifier: Modifier = Modifier,
+  initiallyOpen: Boolean = false,
+) {
+  var open by remember { mutableStateOf(initiallyOpen) }
+  val label = stringResource(R.string.settings_and_privacy)
+  Box(modifier) {
+    IconTooltip(label) {
+      IconButton(onClick = { open = true }, shapes = IconButtonDefaults.shapes()) {
+        Icon(painterResource(R.drawable.ic_settings), contentDescription = label)
+      }
+    }
+    DropdownMenu(
+      expanded = open,
+      onDismissRequest = { open = false },
+      shape = MaterialTheme.shapes.large,
+    ) {
+      MenuItem(R.string.privacy_policy) {
+        open = false
+        onPrivacyPolicy()
+      }
+      MenuItem(R.string.youtube_terms) {
+        open = false
+        onYoutubeTerms()
+      }
+      if (privacyOptionsRequired) {
+        MenuItem(R.string.privacy_options) {
+          open = false
+          onPrivacyOptions()
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun MenuItem(@StringRes label: Int, onClick: () -> Unit) {
+  DropdownMenuItem(text = { Text(stringResource(label)) }, onClick = onClick)
+}
+
+@Preview(name = "Light - with privacy options", showBackground = true, heightDp = 260)
+@Composable
+private fun PrivacyMenuLightPreview() {
+  AppTheme(darkTheme = false) {
+    PrivacyMenu(
+      privacyOptionsRequired = true,
+      onPrivacyPolicy = {},
+      onYoutubeTerms = {},
+      onPrivacyOptions = {},
+      initiallyOpen = true,
+    )
+  }
+}
+
+@Preview(
+  name = "Dark - no privacy options",
+  showBackground = true,
+  heightDp = 220,
+  uiMode = Configuration.UI_MODE_NIGHT_YES,
+)
+@Composable
+private fun PrivacyMenuDarkPreview() {
+  AppTheme(darkTheme = true) {
+    PrivacyMenu(
+      privacyOptionsRequired = false,
+      onPrivacyPolicy = {},
+      onYoutubeTerms = {},
+      onPrivacyOptions = {},
+      initiallyOpen = true,
+    )
+  }
+}

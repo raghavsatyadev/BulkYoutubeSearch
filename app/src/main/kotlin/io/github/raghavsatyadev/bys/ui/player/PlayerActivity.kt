@@ -62,10 +62,10 @@ import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.listeners.Ful
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.options.IFramePlayerOptions
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.views.YouTubePlayerView
 import io.github.raghavsatyadev.bys.R
-import io.github.raghavsatyadev.bys.ui.components.AdBanner
 import io.github.raghavsatyadev.bys.ui.components.AppTopBar
 import io.github.raghavsatyadev.bys.ui.theme.AppTheme
 import io.github.raghavsatyadev.support.Constants.Other.YOUTUBE_LINK
+import io.github.raghavsatyadev.support.extensions.ads.AdExtensions
 import io.github.raghavsatyadev.support.extensions.serializer.SerializationExtensions.toKotlinObject
 import io.github.raghavsatyadev.support.models.db.song_detail.SongDetail
 
@@ -220,6 +220,12 @@ class PlayerActivity : ComponentActivity() {
   ) {
     super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
     inPip = isInPictureInPictureMode
+    AdExtensions.setVideoInPip(isInPictureInPictureMode)
+  }
+
+  override fun onDestroy() {
+    AdExtensions.setVideoInPip(false)
+    super.onDestroy()
   }
 }
 
@@ -260,7 +266,8 @@ fun PlayerScreenContent(
         )
       }
     },
-    bottomBar = { if (!immersive) AdBanner() },
+    // No ads on this screen: it shows an embedded YouTube player (YouTube API Services policy),
+    // and it shrinks into picture-in-picture, where nothing may cover the video.
     containerColor =
       if (fullscreen) MaterialTheme.colorScheme.scrim else MaterialTheme.colorScheme.background,
   ) { padding ->

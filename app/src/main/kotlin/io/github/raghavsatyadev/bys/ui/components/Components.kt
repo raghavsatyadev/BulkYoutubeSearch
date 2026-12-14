@@ -2,6 +2,7 @@
 
 package io.github.raghavsatyadev.bys.ui.components
 
+import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -25,6 +26,8 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,10 +43,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.graphics.shapes.RoundedPolygon
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.android.gms.ads.AdView
 import io.github.raghavsatyadev.bys.R
 import io.github.raghavsatyadev.bys.ui.theme.AppTheme
-import io.github.raghavsatyadev.support.extensions.ads.AdExtensions.loadAds
+import io.github.raghavsatyadev.support.extensions.ads.AdConsent
+import io.github.raghavsatyadev.support.extensions.ads.AdExtensions
+import io.github.raghavsatyadev.support.extensions.ads.AdExtensions.loadInterstitialAd
+import io.github.raghavsatyadev.support.extensions.ads.AdUtil
 
 /** A flexible top bar that collapses on scroll; shows a back arrow when [onBack] is set. */
 @Composable
@@ -76,15 +83,26 @@ fun AppTopBar(
   )
 }
 
-/** The AdMob banner, kept as a View; nothing in previews. */
+/**
+ * The AdMob banner, kept as a View. Nothing in previews, nothing until UMP consent allows ads, and
+ * nothing while a YouTube video floats in picture-in-picture. Each banner is destroyed when it
+ * leaves the screen, so no hidden banner keeps requesting ads.
+ */
 @Composable
 fun AdBanner(modifier: Modifier = Modifier) {
   if (LocalInspectionMode.current) return
   val activity = LocalContext.current as? ComponentActivity ?: return
+  val canShowAds by AdConsent.canShowAds.collectAsStateWithLifecycle()
+  val videoInPip by AdExtensions.videoInPip.collectAsStateWithLifecycle()
+  if (!canShowAds || videoInPip) return
+  // Preload one interstitial for the next action that shows one.
+  LaunchedEffect(activity) { activity.loadInterstitialAd() }
   AndroidView(
     modifier = modifier.fillMaxWidth().navigationBarsPadding(),
-    factory = { context ->
-      AdView(context).also { activity.loadAds(it) }
+    factory = { context -> FrameLayout(context).also { AdUtil.loadBannerAd(activity, it) } },
+    onRelease = { frame ->
+      (frame.getChildAt(0) as? AdView)?.destroy()
+      frame.removeAllViews()
     },
   )
 }

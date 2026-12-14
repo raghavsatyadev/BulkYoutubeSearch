@@ -2,6 +2,7 @@ package io.github.raghavsatyadev.support.extensions.ads
 
 import android.app.Activity
 import android.view.Display
+import android.view.ViewGroup
 import androidx.core.hardware.display.DisplayManagerCompat
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.AdSize
@@ -13,7 +14,9 @@ import io.github.raghavsatyadev.support.BuildConfig
 import io.github.raghavsatyadev.support.R
 
 object AdUtil {
-  fun loadBannerAd(activity: Activity, adContainerView: AdView) {
+  /** Puts a new banner in [adContainerView] and loads it; does nothing until consent allows ads. */
+  fun loadBannerAd(activity: Activity, adContainerView: ViewGroup): AdView? {
+    if (!AdConsent.canShowAds.value) return null
     val adView = AdView(activity)
     adView.setAdSize(getAdSize(activity, adContainerView))
     adView.adUnitId = getBannerAdID(activity)
@@ -22,6 +25,7 @@ object AdUtil {
 
     val adRequest: AdRequest = AdRequest.Builder().build()
     adView.loadAd(adRequest)
+    return adView
   }
 
   private fun getBannerAdID(activity: Activity): String {
@@ -34,7 +38,7 @@ object AdUtil {
     )
   }
 
-  private fun getAdSize(activity: Activity, adContainerView: AdView): AdSize {
+  private fun getAdSize(activity: Activity, adContainerView: ViewGroup): AdSize {
     val defaultDisplay =
       DisplayManagerCompat.getInstance(activity).getDisplay(Display.DEFAULT_DISPLAY)
     val metrics = activity.createDisplayContext(defaultDisplay!!).resources.displayMetrics
@@ -53,6 +57,10 @@ object AdUtil {
   }
 
   fun loadInterstitialAd(activity: Activity, listener: ((InterstitialAd?) -> Unit)) {
+    if (!AdConsent.canShowAds.value) {
+      listener(null)
+      return
+    }
     val adRequest = AdRequest.Builder().build()
 
     InterstitialAd.load(

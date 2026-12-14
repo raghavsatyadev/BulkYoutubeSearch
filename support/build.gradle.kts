@@ -108,7 +108,8 @@ androidComponents {
   onVariants { variant ->
     val file = file("../keys.json")
     var jsonValue = "[]"
-    if (file.exists()) {
+    // Only Dev builds bundle the local keys.json; Prod (Play) users add their own keys in the app.
+    if (variant.flavorName == "Dev" && file.exists()) {
       // Ship only name + key; keys.json also holds OAuth refresh tokens that must stay off the APK.
       @Suppress("UNCHECKED_CAST")
       val entries = JsonSlurper().parseText(file.readText()) as List<Map<String, Any?>>

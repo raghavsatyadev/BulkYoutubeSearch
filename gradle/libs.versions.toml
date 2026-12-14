@@ -73,6 +73,7 @@ runner = "1.8.0-alpha04"
 serialization = "1.13.0"
 sonarqube = "7.6.0.18749"
 splashscreen = "1.2.0"
+ump = "4.0.0"
 work-manager = "2.12.0"
 youtube = "13.1.0"
 media3 = "1.12.0-rc01"
@@ -115,6 +116,7 @@ firebase-appcheck-playintegrity = { module = "com.google.firebase:firebase-appch
 play-services-auth = { module = "com.google.android.gms:play-services-auth", version.ref = "play-services-auth" }
 play-services-ads = { module = "com.google.android.gms:play-services-ads", version.ref = "play-services-ads" }
 google-id = { module = "com.google.android.libraries.identity.googleid:googleid", version.ref = "google-id" }
+ump = { module = "com.google.android.ump:user-messaging-platform", version.ref = "ump" }
 
 #Ktor
 ktor-client-android = { module = "io.ktor:ktor-client-android", version.ref = "ktor" }
@@ -245,6 +247,7 @@ google = [
     "google-id",
     "play-services-ads",
     "play-services-auth",
+    "ump",
 ]
 ktor = [
     "ktor-client-android",
