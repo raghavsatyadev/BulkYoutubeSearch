@@ -27,8 +27,9 @@ import io.github.raghavsatyadev.bys.ui.components.IconTooltip
 import io.github.raghavsatyadev.bys.ui.theme.AppTheme
 
 /**
- * The top-bar settings menu: the privacy policy, the YouTube Terms of Service and, where UMP says
- * the user must be able to change it (for example in the EEA or UK), the ad consent form.
+ * The top-bar settings menu: the privacy policy, the YouTube Terms of Service, where UMP says the
+ * user must be able to change it (for example in the EEA or UK) the ad consent form, and in
+ * self-updating builds a manual update check.
  */
 @Composable
 fun PrivacyMenu(
@@ -38,6 +39,8 @@ fun PrivacyMenu(
   onPrivacyOptions: () -> Unit,
   modifier: Modifier = Modifier,
   initiallyOpen: Boolean = false,
+  showCheckForUpdates: Boolean = false,
+  onCheckForUpdates: () -> Unit = {},
 ) {
   var open by remember { mutableStateOf(initiallyOpen) }
   val label = stringResource(R.string.settings_and_privacy)
@@ -66,6 +69,12 @@ fun PrivacyMenu(
           onPrivacyOptions()
         }
       }
+      if (showCheckForUpdates) {
+        MenuItem(R.string.check_for_updates) {
+          open = false
+          onCheckForUpdates()
+        }
+      }
     }
   }
 }
@@ -75,7 +84,7 @@ private fun MenuItem(@StringRes label: Int, onClick: () -> Unit) {
   DropdownMenuItem(text = { Text(stringResource(label)) }, onClick = onClick)
 }
 
-@Preview(name = "Light - with privacy options", showBackground = true, heightDp = 260)
+@Preview(name = "Light - with privacy options", showBackground = true, heightDp = 320)
 @Composable
 private fun PrivacyMenuLightPreview() {
   AppTheme(darkTheme = false) {
@@ -85,6 +94,7 @@ private fun PrivacyMenuLightPreview() {
       onYoutubeTerms = {},
       onPrivacyOptions = {},
       initiallyOpen = true,
+      showCheckForUpdates = true,
     )
   }
 }

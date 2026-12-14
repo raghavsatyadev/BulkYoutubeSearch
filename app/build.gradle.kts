@@ -114,15 +114,25 @@ android {
     create("Prod") {
       dimension = "isPlayStoreVersion"
       applicationId = libs.versions.appIdProd.get()
+      // Google Play updates the app; it must not download or install APKs itself.
+      buildConfigField("boolean", "SELF_UPDATE_ENABLED", "false")
+    }
+    // The GitHub Releases download: the Prod app plus a self-updater.
+    create("Git") {
+      dimension = "isPlayStoreVersion"
+      applicationId = libs.versions.appIdProd.get()
+      buildConfigField("boolean", "SELF_UPDATE_ENABLED", "true")
     }
     create("Dev") {
       dimension = "isPlayStoreVersion"
       applicationId = libs.versions.appIdDev.get()
+      buildConfigField("boolean", "SELF_UPDATE_ENABLED", "true")
     }
   }
 }
 
-// Prod ships `release`; the baseline profile plugin adds two release clones that must stay enabled.
+// Prod and Git ship `release`; the baseline profile plugin adds two release clones that must stay
+// enabled.
 val releaseLikeBuildTypes = setOf("release", "nonMinifiedRelease", "benchmarkRelease")
 
 androidComponents {
@@ -130,12 +140,16 @@ androidComponents {
     val names = variant.flavorName
     val releaseLike = variant.buildType in releaseLikeBuildTypes
 
-    if ((names == "Dev" && releaseLike) || (names == "Prod" && !releaseLike)) {
+    if (
+      (names == "Dev" && variant.buildType != "debug") ||
+        (names == "Prod" && !releaseLike) ||
+        (names == "Git" && variant.buildType != "release")
+    ) {
       variant.enable = false
     }
-    // generateBaselineProfile collects every non-debuggable variant (DevBeta and the plugin's
-    // clones of it), and :baselineprofile has no Dev variant to serve them.
-    if (generatingBaselineProfile && names == "Dev" && variant.buildType != "debug") {
+    // generateBaselineProfile collects every non-debuggable variant, and :baselineprofile has no
+    // Git variant to serve GitRelease. The profile generated from Prod is merged into main.
+    if (generatingBaselineProfile && names == "Git") {
       variant.enable = false
     }
   }
@@ -144,7 +158,7 @@ androidComponents {
   onVariants(selector().withBuildType("release")) { variant ->
     val variantNameCapitalized = variant.name.replaceFirstChar { it.uppercase() }
     val outputFullName = getBuildName(variant.name)
-    val buildOutputDirectory = layout.buildDirectory.dir("outputs/apk")
+    val buildOutputDirectory = layout.buildDirectory.dir("outputs/release/${variant.name}")
 
     val copyApkTask =
       tasks.register<Copy>("copy${variantNameCapitalized}Apk") {

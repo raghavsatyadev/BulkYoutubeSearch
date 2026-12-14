@@ -40,6 +40,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.raghavsatyadev.bys.BuildConfig
 import io.github.raghavsatyadev.bys.R
 import io.github.raghavsatyadev.bys.ui.AppViewModel
 import io.github.raghavsatyadev.bys.ui.components.AdBanner
@@ -74,6 +75,7 @@ fun DashboardScreen(
   onManageKeys: () -> Unit,
   onReview: () -> Unit,
   reviewSummary: String,
+  onCheckForUpdates: () -> Unit = {},
 ) {
   val found by viewModel.foundCount.collectAsStateWithLifecycle()
   val remaining by viewModel.remainingCount.collectAsStateWithLifecycle()
@@ -112,6 +114,8 @@ fun DashboardScreen(
     onPrivacyPolicy = { context.openBrowser(PRIVACY_POLICY_URL) },
     onYoutubeTerms = { context.openBrowser(YOUTUBE_TERMS_URL) },
     onPrivacyOptions = { (context as? Activity)?.let { AdConsent.showPrivacyOptions(it) } },
+    showCheckForUpdates = BuildConfig.SELF_UPDATE_ENABLED,
+    onCheckForUpdates = onCheckForUpdates,
   )
 }
 
@@ -135,6 +139,8 @@ fun DashboardScreenContent(
   onPrivacyPolicy: () -> Unit = {},
   onYoutubeTerms: () -> Unit = {},
   onPrivacyOptions: () -> Unit = {},
+  showCheckForUpdates: Boolean = false,
+  onCheckForUpdates: () -> Unit = {},
 ) {
   val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
   val scheme = MaterialTheme.colorScheme
@@ -153,6 +159,8 @@ fun DashboardScreenContent(
             onPrivacyPolicy = onPrivacyPolicy,
             onYoutubeTerms = onYoutubeTerms,
             onPrivacyOptions = onPrivacyOptions,
+            showCheckForUpdates = showCheckForUpdates,
+            onCheckForUpdates = onCheckForUpdates,
           )
         },
       )

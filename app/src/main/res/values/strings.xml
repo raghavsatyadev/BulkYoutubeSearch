@@ -142,4 +142,22 @@
     <string name="privacy_policy">Privacy policy</string>
     <string name="youtube_terms">YouTube Terms of Service</string>
     <string name="privacy_options">Privacy options</string>
+    <!-- Self-update (GitHub builds only) -->
+    <string name="check_for_updates">Check for updates</string>
+    <string name="update_title">Update</string>
+    <string name="update_available_title">Version %1$s is available</string>
+    <string name="update_available_message">A newer version of BYS is on GitHub.</string>
+    <string name="update_checking">Checking for updates…</string>
+    <string name="update_up_to_date">You have the latest version.</string>
+    <string name="update_check_failed">Could not check for updates. Try again later.</string>
+    <string name="update_downloading">Downloading…</string>
+    <string name="update_download_failed">The download failed. Check your connection and try again.</string>
+    <string name="update_ready">The update is downloaded and ready to install.</string>
+    <string name="update_allow_installs">To install, allow BYS to install unknown apps in the system settings.</string>
+    <string name="update_download">Download</string>
+    <string name="update_install">Install</string>
+    <string name="update_retry">Retry</string>
+    <string name="update_later">Later</string>
+    <string name="update_cancel">Cancel</string>
+    <string name="update_close">Close</string>
 </resources>

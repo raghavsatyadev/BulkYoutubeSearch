@@ -46,6 +46,7 @@ import androidx.navigation3.scene.SinglePaneSceneStrategy
 import androidx.navigation3.scene.rememberNavigationEventState
 import androidx.navigation3.scene.rememberSceneState
 import androidx.navigation3.ui.NavDisplay
+import io.github.raghavsatyadev.bys.BuildConfig
 import io.github.raghavsatyadev.bys.R
 import io.github.raghavsatyadev.bys.ui.components.CONTAINER_DURATION
 import io.github.raghavsatyadev.bys.ui.components.LocalSharedTransitionScope
@@ -66,6 +67,8 @@ import io.github.raghavsatyadev.bys.ui.theme.AppTheme
 import io.github.raghavsatyadev.bys.ui.theme.ThemeRevealHost
 import io.github.raghavsatyadev.bys.ui.theme.animationsEnabled
 import io.github.raghavsatyadev.bys.ui.theme.savedDarkTheme
+import io.github.raghavsatyadev.bys.update.SelfUpdateHost
+import io.github.raghavsatyadev.bys.update.UpdateViewModel
 import io.github.raghavsatyadev.support.extensions.ads.AdConsent
 import io.github.raghavsatyadev.support.extensions.serializer.SerializationExtensions.toJsonString
 import kotlinx.serialization.Serializable
@@ -86,6 +89,7 @@ import kotlinx.serialization.Serializable
 class MainActivity : ComponentActivity() {
   private val viewModel: AppViewModel by viewModels()
   private val reviewViewModel: ReviewViewModel by viewModels()
+  private val updateViewModel: UpdateViewModel by viewModels()
 
   override fun onCreate(savedInstanceState: Bundle?) {
     installSplashScreen()
@@ -94,6 +98,7 @@ class MainActivity : ComponentActivity() {
     if (savedInstanceState == null) viewModel.setupData()
     // UMP consent first; ads (and the Mobile Ads SDK) start only once it allows them.
     AdConsent.gather(this)
+    if (BuildConfig.SELF_UPDATE_ENABLED) updateViewModel.autoCheck()
     setContent {
       val dark = savedDarkTheme()
       // Status and navigation bar icons follow the saved light/dark choice.
@@ -102,7 +107,14 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
       }
       ThemeRevealHost(themeKey = dark) {
-        AppTheme(darkTheme = dark) { BysApp(viewModel, reviewViewModel) }
+        AppTheme(darkTheme = dark) {
+          BysApp(
+            viewModel = viewModel,
+            reviewViewModel = reviewViewModel,
+            onCheckForUpdates = { if (BuildConfig.SELF_UPDATE_ENABLED) updateViewModel.checkNow() },
+          )
+          if (BuildConfig.SELF_UPDATE_ENABLED) SelfUpdateHost(updateViewModel)
+        }
       }
     }
   }
@@ -163,7 +175,11 @@ private fun hold(): ContentTransform =
     fadeOut(tween(HOLD_FADE_MILLIS, delayMillis = CONTAINER_DURATION - HOLD_FADE_MILLIS))
 
 @Composable
-private fun BysApp(viewModel: AppViewModel, reviewViewModel: ReviewViewModel) {
+private fun BysApp(
+  viewModel: AppViewModel,
+  reviewViewModel: ReviewViewModel,
+  onCheckForUpdates: () -> Unit,
+) {
   val backStack = rememberNavBackStack(Dashboard)
   val motion = MaterialTheme.motionScheme
   val animate = animationsEnabled()
@@ -194,6 +210,7 @@ private fun BysApp(viewModel: AppViewModel, reviewViewModel: ReviewViewModel) {
                   onManageKeys = { backStack.add(ManageKeys(fromCard = true)) },
                   onReview = { backStack.add(ReviewList) },
                   reviewSummary = reviewSummary(reviewViewModel),
+                  onCheckForUpdates = onCheckForUpdates,
                 )
               }
               entry<Search>(

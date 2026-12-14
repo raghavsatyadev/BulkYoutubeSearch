@@ -28,6 +28,7 @@ android {
   flavorDimensions += "isPlayStoreVersion"
   productFlavors {
     create("Prod") { dimension = "isPlayStoreVersion" }
+    create("Git") { dimension = "isPlayStoreVersion" }
     create("Dev") { dimension = "isPlayStoreVersion" }
   }
 
@@ -51,8 +52,9 @@ baselineProfile {
 }
 
 androidComponents {
-  // `.debug` (Dev) is not registered with Firebase, and has no release variant to profile.
-  beforeVariants { variant -> if (variant.flavorName == "Dev") variant.enable = false }
+  // `.debug` (Dev) is not registered with Firebase, and has no release variant to profile. Git is
+  // the same app as Prod, so Prod's profile covers it.
+  beforeVariants { variant -> if (variant.flavorName != "Prod") variant.enable = false }
 
   onVariants { v ->
     val artifactsLoader = v.artifacts.getBuiltArtifactsLoader()

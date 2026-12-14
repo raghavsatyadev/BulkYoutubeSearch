@@ -77,6 +77,7 @@ android {
   flavorDimensions.add("isPlayStoreVersion")
   productFlavors {
     create("Prod") {}
+    create("Git") {}
     create("Dev") {}
   }
   packaging {
@@ -98,8 +99,8 @@ androidComponents {
     val names = variant.flavorName
 
     if (
-      (names == "Dev" && variant.buildType == "release") ||
-        (names == "Prod" && (variant.buildType != "release"))
+      (names == "Dev" && variant.buildType != "debug") ||
+        ((names == "Prod" || names == "Git") && variant.buildType != "release")
     ) {
       variant.enable = false
     }
@@ -108,7 +109,8 @@ androidComponents {
   onVariants { variant ->
     val file = file("../keys.json")
     var jsonValue = "[]"
-    // Only Dev builds bundle the local keys.json; Prod (Play) users add their own keys in the app.
+    // Only Dev builds bundle the local keys.json; Prod (Play) and Git (GitHub) users add their own
+    // keys in the app.
     if (variant.flavorName == "Dev" && file.exists()) {
       // Ship only name + key; keys.json also holds OAuth refresh tokens that must stay off the APK.
       @Suppress("UNCHECKED_CAST")
