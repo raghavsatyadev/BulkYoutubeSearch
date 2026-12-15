@@ -29,10 +29,14 @@ import io.github.raghavsatyadev.appkit.onboarding.OnboardingAnswers
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingFlowScaffold
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingFlowState
 import io.github.raghavsatyadev.appkit.onboarding.rememberOnboardingFlowState
+import io.github.raghavsatyadev.appkit.theme.AppThemeMode
+import io.github.raghavsatyadev.appkit.theme.ui.ExpressiveThemeToggleButton
 import io.github.raghavsatyadev.bys.R
 import io.github.raghavsatyadev.bys.ui.AppViewModel
 import io.github.raghavsatyadev.bys.ui.review.ReviewViewModel
 import io.github.raghavsatyadev.bys.ui.theme.AppTheme
+import io.github.raghavsatyadev.bys.ui.theme.ThemePrefs
+import io.github.raghavsatyadev.bys.ui.theme.savedThemeMode
 import io.github.raghavsatyadev.support.JsonFilePicker
 import io.github.raghavsatyadev.support.getFileNameFromUri
 
@@ -49,6 +53,7 @@ fun BysOnboardingScreen(
   val selectedFile by viewModel.selectedFile.collectAsStateWithLifecycle()
   val reviewFolderUri by reviewViewModel.folderUri.collectAsStateWithLifecycle()
   val savedConfig = rememberOnboardingConfig()
+  val themeMode = savedThemeMode()
 
   var showAddKeyDialog by remember { mutableStateOf(false) }
   var invalidJsonDialog by remember { mutableStateOf(false) }
@@ -135,6 +140,8 @@ fun BysOnboardingScreen(
   BysOnboardingScreenContent(
     state = flowState,
     onSkip = { finishWith(flowState.answers) },
+    themeMode = themeMode,
+    onThemeMode = { ThemePrefs.set(context, it) },
     showAddKeyDialog = showAddKeyDialog,
     onDismissAddKeyDialog = { showAddKeyDialog = false },
     onAddKey = { name, key ->
@@ -151,6 +158,8 @@ fun BysOnboardingScreen(
 fun BysOnboardingScreenContent(
   state: OnboardingFlowState,
   onSkip: () -> Unit,
+  themeMode: AppThemeMode = AppThemeMode.DARK,
+  onThemeMode: (AppThemeMode) -> Unit = {},
   showAddKeyDialog: Boolean = false,
   onDismissAddKeyDialog: () -> Unit = {},
   onAddKey: (appName: String, apiKey: String) -> Unit = { _, _ -> },
@@ -158,7 +167,19 @@ fun BysOnboardingScreenContent(
   onDismissInvalidJsonDialog: () -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
-  OnboardingFlowScaffold(state = state, onSkip = onSkip, modifier = modifier)
+  OnboardingFlowScaffold(
+    state = state,
+    onSkip = onSkip,
+    topBarTrailing = {
+      ExpressiveThemeToggleButton(
+        mode = themeMode,
+        onModeChange = onThemeMode,
+        toLightLabel = stringResource(R.string.theme_switch_to_light),
+        toDarkLabel = stringResource(R.string.theme_switch_to_dark),
+      )
+    },
+    modifier = modifier,
+  )
 
   if (showAddKeyDialog) {
     OnboardingAddKeyDialog(onDismiss = onDismissAddKeyDialog, onAdd = onAddKey)
@@ -244,7 +265,7 @@ private fun PreviewBysOnboardingStep1Light() {
           callbacks = BysSetupCallbacks(),
         )
       }
-    BysOnboardingScreenContent(state = state, onSkip = {})
+    BysOnboardingScreenContent(state = state, onSkip = {}, themeMode = AppThemeMode.LIGHT)
   }
 }
 
@@ -271,6 +292,6 @@ private fun PreviewBysOnboardingSetupDark() {
         )
       }
     remember(state) { state.jumpTo(STEP_SETUP) }
-    BysOnboardingScreenContent(state = state, onSkip = {})
+    BysOnboardingScreenContent(state = state, onSkip = {}, themeMode = AppThemeMode.DARK)
   }
 }

@@ -88,7 +88,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object ReviewList : NavKey
 
-@Serializable data class ReviewPlayer(val key: String) : NavKey
+@Serializable data class ReviewPlayer(val key: String, val fromCard: Boolean = true) : NavKey
 
 class MainActivity : ComponentActivity() {
   private val viewModel: AppViewModel by viewModels()
@@ -272,16 +272,33 @@ private fun BysMainNavHost(
                     viewModel = viewModel,
                     onBack = back,
                     onPlay = { song, context ->
-                      if (
-                        defaultResultAction == BulkResultAction.OPEN_YOUTUBE &&
-                          song.link.isNotBlank()
-                      ) {
-                        val url =
-                          if (song.link.startsWith("http")) song.link
-                          else "$YOUTUBE_LINK${song.link}"
-                        context.openBrowser(url)
-                      } else {
-                        context.startActivity(PlayerActivity.intent(context, song.toJsonString()))
+                      when (defaultResultAction) {
+                        BulkResultAction.QUEUE_REVIEW -> {
+                          val reviewKey = song.oldTitle
+                          if (reviewKey.isNotBlank()) {
+                            reviewViewModel.startQueue(reviewKey)
+                            backStack.add(ReviewPlayer(reviewKey, fromCard = false))
+                          } else {
+                            context.startActivity(
+                              PlayerActivity.intent(context, song.toJsonString())
+                            )
+                          }
+                        }
+                        BulkResultAction.OPEN_YOUTUBE -> {
+                          if (song.link.isNotBlank()) {
+                            val url =
+                              if (song.link.startsWith("http")) song.link
+                              else "$YOUTUBE_LINK${song.link}"
+                            context.openBrowser(url)
+                          } else {
+                            context.startActivity(
+                              PlayerActivity.intent(context, song.toJsonString())
+                            )
+                          }
+                        }
+                        BulkResultAction.IN_APP_PLAYER -> {
+                          context.startActivity(PlayerActivity.intent(context, song.toJsonString()))
+                        }
                       }
                     },
                   )
@@ -303,8 +320,10 @@ private fun BysMainNavHost(
                   )
                 }
               }
-              entry<ReviewPlayer>(metadata = growsFromCard) { key ->
-                GrowingScreen(reviewItemContainer(key.key)) {
+              entry<ReviewPlayer>(
+                metadata = { key -> if (key.fromCard) growsFromCard else emptyMap() }
+              ) { key ->
+                GrowingScreen(reviewItemContainer(key.key).takeIf { key.fromCard }) {
                   ReviewPlayerScreen(viewModel = reviewViewModel, startKey = key.key, onBack = back)
                 }
               }

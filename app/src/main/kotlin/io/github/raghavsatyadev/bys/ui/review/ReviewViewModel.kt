@@ -196,9 +196,9 @@ class ReviewViewModel : ViewModel() {
     _scanning.value = false
   }
 
-  /** Opens the player on [key] with the list as it is shown now. */
+  /** Opens the player on [key] with the list as it is shown now, or all found songs if unopened. */
   fun startQueue(key: String) {
-    val shown = visible.value.orEmpty().map { it.key }
+    val shown = (visible.value ?: items.value).orEmpty().map { it.key }
     _queue.value = if (key in shown) shown else listOf(key)
   }
 

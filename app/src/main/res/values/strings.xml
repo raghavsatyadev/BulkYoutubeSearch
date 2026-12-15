@@ -107,7 +107,7 @@
     <!-- Song review -->
     <string name="theme_switch_to_light">Switch to light theme</string>
     <string name="theme_switch_to_dark">Switch to dark theme</string>
-    <string name="settings_dark_theme">Dark theme</string>
+    <string name="settings_appearance">Appearance</string>
     <string name="review_songs">Review songs</string>
     <string name="review_songs_hint">Compare each YouTube video with your local video</string>
     <string name="reviewed_of">%1$d of %2$d reviewed</string>
@@ -149,11 +149,11 @@
     <string name="review_backup_no_folder">Pick the videos folder first</string>
     <!-- Settings and privacy -->
     <string name="settings_and_privacy">Settings and privacy</string>
-    <string name="rerun_setup_guide">Re-run setup guide</string>
+    <string name="rerun_setup_guide">Re-run Setup Guide</string>
+    <string name="diagnostics_and_logs">Diagnostics &amp; Logs</string>
     <string name="privacy_policy">Privacy policy</string>
     <string name="youtube_terms">YouTube Terms of Service</string>
     <string name="privacy_options">Privacy options</string>
-    <string name="diagnostics_and_feedback">Diagnostics and feedback</string>
     <string name="close">Close</string>
     <!-- Self-update (GitHub builds only) -->
     <string name="check_for_updates">Check for updates</string>

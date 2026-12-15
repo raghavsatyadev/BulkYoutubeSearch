@@ -10,6 +10,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -69,12 +70,17 @@ fun PrivacyMenu(
       ExpressiveThemeSwitchRow(
         mode = themeMode,
         onModeChange = onThemeMode,
-        title = stringResource(R.string.settings_dark_theme),
+        title = stringResource(R.string.settings_appearance),
       )
       MenuItem(R.string.rerun_setup_guide) {
         open = false
         onReplayOnboarding()
       }
+      MenuItem(R.string.diagnostics_and_logs) {
+        open = false
+        showDiagnostics = true
+      }
+      HorizontalDivider()
       MenuItem(R.string.privacy_policy) {
         open = false
         onPrivacyPolicy()
@@ -94,10 +100,6 @@ fun PrivacyMenu(
           open = false
           onCheckForUpdates()
         }
-      }
-      MenuItem(R.string.diagnostics_and_feedback) {
-        open = false
-        showDiagnostics = true
       }
     }
   }
