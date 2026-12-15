@@ -2,17 +2,13 @@
 
 package io.github.raghavsatyadev.bys.ui.dashboard
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
+import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,7 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -32,80 +28,59 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.graphics.shapes.RoundedPolygon
-import io.github.raghavsatyadev.appkit.motion.AppMotion
 import io.github.raghavsatyadev.appkit.nav3.sharedContainer
 import io.github.raghavsatyadev.bys.R
 import io.github.raghavsatyadev.bys.ui.components.FOUND_HERO_CONTAINER
+import io.github.raghavsatyadev.bys.ui.components.MANAGE_KEYS_CONTAINER
 import io.github.raghavsatyadev.bys.ui.components.REMAINING_CONTAINER
+import io.github.raghavsatyadev.bys.ui.components.REVIEW_CONTAINER
 import io.github.raghavsatyadev.bys.ui.components.ShapeIcon
 import io.github.raghavsatyadev.bys.ui.components.StatusPill
+import io.github.raghavsatyadev.bys.ui.theme.AppTheme
 
 /**
- * Open library header + 2-up side-by-side semantic Bento hero tiles (`Found` in emerald container
- * vs `To find` in warm amber container with large tabular numerals) + proportional progress bar.
+ * Compact library progress row tucked cleanly below the Hero search canvas: one tap to browse found
+ * videos or inspect the active search queue, without competing with the primary CTA.
  */
 @Composable
-internal fun LibraryHeroBento(
+internal fun CompactLibrarySummaryStrip(
   found: Long,
   remaining: Long,
   searching: Boolean,
   onFoundClick: () -> Unit,
   onRemainingClick: () -> Unit,
+  modifier: Modifier = Modifier,
 ) {
   val scheme = MaterialTheme.colorScheme
   val total = found + remaining
 
-  Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-    Row(
-      modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-      Text(
-        text = stringResource(R.string.library),
-        style = MaterialTheme.typography.titleMedium,
-        color = scheme.onSurfaceVariant,
-        modifier = Modifier.weight(1f),
-      )
-      if (searching) {
-        LoadingIndicator(modifier = Modifier.size(24.dp))
-        StatusPill(
-          text = stringResource(R.string.searching_now),
-          container = scheme.primaryContainer,
-          content = scheme.onPrimaryContainer,
-        )
-      }
-    }
-
+  Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
     Row(
       modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
-      horizontalArrangement = Arrangement.spacedBy(12.dp),
+      horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-      MetricHeroTile(
+      CompactMetricChip(
         value = found,
         label = stringResource(R.string.found),
         painter = painterResource(R.drawable.ic_library_music),
-        shape = MaterialShapes.Clover4Leaf,
         container = scheme.secondaryContainer,
         onContainer = scheme.onSecondaryContainer,
-        badgeContainer = scheme.secondary,
-        badgeContent = scheme.onSecondary,
         onClick = onFoundClick,
-        modifier = Modifier.weight(1.12f).fillMaxHeight().sharedContainer(FOUND_HERO_CONTAINER),
+        modifier = Modifier.weight(1f).fillMaxHeight().sharedContainer(FOUND_HERO_CONTAINER),
       )
-      MetricHeroTile(
+      CompactMetricChip(
         value = remaining,
         label = stringResource(R.string.remaining),
         painter = painterResource(R.drawable.ic_search),
-        shape = MaterialShapes.Sunny,
-        container = scheme.tertiaryContainer,
-        onContainer = scheme.onTertiaryContainer,
-        badgeContainer = scheme.tertiary,
-        badgeContent = scheme.onTertiary,
+        container = scheme.surfaceContainerHigh,
+        onContainer = scheme.onSurface,
+        badge = if (searching) stringResource(R.string.searching_now) else null,
         onClick = onRemainingClick,
         modifier = Modifier.weight(1f).fillMaxHeight().sharedContainer(REMAINING_CONTAINER),
       )
@@ -113,7 +88,7 @@ internal fun LibraryHeroBento(
 
     if (total > 0L) {
       Row(
-        modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape),
+        modifier = Modifier.fillMaxWidth().height(5.dp).clip(CircleShape),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
       ) {
         if (found > 0L) {
@@ -128,116 +103,118 @@ internal fun LibraryHeroBento(
 }
 
 @Composable
-private fun MetricHeroTile(
+private fun CompactMetricChip(
   value: Long,
   label: String,
   painter: Painter,
-  shape: RoundedPolygon,
   container: Color,
   onContainer: Color,
-  badgeContainer: Color,
-  badgeContent: Color,
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
+  badge: String? = null,
 ) {
-  val fade = AppMotion.effects<Float>()
+  val scheme = MaterialTheme.colorScheme
   Surface(
     onClick = onClick,
-    shape = MaterialTheme.shapes.extraLarge,
+    shape = MaterialTheme.shapes.large,
     color = container,
     contentColor = onContainer,
     modifier = modifier,
   ) {
-    Column(
-      modifier = Modifier.padding(18.dp),
-      verticalArrangement = Arrangement.SpaceBetween,
+    Row(
+      modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-      Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-      ) {
-        ShapeIcon(
-          painter = painter,
-          container = badgeContainer,
-          content = badgeContent,
-          shape = shape,
-          size = 38.dp,
+      Icon(painter = painter, contentDescription = null, modifier = Modifier.size(20.dp))
+      Column(modifier = Modifier.weight(1f)) {
+        Text(
+          text = value.toString(),
+          style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
+          fontWeight = FontWeight.Bold,
+          maxLines = 1,
         )
         Text(
           text = label,
-          style = MaterialTheme.typography.labelLarge,
-          color = onContainer.copy(alpha = 0.82f),
+          style = MaterialTheme.typography.labelMedium,
+          color = onContainer.copy(alpha = 0.8f),
+          maxLines = 1,
         )
       }
-      Spacer(Modifier.height(14.dp))
-      AnimatedContent(
-        targetState = value,
-        transitionSpec = { fadeIn(fade) togetherWith fadeOut(fade) },
-        label = label,
-      ) { count ->
-        Text(
-          text = count.toString(),
-          style = MaterialTheme.typography.displayMedium,
-          fontWeight = FontWeight.Bold,
-          color = onContainer,
+      if (!badge.isNullOrBlank()) {
+        StatusPill(
+          text = badge,
+          container = scheme.primaryContainer,
+          content = scheme.onPrimaryContainer,
         )
       }
     }
   }
 }
 
-/** Dominant primary CTA card for launching a bulk YouTube search. */
+/**
+ * Clean secondary workspace strip keeping JSON import/export, side-by-side Review, and API key
+ * management one tap away without crowding the primary search canvas.
+ */
 @Composable
-internal fun PrimarySearchHeroCard(onClick: () -> Unit) {
+internal fun SecondaryToolsStrip(
+  keysCount: Int,
+  reviewSummary: String,
+  onOpenSearch: () -> Unit,
+  onReview: () -> Unit,
+  onManageKeys: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
   val scheme = MaterialTheme.colorScheme
-  Surface(
-    onClick = onClick,
-    modifier = Modifier.fillMaxWidth(),
-    shape = MaterialTheme.shapes.extraLarge,
-    color = scheme.primaryContainer,
-    contentColor = scheme.onPrimaryContainer,
-  ) {
+  Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Text(
+      text = stringResource(R.string.workspace_tools),
+      style = MaterialTheme.typography.labelLarge,
+      color = scheme.onSurfaceVariant,
+      modifier = Modifier.padding(horizontal = 4.dp),
+    )
     Row(
-      modifier = Modifier.padding(20.dp),
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(16.dp),
+      modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
+      horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-      ShapeIcon(
-        painter = painterResource(R.drawable.ic_search),
-        container = scheme.primary,
-        content = scheme.onPrimary,
-        shape = MaterialShapes.Cookie9Sided,
-        size = 56.dp,
+      CompactToolTile(
+        title = stringResource(R.string.import_export),
+        subtitle = stringResource(R.string.import_json),
+        painter = painterResource(R.drawable.ic_upload),
+        iconContainer = scheme.primaryContainer,
+        iconContent = scheme.onPrimaryContainer,
+        onClick = onOpenSearch,
+        modifier = Modifier.weight(1f).fillMaxHeight(),
       )
-      Column(
-        modifier = Modifier.weight(1f),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-      ) {
-        Text(
-          text = stringResource(R.string.search_songs),
-          style = MaterialTheme.typography.headlineSmall,
-          fontWeight = FontWeight.Bold,
-          color = scheme.onPrimaryContainer,
-        )
-        Text(
-          text = stringResource(R.string.search_songs_hint),
-          style = MaterialTheme.typography.bodyMedium,
-          color = scheme.onPrimaryContainer.copy(alpha = 0.82f),
-        )
-      }
+      CompactToolTile(
+        title = stringResource(R.string.review_short),
+        subtitle = reviewSummary,
+        painter = painterResource(R.drawable.ic_compare),
+        iconContainer = scheme.errorContainer,
+        iconContent = scheme.onErrorContainer,
+        onClick = onReview,
+        modifier = Modifier.weight(1f).fillMaxHeight().sharedContainer(REVIEW_CONTAINER),
+      )
+      CompactToolTile(
+        title = stringResource(R.string.api_keys_short),
+        subtitle = pluralStringResource(R.plurals.keys_count, keysCount, keysCount),
+        painter = painterResource(R.drawable.ic_key),
+        iconContainer = scheme.tertiaryContainer,
+        iconContent = scheme.onTertiaryContainer,
+        onClick = onManageKeys,
+        modifier = Modifier.weight(1f).fillMaxHeight().sharedContainer(MANAGE_KEYS_CONTAINER),
+      )
     }
   }
 }
 
-/** Half-width Bento tile for secondary destinations (`Found Songs`, `Manage API keys`). */
 @Composable
-internal fun BentoActionTile(
+private fun CompactToolTile(
   title: String,
   subtitle: String,
   painter: Painter,
   iconContainer: Color,
   iconContent: Color,
-  shape: RoundedPolygon,
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -250,68 +227,88 @@ internal fun BentoActionTile(
     modifier = modifier,
   ) {
     Column(
-      modifier = Modifier.padding(18.dp),
-      verticalArrangement = Arrangement.SpaceBetween,
+      modifier = Modifier.padding(12.dp),
+      verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
       ShapeIcon(
         painter = painter,
         container = iconContainer,
         content = iconContent,
-        shape = shape,
-        size = 46.dp,
+        shape = MaterialShapes.Pill,
+        size = 34.dp,
       )
-      Spacer(Modifier.height(16.dp))
       Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
           text = title,
-          style = MaterialTheme.typography.titleMedium,
-          fontWeight = FontWeight.Bold,
+          style = MaterialTheme.typography.labelLarge,
+          fontWeight = FontWeight.SemiBold,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
         )
         Text(
           text = subtitle,
-          style = MaterialTheme.typography.labelLarge,
+          style = MaterialTheme.typography.labelSmall,
           color = scheme.onSurfaceVariant,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
         )
       }
     }
   }
 }
 
-/** Compact tertiary action strip for side-by-side YouTube vs local video review. */
+@Preview(name = "Compact strips light", showBackground = true)
 @Composable
-internal fun CompactReviewStrip(title: String, summary: String, onClick: () -> Unit) {
-  val scheme = MaterialTheme.colorScheme
-  Surface(
-    onClick = onClick,
-    modifier = Modifier.fillMaxWidth(),
-    shape = MaterialTheme.shapes.large,
-    color = scheme.surfaceContainerHigh,
-    contentColor = scheme.onSurface,
-  ) {
-    Row(
-      modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(14.dp),
+private fun PreviewDashboardStripsLight() {
+  AppTheme(darkTheme = false) {
+    Column(
+      modifier = Modifier.padding(16.dp),
+      verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-      ShapeIcon(
-        painter = painterResource(R.drawable.ic_compare),
-        container = scheme.errorContainer,
-        content = scheme.onErrorContainer,
-        shape = MaterialShapes.Pill,
-        size = 44.dp,
+      CompactLibrarySummaryStrip(
+        found = 412L,
+        remaining = 38L,
+        searching = false,
+        onFoundClick = {},
+        onRemainingClick = {},
       )
-      Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(
-          text = title,
-          style = MaterialTheme.typography.titleMedium,
-          fontWeight = FontWeight.Bold,
-        )
-        Text(
-          text = summary,
-          style = MaterialTheme.typography.bodyMedium,
-          color = scheme.onSurfaceVariant,
-        )
-      }
+      SecondaryToolsStrip(
+        keysCount = 3,
+        reviewSummary = "128 of 412",
+        onOpenSearch = {},
+        onReview = {},
+        onManageKeys = {},
+      )
+    }
+  }
+}
+
+@Preview(
+  name = "Compact strips dark",
+  showBackground = true,
+  uiMode = Configuration.UI_MODE_NIGHT_YES,
+)
+@Composable
+private fun PreviewDashboardStripsDark() {
+  AppTheme(darkTheme = true) {
+    Column(
+      modifier = Modifier.padding(16.dp),
+      verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+      CompactLibrarySummaryStrip(
+        found = 124L,
+        remaining = 86L,
+        searching = true,
+        onFoundClick = {},
+        onRemainingClick = {},
+      )
+      SecondaryToolsStrip(
+        keysCount = 2,
+        reviewSummary = "19 of 124",
+        onOpenSearch = {},
+        onReview = {},
+        onManageKeys = {},
+      )
     }
   }
 }

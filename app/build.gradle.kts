@@ -213,6 +213,7 @@ dependencies {
   implementation(appkit.appkit.ui.motion)
   implementation(appkit.appkit.ui.components)
   implementation(appkit.appkit.ui.nav3)
+  implementation(appkit.appkit.onboarding)
   implementation(appkit.appkit.updater.core)
   implementation(appkit.appkit.updater.ui)
   implementation(appkit.appkit.settings.transfer)

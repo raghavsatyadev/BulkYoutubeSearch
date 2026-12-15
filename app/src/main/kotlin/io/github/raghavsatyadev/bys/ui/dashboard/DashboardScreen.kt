@@ -8,20 +8,13 @@ import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialShapes
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -34,8 +27,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -52,11 +43,11 @@ import io.github.raghavsatyadev.bys.ui.AppViewModel
 import io.github.raghavsatyadev.bys.ui.components.AdBanner
 import io.github.raghavsatyadev.bys.ui.components.AppTopBar
 import io.github.raghavsatyadev.bys.ui.components.BULK_QUERY_CONTAINER
-import io.github.raghavsatyadev.bys.ui.components.FOUND_ACTION_CONTAINER
 import io.github.raghavsatyadev.bys.ui.components.FOUND_HERO_CONTAINER
-import io.github.raghavsatyadev.bys.ui.components.MANAGE_KEYS_CONTAINER
 import io.github.raghavsatyadev.bys.ui.components.REMAINING_CONTAINER
-import io.github.raghavsatyadev.bys.ui.components.REVIEW_CONTAINER
+import io.github.raghavsatyadev.bys.ui.onboarding.BulkSeparatorMode
+import io.github.raghavsatyadev.bys.ui.onboarding.OnboardingPrefs
+import io.github.raghavsatyadev.bys.ui.onboarding.rememberOnboardingConfig
 import io.github.raghavsatyadev.bys.ui.theme.AppTheme
 import io.github.raghavsatyadev.bys.ui.theme.ThemePrefs
 import io.github.raghavsatyadev.bys.ui.theme.savedThemeMode
@@ -70,11 +61,11 @@ import kotlinx.coroutines.delay
 fun DashboardScreen(
   viewModel: AppViewModel,
   onSearch: (container: String) -> Unit,
-  onQueueQueries: (List<String>) -> Unit = {},
   onFoundSongs: (container: String) -> Unit,
   onManageKeys: () -> Unit,
   onReview: () -> Unit,
   reviewSummary: String,
+  onReplayOnboarding: () -> Unit = {},
   onCheckForUpdates: () -> Unit = {},
 ) {
   val found by viewModel.foundCount.collectAsStateWithLifecycle()
@@ -84,6 +75,7 @@ fun DashboardScreen(
   val periodic by viewModel.periodicRunning.collectAsStateWithLifecycle()
   val context = LocalContext.current
   val theme = savedThemeMode()
+  val onboardingConfig = rememberOnboardingConfig()
   val privacyOptionsRequired by AdConsent.privacyOptionsRequired.collectAsStateWithLifecycle()
 
   // Time to full display: the dashboard is ready once its first data (the saved keys) has arrived.
@@ -92,7 +84,7 @@ fun DashboardScreen(
   // The tiles cascade in on the first open only, never on the way back.
   var entranceDone by rememberSaveable { mutableStateOf(false) }
   LaunchedEffect(Unit) {
-    delay((ENTRANCE_DURATION_MILLIS + staggerDelayMillis(4)).toLong())
+    delay((ENTRANCE_DURATION_MILLIS + staggerDelayMillis(3)).toLong())
     entranceDone = true
   }
 
@@ -102,6 +94,12 @@ fun DashboardScreen(
     keysCount = keys?.size ?: 0,
     searching = oneTime || periodic,
     reviewSummary = reviewSummary,
+    separatorMode = onboardingConfig.separatorMode,
+    initialQueries = onboardingConfig.pendingStarterQueries,
+    onConsumeInitialQueries = { OnboardingPrefs.consumeStarterQueries(context) },
+    onCycleSeparatorMode = {
+      OnboardingPrefs.updateSeparatorMode(context, onboardingConfig.separatorMode.next())
+    },
     onSearch = onSearch,
     onQueueQueries = viewModel::queueBulkQueries,
     onFoundSongs = onFoundSongs,
@@ -110,6 +108,7 @@ fun DashboardScreen(
     playEntrance = !entranceDone,
     themeMode = theme,
     onThemeMode = { ThemePrefs.set(context, it) },
+    onReplayOnboarding = onReplayOnboarding,
     privacyOptionsRequired = privacyOptionsRequired,
     onPrivacyPolicy = { context.openBrowser(PRIVACY_POLICY_URL) },
     onYoutubeTerms = { context.openBrowser(YOUTUBE_TERMS_URL) },
@@ -132,9 +131,14 @@ fun DashboardScreenContent(
   onManageKeys: () -> Unit,
   onReview: () -> Unit,
   modifier: Modifier = Modifier,
+  separatorMode: BulkSeparatorMode = BulkSeparatorMode.SMART,
+  initialQueries: List<String> = emptyList(),
+  onConsumeInitialQueries: () -> Unit = {},
+  onCycleSeparatorMode: () -> Unit = {},
   playEntrance: Boolean = false,
   themeMode: AppThemeMode = AppThemeMode.DARK,
   onThemeMode: (AppThemeMode) -> Unit = {},
+  onReplayOnboarding: () -> Unit = {},
   privacyOptionsRequired: Boolean = false,
   onPrivacyPolicy: () -> Unit = {},
   onYoutubeTerms: () -> Unit = {},
@@ -143,7 +147,6 @@ fun DashboardScreenContent(
   onCheckForUpdates: () -> Unit = {},
 ) {
   val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-  val scheme = MaterialTheme.colorScheme
 
   Scaffold(
     modifier = modifier.nestedScroll(scroll.nestedScrollConnection),
@@ -162,6 +165,7 @@ fun DashboardScreenContent(
           PrivacyMenu(
             themeMode = themeMode,
             onThemeMode = onThemeMode,
+            onReplayOnboarding = onReplayOnboarding,
             privacyOptionsRequired = privacyOptionsRequired,
             onPrivacyPolicy = onPrivacyPolicy,
             onYoutubeTerms = onYoutubeTerms,
@@ -183,11 +187,28 @@ fun DashboardScreenContent(
           Modifier.fillMaxSize()
             .widthIn(max = 680.dp)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
       ) {
+        // #1 Hero: Paste/type bulk list + Paste from Clipboard + Search All CTA
         StaggeredEntrance(index = 0, play = playEntrance) {
-          LibraryHeroBento(
+          Box(Modifier.sharedContainer(BULK_QUERY_CONTAINER)) {
+            BulkQueryCanvas(
+              searching = searching,
+              keysCount = keysCount,
+              separatorMode = separatorMode,
+              onCycleSeparatorMode = onCycleSeparatorMode,
+              onQueueQueries = onQueueQueries,
+              onManageKeys = onManageKeys,
+              initialQueries = initialQueries,
+              onConsumeInitialQueries = onConsumeInitialQueries,
+            )
+          }
+        }
+
+        // Compact library status strip (Found + Queue)
+        StaggeredEntrance(index = 1, play = playEntrance) {
+          CompactLibrarySummaryStrip(
             found = foundCount,
             remaining = remainingCount,
             searching = searching,
@@ -196,53 +217,15 @@ fun DashboardScreenContent(
           )
         }
 
-        StaggeredEntrance(index = 1, play = playEntrance) {
-          Box(Modifier.sharedContainer(BULK_QUERY_CONTAINER)) {
-            BulkQueryCanvas(
-              searching = searching,
-              onQueueQueries = onQueueQueries,
-              onOpenSearch = { onSearch(BULK_QUERY_CONTAINER) },
-            )
-          }
-        }
-
+        // Secondary tools tucked cleanly below (Queue & JSON, Review, API Keys)
         StaggeredEntrance(index = 2, play = playEntrance) {
-          Row(
-            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-          ) {
-            BentoActionTile(
-              title = stringResource(R.string.found_songs),
-              subtitle = pluralString(R.plurals.songs_count, foundCount.toInt()),
-              painter = painterResource(R.drawable.ic_library_music),
-              iconContainer = scheme.secondaryContainer,
-              iconContent = scheme.onSecondaryContainer,
-              shape = MaterialShapes.Clover4Leaf,
-              onClick = { onFoundSongs(FOUND_ACTION_CONTAINER) },
-              modifier =
-                Modifier.weight(1f).fillMaxHeight().sharedContainer(FOUND_ACTION_CONTAINER),
-            )
-            BentoActionTile(
-              title = stringResource(R.string.manage_keys),
-              subtitle = pluralString(R.plurals.keys_count, keysCount),
-              painter = painterResource(R.drawable.ic_key),
-              iconContainer = scheme.tertiaryContainer,
-              iconContent = scheme.onTertiaryContainer,
-              shape = MaterialShapes.Gem,
-              onClick = onManageKeys,
-              modifier = Modifier.weight(1f).fillMaxHeight().sharedContainer(MANAGE_KEYS_CONTAINER),
-            )
-          }
-        }
-
-        StaggeredEntrance(index = 3, play = playEntrance) {
-          Box(Modifier.sharedContainer(REVIEW_CONTAINER)) {
-            CompactReviewStrip(
-              title = stringResource(R.string.review_songs),
-              summary = reviewSummary,
-              onClick = onReview,
-            )
-          }
+          SecondaryToolsStrip(
+            keysCount = keysCount,
+            reviewSummary = reviewSummary,
+            onOpenSearch = { onSearch(BULK_QUERY_CONTAINER) },
+            onReview = onReview,
+            onManageKeys = onManageKeys,
+          )
         }
       }
     }
@@ -277,7 +260,7 @@ private fun PreviewDashboardScreenSearchingDark() {
   )
 }
 
-@Preview(name = "Empty", showBackground = true)
+@Preview(name = "Empty - No keys", showBackground = true)
 @Composable
 private fun PreviewDashboardScreenEmpty() {
   DashboardPreview(
@@ -311,6 +294,3 @@ private fun DashboardPreview(
     )
   }
 }
-
-@Composable
-private fun pluralString(id: Int, count: Int): String = pluralStringResource(id, count, count)

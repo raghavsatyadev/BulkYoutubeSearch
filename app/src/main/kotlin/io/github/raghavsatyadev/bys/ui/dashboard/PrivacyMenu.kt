@@ -47,6 +47,7 @@ fun PrivacyMenu(
   initiallyOpen: Boolean = false,
   themeMode: AppThemeMode = AppThemeMode.DARK,
   onThemeMode: (AppThemeMode) -> Unit = {},
+  onReplayOnboarding: () -> Unit = {},
   showCheckForUpdates: Boolean = false,
   onCheckForUpdates: () -> Unit = {},
 ) {
@@ -70,6 +71,10 @@ fun PrivacyMenu(
         onModeChange = onThemeMode,
         title = stringResource(R.string.settings_dark_theme),
       )
+      MenuItem(R.string.rerun_setup_guide) {
+        open = false
+        onReplayOnboarding()
+      }
       MenuItem(R.string.privacy_policy) {
         open = false
         onPrivacyPolicy()

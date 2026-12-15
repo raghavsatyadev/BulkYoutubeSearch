@@ -31,11 +31,20 @@
     <string name="found">found</string>
     <string name="remaining">to find</string>
     <string name="searching_now">Searching</string>
-    <string name="bulk_canvas_title">Drop songs to find</string>
-    <string name="bulk_canvas_subtitle">Paste lines or type a song and press Done</string>
+    <string name="bulk_canvas_title">Bulk YouTube Search</string>
+    <string name="bulk_canvas_subtitle">Paste a list of songs or topics and search all at once</string>
     <string name="bulk_canvas_placeholder">Paste song names, one per line…</string>
     <string name="paste_list">Paste list</string>
+    <string name="paste_from_clipboard">Paste from clipboard</string>
+    <string name="search_all_cta">Search All</string>
     <string name="import_json">Import JSON</string>
+    <string name="import_export">Queue &amp; JSON</string>
+    <string name="api_keys_short">API keys</string>
+    <string name="review_short">Review</string>
+    <string name="workspace_tools">Library &amp; tools</string>
+    <string name="add_key_banner_title">Add a YouTube API key to run searches</string>
+    <string name="add_key_banner_action">Add key</string>
+    <string name="separator_mode_cd">List separator: %1$s</string>
     <string name="remove_query_cd">Remove %1$s</string>
     <plurals name="bulk_canvas_ready">
         <item quantity="one">%1$d song ready · tap any chip to edit</item>
@@ -140,6 +149,7 @@
     <string name="review_backup_no_folder">Pick the videos folder first</string>
     <!-- Settings and privacy -->
     <string name="settings_and_privacy">Settings and privacy</string>
+    <string name="rerun_setup_guide">Re-run setup guide</string>
     <string name="privacy_policy">Privacy policy</string>
     <string name="youtube_terms">YouTube Terms of Service</string>
     <string name="privacy_options">Privacy options</string>

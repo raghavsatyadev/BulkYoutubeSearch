@@ -19,11 +19,13 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -32,6 +34,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.InputChipDefaults
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -40,6 +43,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,6 +58,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
@@ -61,27 +67,30 @@ import androidx.compose.ui.unit.dp
 import io.github.raghavsatyadev.appkit.motion.luminousEnergyBorder
 import io.github.raghavsatyadev.bys.R
 import io.github.raghavsatyadev.bys.ui.components.ShapeIcon
+import io.github.raghavsatyadev.bys.ui.onboarding.BulkSeparatorMode
 import io.github.raghavsatyadev.bys.ui.theme.AppTheme
 
 /** Splits pasted or typed bulk text into cleaned, deduplicated song queries. */
-internal fun parseBulkQueries(raw: String): List<String> =
-  raw
-    .split('\n', '\r', ',', ';')
-    .map { it.trim().trimStart('-', '*', '•', ' ').trim() }
-    .filter { it.isNotEmpty() }
-    .distinct()
+internal fun parseBulkQueries(
+  raw: String,
+  mode: BulkSeparatorMode = BulkSeparatorMode.SMART,
+): List<String> = mode.parse(raw)
 
 /**
- * Open ambient canvas for bulk YouTube queries: pasting or typing turns lines into interactive
- * editable chips immediately, with a hue-shifted luminous active ring derived from BYS's seed hue.
+ * Hero bulk-search focus card: pasting or typing turns lines into editable chips immediately, with
+ * 1-tap "Paste from clipboard", inline separator mode toggle, and one prominent "Search All" CTA.
  */
 @Composable
 internal fun BulkQueryCanvas(
   searching: Boolean,
+  keysCount: Int,
+  separatorMode: BulkSeparatorMode,
+  onCycleSeparatorMode: () -> Unit,
   onQueueQueries: (List<String>) -> Unit,
-  onOpenSearch: () -> Unit,
+  onManageKeys: () -> Unit,
   modifier: Modifier = Modifier,
   initialQueries: List<String> = emptyList(),
+  onConsumeInitialQueries: () -> Unit = {},
 ) {
   val scheme = MaterialTheme.colorScheme
   val haptic = LocalHapticFeedback.current
@@ -91,13 +100,21 @@ internal fun BulkQueryCanvas(
   var draft by remember { mutableStateOf("") }
   var focused by remember { mutableStateOf(false) }
 
+  LaunchedEffect(initialQueries) {
+    if (initialQueries.isNotEmpty()) {
+      queries = (queries + initialQueries).distinct()
+      onConsumeInitialQueries()
+    }
+  }
+
   fun absorbText(raw: String) {
-    val parsed = parseBulkQueries(raw)
+    val parsed = parseBulkQueries(raw, separatorMode)
     if (parsed.isEmpty()) return
     queries = (queries + parsed).distinct()
     haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
   }
 
+  val pendingTotal = (queries + parseBulkQueries(draft, separatorMode)).distinct().size
   val isActive = focused || queries.isNotEmpty() || searching
 
   Surface(
@@ -142,12 +159,44 @@ internal fun BulkQueryCanvas(
             color = scheme.onSurfaceVariant,
           )
         }
+        if (searching) {
+          LoadingIndicator(modifier = Modifier.size(24.dp))
+        }
+      }
+
+      if (keysCount == 0) {
+        Surface(
+          shape = MaterialTheme.shapes.medium,
+          color = scheme.tertiaryContainer,
+          contentColor = scheme.onTertiaryContainer,
+          modifier = Modifier.fillMaxWidth(),
+        ) {
+          Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            Icon(
+              painterResource(R.drawable.ic_key),
+              contentDescription = null,
+              modifier = Modifier.size(18.dp),
+            )
+            Text(
+              text = stringResource(R.string.add_key_banner_title),
+              style = MaterialTheme.typography.labelLarge,
+              modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = onManageKeys, shapes = ButtonDefaults.shapes()) {
+              Text(stringResource(R.string.add_key_banner_action))
+            }
+          }
+        }
       }
 
       OutlinedTextField(
         value = draft,
         onValueChange = { incoming ->
-          if (incoming.contains('\n') || incoming.contains(',') || incoming.contains(';')) {
+          if (separatorMode.hasTriggerDelimiter(incoming)) {
             absorbText(incoming)
             draft = ""
           } else {
@@ -156,7 +205,8 @@ internal fun BulkQueryCanvas(
         },
         placeholder = { Text(stringResource(R.string.bulk_canvas_placeholder)) },
         singleLine = false,
-        maxLines = 3,
+        minLines = 3,
+        maxLines = 6,
         shape = MaterialTheme.shapes.large,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
         keyboardActions =
@@ -169,7 +219,7 @@ internal fun BulkQueryCanvas(
         colors =
           OutlinedTextFieldDefaults.colors(
             focusedContainerColor = scheme.surfaceContainerLowest,
-            unfocusedContainerColor = scheme.surfaceContainerLowest.copy(alpha = 0.72f),
+            unfocusedContainerColor = scheme.surfaceContainerLowest.copy(alpha = 0.78f),
             focusedBorderColor = scheme.primary,
             unfocusedBorderColor = Color.Transparent,
           ),
@@ -190,7 +240,6 @@ internal fun BulkQueryCanvas(
             InputChip(
               selected = true,
               onClick = {
-                // Tap a chip to edit it inline in the input field.
                 queries = queries - query
                 draft = query
                 haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
@@ -218,60 +267,70 @@ internal fun BulkQueryCanvas(
         }
       }
 
+      // 1-tap clipboard paste chip + separator mode pill
       Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
       ) {
-        if (queries.isNotEmpty() || draft.isNotBlank()) {
-          Button(
-            onClick = {
-              val all = (queries + parseBulkQueries(draft)).distinct()
-              if (all.isNotEmpty()) {
-                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                onQueueQueries(all)
-                queries = emptyList()
-                draft = ""
-              }
-            },
-            shapes = ButtonDefaults.shapes(),
-            modifier = Modifier.weight(1f),
-          ) {
-            Icon(
-              painterResource(R.drawable.ic_search),
-              contentDescription = null,
-              modifier = Modifier.size(18.dp),
-            )
-            val total = (queries + parseBulkQueries(draft)).distinct().size
-            Text(
-              pluralStringResource(R.plurals.search_songs_count, total, total),
-              modifier = Modifier.padding(start = 8.dp),
-            )
-          }
-        } else {
-          FilledTonalButton(
-            onClick = {
-              val clip = clipboard.getText()?.text.orEmpty()
-              if (clip.isNotBlank()) absorbText(clip)
-            },
-            shapes = ButtonDefaults.shapes(),
-          ) {
-            Icon(
-              painterResource(R.drawable.ic_copy),
-              contentDescription = null,
-              modifier = Modifier.size(18.dp),
-            )
-            Text(stringResource(R.string.paste_list), modifier = Modifier.padding(start = 6.dp))
-          }
-          TextButton(onClick = onOpenSearch, shapes = ButtonDefaults.shapes()) {
-            Icon(
-              painterResource(R.drawable.ic_upload),
-              contentDescription = null,
-              modifier = Modifier.size(18.dp),
-            )
-            Text(stringResource(R.string.import_json), modifier = Modifier.padding(start = 6.dp))
-          }
+        FilledTonalButton(
+          onClick = {
+            val clip = clipboard.getText()?.text.orEmpty()
+            if (clip.isNotBlank()) absorbText(clip)
+          },
+          shapes = ButtonDefaults.shapes(),
+        ) {
+          Icon(
+            painterResource(R.drawable.ic_copy),
+            contentDescription = null,
+            modifier = Modifier.size(16.dp),
+          )
+          Text(
+            stringResource(R.string.paste_from_clipboard),
+            modifier = Modifier.padding(start = 6.dp),
+          )
         }
+        val modeCd = stringResource(R.string.separator_mode_cd, separatorMode.shortLabel)
+        AssistChip(
+          onClick = {
+            haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+            onCycleSeparatorMode()
+          },
+          label = { Text(separatorMode.shortLabel, maxLines = 1) },
+          modifier = Modifier.semantics { contentDescription = modeCd },
+        )
+      }
+
+      // Dominant primary CTA: Search All
+      Button(
+        onClick = {
+          val all = (queries + parseBulkQueries(draft, separatorMode)).distinct()
+          if (all.isNotEmpty()) {
+            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+            onQueueQueries(all)
+            queries = emptyList()
+            draft = ""
+          }
+        },
+        enabled = pendingTotal > 0,
+        shapes = ButtonDefaults.shapes(),
+        modifier = Modifier.fillMaxWidth().height(52.dp),
+      ) {
+        Icon(
+          painterResource(R.drawable.ic_search),
+          contentDescription = null,
+          modifier = Modifier.size(20.dp),
+        )
+        Text(
+          text =
+            if (pendingTotal > 0) {
+              pluralStringResource(R.plurals.search_songs_count, pendingTotal, pendingTotal)
+            } else {
+              stringResource(R.string.search_all_cta)
+            },
+          style = MaterialTheme.typography.titleSmall,
+          modifier = Modifier.padding(start = 8.dp),
+        )
       }
     }
   }
@@ -283,8 +342,11 @@ private fun PreviewBulkQueryCanvasLight() {
   AppTheme(darkTheme = false) {
     BulkQueryCanvas(
       searching = false,
+      keysCount = 2,
+      separatorMode = BulkSeparatorMode.SMART,
+      onCycleSeparatorMode = {},
       onQueueQueries = {},
-      onOpenSearch = {},
+      onManageKeys = {},
       initialQueries = listOf("Daft Punk Instant Crush", "Nujabes Feather", "Khruangbin Time"),
       modifier = Modifier.padding(16.dp),
     )
@@ -292,7 +354,7 @@ private fun PreviewBulkQueryCanvasLight() {
 }
 
 @Preview(
-  name = "Dark - Searching",
+  name = "Dark - Searching no keys",
   showBackground = true,
   uiMode = Configuration.UI_MODE_NIGHT_YES,
 )
@@ -301,8 +363,11 @@ private fun PreviewBulkQueryCanvasDark() {
   AppTheme(darkTheme = true) {
     BulkQueryCanvas(
       searching = true,
+      keysCount = 0,
+      separatorMode = BulkSeparatorMode.NEWLINE_ONLY,
+      onCycleSeparatorMode = {},
       onQueueQueries = {},
-      onOpenSearch = {},
+      onManageKeys = {},
       modifier = Modifier.padding(16.dp),
     )
   }

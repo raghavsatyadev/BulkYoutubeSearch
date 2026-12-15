@@ -7,6 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -27,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -56,6 +58,10 @@ import io.github.raghavsatyadev.bys.ui.components.reviewItemContainer
 import io.github.raghavsatyadev.bys.ui.dashboard.DashboardScreen
 import io.github.raghavsatyadev.bys.ui.found_songs.FoundSongsScreen
 import io.github.raghavsatyadev.bys.ui.manage_keys.ManageKeysScreen
+import io.github.raghavsatyadev.bys.ui.onboarding.BulkResultAction
+import io.github.raghavsatyadev.bys.ui.onboarding.BysOnboardingScreen
+import io.github.raghavsatyadev.bys.ui.onboarding.OnboardingPrefs
+import io.github.raghavsatyadev.bys.ui.onboarding.rememberOnboardingConfig
 import io.github.raghavsatyadev.bys.ui.player.PlayerActivity
 import io.github.raghavsatyadev.bys.ui.review.ReviewListScreen
 import io.github.raghavsatyadev.bys.ui.review.ReviewPlayerScreen
@@ -65,6 +71,8 @@ import io.github.raghavsatyadev.bys.ui.search.SearchScreen
 import io.github.raghavsatyadev.bys.ui.theme.AppTheme
 import io.github.raghavsatyadev.bys.ui.theme.savedDarkTheme
 import io.github.raghavsatyadev.bys.update.AppUpdatesHolder
+import io.github.raghavsatyadev.support.Constants.Other.YOUTUBE_LINK
+import io.github.raghavsatyadev.support.extensions.ImplicitIntentExtensions.openBrowser
 import io.github.raghavsatyadev.support.extensions.ads.AdConsent
 import io.github.raghavsatyadev.support.extensions.serializer.SerializationExtensions.toJsonString
 import kotlinx.serialization.Serializable
@@ -176,6 +184,43 @@ private fun BysApp(
   reviewViewModel: ReviewViewModel,
   onCheckForUpdates: () -> Unit,
 ) {
+  val context = LocalContext.current
+  val onboardingConfig = rememberOnboardingConfig()
+  val motion = MaterialTheme.motionScheme
+
+  AnimatedContent(
+    targetState = onboardingConfig.hasCompleted,
+    transitionSpec = {
+      fadeIn(motion.defaultEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec())
+    },
+    label = "onboardingGate",
+  ) { completed ->
+    if (!completed) {
+      BysOnboardingScreen(
+        viewModel = viewModel,
+        reviewViewModel = reviewViewModel,
+        onFinished = {},
+      )
+    } else {
+      BysMainNavHost(
+        viewModel = viewModel,
+        reviewViewModel = reviewViewModel,
+        defaultResultAction = onboardingConfig.resultAction,
+        onReplayOnboarding = { OnboardingPrefs.reset(context) },
+        onCheckForUpdates = onCheckForUpdates,
+      )
+    }
+  }
+}
+
+@Composable
+private fun BysMainNavHost(
+  viewModel: AppViewModel,
+  reviewViewModel: ReviewViewModel,
+  defaultResultAction: BulkResultAction,
+  onReplayOnboarding: () -> Unit,
+  onCheckForUpdates: () -> Unit,
+) {
   val backStack = rememberNavBackStack(Dashboard)
   val motion = MaterialTheme.motionScheme
   val animate = animationsEnabled()
@@ -206,6 +251,7 @@ private fun BysApp(
                   onManageKeys = { backStack.add(ManageKeys(fromCard = true)) },
                   onReview = { backStack.add(ReviewList) },
                   reviewSummary = reviewSummary(reviewViewModel),
+                  onReplayOnboarding = onReplayOnboarding,
                   onCheckForUpdates = onCheckForUpdates,
                 )
               }
@@ -226,7 +272,17 @@ private fun BysApp(
                     viewModel = viewModel,
                     onBack = back,
                     onPlay = { song, context ->
-                      context.startActivity(PlayerActivity.intent(context, song.toJsonString()))
+                      if (
+                        defaultResultAction == BulkResultAction.OPEN_YOUTUBE &&
+                          song.link.isNotBlank()
+                      ) {
+                        val url =
+                          if (song.link.startsWith("http")) song.link
+                          else "$YOUTUBE_LINK${song.link}"
+                        context.openBrowser(url)
+                      } else {
+                        context.startActivity(PlayerActivity.intent(context, song.toJsonString()))
+                      }
                     },
                   )
                 }
