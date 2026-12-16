@@ -2,7 +2,7 @@
 
 # BYS: Bulk YouTube Search
 
-**Import a JSON list of song names, find every matching YouTube video in the background, and play or review them on Android.**
+**Paste or import a list of song names, find the matching YouTube videos in the background, and play or review them on Android.**
 
 [![Platform](https://img.shields.io/badge/Platform-Android-1b6b46?style=flat-square)](#how-to-use)
 [![Stack](https://img.shields.io/badge/Jetpack-Compose-3b4cca?style=flat-square)](#what-it-does)
@@ -13,11 +13,10 @@
 </div>
 
 <p align="center">
-  <img src="docs/screenshots/dashboard.png" width="19%" alt="Home screen" />
-  <img src="docs/screenshots/found-songs.png" width="19%" alt="Found songs" />
-  <img src="docs/screenshots/sort-menu.png" width="19%" alt="Sort menu" />
-  <img src="docs/screenshots/artist-filter.png" width="19%" alt="Artist filter" />
-  <img src="docs/screenshots/player.png" width="19%" alt="In-app player" />
+  <img src="docs/screenshots/dashboard.png" width="23%" alt="Home screen with two songs ready to search" />
+  <img src="docs/screenshots/found-songs.png" width="23%" alt="Found songs with release dates" />
+  <img src="docs/screenshots/search-songs.png" width="23%" alt="Import a JSON list, search and share results" />
+  <img src="docs/screenshots/home-light.png" width="23%" alt="Home screen in the light theme" />
 </p>
 
 <p align="center">
@@ -28,20 +27,33 @@
 
 ## What It Does
 
+- **Paste and search:** Paste song names or topics on the home screen, split them by line or comma, edit them as chips, and search them all at once.
 - **Background bulk search:** Pick a JSON list of song names (or a previously exported links file) and let WorkManager look up every video on YouTube automatically, including daily resume runs when quota resets.
 - **Automatic API key rotation:** Store multiple YouTube Data API keys in the app. When one key reaches its daily quota, BYS switches to the next available key automatically.
+- **First-run setup:** Choose how you work (pasted lists, JSON files, or reviewing against local videos), how lists are split, and how a found video opens.
 - **Search, filter, and sort:** Filter your library by one or more artists, search by song or channel name, and sort by title, artist, or YouTube release date.
-- **Built-in playback and side-by-side review:** Watch videos in the app, use picture-in-picture or full-screen landscape mode, and compare YouTube matches against a local videos folder.
-- **Quick theme switch:** A sun/moon button in the top bar changes light or dark at once with a circular reveal, and dashboard cards and review rows grow into the screens they open.
+- **Built-in playback and side-by-side review:** Watch videos in the app, use picture-in-picture or full-screen landscape mode, and compare YouTube matches side by side with a local videos folder. Mark each one Match, Not match, or Rejected; reviews can be exported and backed up.
+- **Light or dark:** The sun/moon button on the home screen changes the theme with a circular reveal, and dashboard cards and review rows grow into the screens they open.
 
 ---
 
 ## How to Use
 
 1. Install the APK from **[Releases](../../releases)**.
-2. Open **Manage API keys** and add at least one YouTube Data API v3 key.
-3. Open **Search Songs**, pick a JSON array of song titles, and start the search.
-4. Browse results in **Found Songs** or export the matched links as JSON to share or back up.
+2. Open **API keys** on the home screen and add at least one YouTube Data API v3 key.
+3. Paste song names on the home screen and tap **Search**, or open **Queue & JSON** to pick a JSON array of song titles.
+4. Browse results in the found songs list, or export the matched links as JSON to share or back up.
+
+The latest release can be older than `master`, so it may not yet include everything described here.
+
+---
+
+## Privacy and Permissions
+
+- The app shows Google AdMob banner ads. Where the law requires it, you are asked for consent first; the privacy policy and ad choices are in the menu on the home screen. See the [privacy policy](https://raghavsatyadev.github.io/projects/bys/privacy/).
+- **Internet:** YouTube searches, playback, and ads.
+- **Install and delete apps (GitHub APK only):** lets the app update itself from GitHub Releases.
+- Your API keys are stored on the device. Crash logs are optional and stay on the device.
 
 ---
 
