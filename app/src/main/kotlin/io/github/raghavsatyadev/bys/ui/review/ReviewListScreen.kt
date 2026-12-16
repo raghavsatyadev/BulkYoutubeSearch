@@ -357,13 +357,17 @@ private fun ReviewRow(item: ReviewItem, onClick: () -> Unit, modifier: Modifier 
           maxLines = 2,
           overflow = TextOverflow.Ellipsis,
         )
-        Text(
-          remember(song.title) { htmlText(song.title) },
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis,
-        )
+        val videoTitle = remember(song.title) { htmlText(song.title) }
+        // Saying the same words twice adds nothing.
+        if (!videoTitle.equals(item.key, ignoreCase = true)) {
+          Text(
+            videoTitle,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
           VerdictPill(item.review?.verdict)
           if (item.local == null) {

@@ -178,12 +178,15 @@ fun SearchScreenContent(
             style = MaterialTheme.typography.titleMedium,
           )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-          WorkStatus(running = oneTimeRunning, label = stringResource(R.string.search_now_status))
-          WorkStatus(
-            running = periodicRunning,
-            label = stringResource(R.string.daily_search_status),
-          )
+        // Gone when idle: an empty row would still take the column's spacing twice.
+        AnimatedVisibility(visible = oneTimeRunning || periodicRunning) {
+          Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            WorkStatus(running = oneTimeRunning, label = stringResource(R.string.search_now_status))
+            WorkStatus(
+              running = periodicRunning,
+              label = stringResource(R.string.daily_search_status),
+            )
+          }
         }
         Text(
           pluralStringResource(R.plurals.keys_count, keysCount, keysCount),

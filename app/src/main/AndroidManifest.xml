@@ -26,6 +26,7 @@
 
         <activity
             android:name=".ui.MainActivity"
+            android:configChanges="uiMode"
             android:exported="true"
             android:theme="@style/AppTheme.Starting"
             android:windowSoftInputMode="adjustResize"
@@ -43,7 +44,7 @@
 
         <activity
             android:name=".ui.player.PlayerActivity"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode"
             android:supportsPictureInPicture="true"
             android:windowSoftInputMode="adjustPan"
             />

@@ -40,6 +40,7 @@
   visual_expectations:
     - "Whole screen turns light after the toggle and stays light after relaunch"
     - "Toggling back gives a dark screen that also survives relaunch"
+    - "On Android 12+, the splash on relaunch matches the saved theme (light after light, dark after dark)"
   forbidden_visuals:
     - "Blank white or black screen after launch"
     - "App crash dialog ('keeps stopping' or 'isn't responding')"

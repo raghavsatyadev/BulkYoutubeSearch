@@ -69,6 +69,7 @@ import io.github.raghavsatyadev.bys.ui.review.ReviewViewModel
 import io.github.raghavsatyadev.bys.ui.review.reviewedCount
 import io.github.raghavsatyadev.bys.ui.search.SearchScreen
 import io.github.raghavsatyadev.bys.ui.theme.AppTheme
+import io.github.raghavsatyadev.bys.ui.theme.ThemePrefs
 import io.github.raghavsatyadev.bys.ui.theme.savedDarkTheme
 import io.github.raghavsatyadev.bys.update.AppUpdatesHolder
 import io.github.raghavsatyadev.support.Constants.Other.YOUTUBE_LINK
@@ -98,6 +99,8 @@ class MainActivity : ComponentActivity() {
     installSplashScreen()
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
+    // Covers a choice saved before the system was told about it.
+    ThemePrefs.applyNightMode(this)
     if (savedInstanceState == null) viewModel.setupData()
     // UMP consent first; ads (and the Mobile Ads SDK) start only once it allows them.
     AdConsent.gather(this)

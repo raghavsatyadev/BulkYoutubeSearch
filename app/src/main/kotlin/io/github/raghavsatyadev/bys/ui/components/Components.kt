@@ -98,7 +98,12 @@ fun AdBanner(modifier: Modifier = Modifier) {
   // Preload one interstitial for the next action that shows one.
   LaunchedEffect(activity) { activity.loadInterstitialAd() }
   AndroidView(
-    modifier = modifier.fillMaxWidth().navigationBarsPadding(),
+    // Opaque down to the screen edge: lists scroll under the bottom bar and would show through.
+    modifier =
+      modifier
+        .fillMaxWidth()
+        .background(MaterialTheme.colorScheme.background)
+        .navigationBarsPadding(),
     factory = { context -> FrameLayout(context).also { AdUtil.loadBannerAd(activity, it) } },
     onRelease = { frame ->
       (frame.getChildAt(0) as? AdView)?.destroy()

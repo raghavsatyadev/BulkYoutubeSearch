@@ -1,6 +1,6 @@
 <resources>
     <!-- Search View -->
-    <string name="select_file">Select File</string>
+    <string name="select_file">Select file</string>
     <string name="search">Search</string>
     <string name="share_result_file">Share result file</string>
     <string name="key_app_name">App Name</string>
@@ -31,7 +31,7 @@
     <string name="found">found</string>
     <string name="remaining">to find</string>
     <string name="searching_now">Searching</string>
-    <string name="bulk_canvas_title">Bulk YouTube Search</string>
+    <string name="bulk_canvas_title">Search in bulk</string>
     <string name="bulk_canvas_subtitle">Paste a list of songs or topics and search all at once</string>
     <string name="bulk_canvas_placeholder">Paste song names, one per line…</string>
     <string name="paste_list">Paste list</string>

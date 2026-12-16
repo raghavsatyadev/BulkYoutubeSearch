@@ -1,6 +1,8 @@
 package io.github.raghavsatyadev.bys.ui.theme
 
+import android.app.UiModeManager
 import android.content.Context
+import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.platform.LocalContext
@@ -25,6 +27,20 @@ object ThemePrefs {
   fun set(context: Context, mode: AppThemeMode) {
     state.value = mode
     prefs(context).edit { putString(KEY, mode.toStorage()) }
+    applyNightMode(context)
+  }
+
+  /**
+   * Gives the system the app's choice, so the splash screen and XML themes follow it instead of the
+   * device's night mode. Android 12+ keeps it for the next launch. Activities alive during a change
+   * must handle `uiMode` themselves, or the recreation cuts the theme reveal short.
+   */
+  fun applyNightMode(context: Context) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+    val night =
+      if (mode(context).value?.isDark == false) UiModeManager.MODE_NIGHT_NO
+      else UiModeManager.MODE_NIGHT_YES
+    context.getSystemService(UiModeManager::class.java).setApplicationNightMode(night)
   }
 
   private fun prefs(context: Context) =
