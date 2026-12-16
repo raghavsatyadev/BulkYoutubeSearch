@@ -1,0 +1,25 @@
+# Host checks. The first is read-only; the second compiles DevDebug under the Gradle lock.
+
+- id: "bys_static_play_safe_guard"
+  project_id: "bys"
+  name: "Play-safe manifest, installer wiring, Light/Dark only"
+  journey: "static"
+  driver: "static_cmd"
+  tier: "smoke"
+  precondition: "none"
+  target_surface: "host"
+  component_tags: ["BulkYoutubeSearch", "AppKit", "Diagnostics", "AppLog", "YoutubeSearch"]
+  command: "python -c \"import pathlib,re,sys; read=lambda f: pathlib.Path(f).read_text(encoding='utf-8'); prod=read('app/src/Prod/AndroidManifest.xml'); bad=['Prod keeps '+n for n in ('REQUEST_INSTALL_PACKAGES','REQUEST_DELETE_PACKAGES') if not re.search(n+r'\\x22\\s+tools:node=\\x22remove', prod)]; bad+=['installer wired outside Dev/Git: '+l.strip() for l in read('app/build.gradle.kts').splitlines() if 'updater.android.installer' in l and not l.strip().startswith(('\\x22DevImplementation','\\x22GitImplementation'))]; bad+=['follow-system theme in '+str(f) for f in pathlib.Path('app/src/main').rglob('*') if f.suffix in ('.kt','.xml') and re.search(r'isSystemInDarkTheme|>Follow system<', f.read_text(encoding='utf-8'))]; print(bad or 'ok'); sys.exit(bool(bad))\""
+  timeout_sec: 60
+
+- id: "bys_static_compile_devdebug"
+  project_id: "bys"
+  name: "Compile DevDebug Kotlin"
+  journey: "static"
+  driver: "static_cmd"
+  tier: "nightly"
+  precondition: "none"
+  target_surface: "host"
+  component_tags: ["BulkYoutubeSearch", "AppKit", "Diagnostics", "AppLog", "YoutubeSearch"]
+  command: "./gradlew -q --no-daemon -Pkotlin.compiler.execution.strategy=in-process :app:compileDevDebugKotlin"
+  timeout_sec: 900

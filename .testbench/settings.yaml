@@ -1,0 +1,178 @@
+# Theme persistence, settings menu, Diagnostics and Back parity. No app-level settings export/import exists.
+# Never tap Privacy policy, YouTube Terms of Service, Report Bug / Feedback or Check for updates.
+
+- id: "bys_settings_theme_persists"
+  project_id: "bys"
+  name: "Light theme survives relaunch, then restore dark"
+  journey: "settings"
+  driver: "androidworld"
+  tier: "smoke"
+  precondition: "none"
+  target_surface: "android"
+  component_tags: ["BulkYoutubeSearch", "AppKit", "Diagnostics", "AppLog", "YoutubeSearch"]
+  steps:
+    - {action: "relaunch", value: "3"}
+    - {action: "tap_text_optional", target: "Not now", screenshot: false}
+    - {action: "assert_foreground"}
+    - {action: "tap_text_optional", target: "Later"}
+    - {action: "tap_text_optional", target: "Skip"}
+    - {action: "wait_for_ui_text", value: "Find the video for every song you have", timeout_sec: 20}
+    - {action: "tap_text_optional", target: "Switch to dark theme"}
+    - {action: "wait", value: "1.5"}
+    - {action: "tap_text", target: "Switch to light theme"}
+    - {action: "wait", value: "1.5"}
+    - {action: "assert_ui_text", value: "Switch to dark theme"}
+    - {action: "relaunch", value: "3"}
+    - {action: "tap_text_optional", target: "Not now", screenshot: false}
+    - {action: "tap_text_optional", target: "Later"}
+    - {action: "wait_for_ui_text", value: "Find the video for every song you have", timeout_sec: 20}
+    - {action: "wait", value: "1.5"}
+    - {action: "assert_ui_text", value: "Switch to dark theme"}
+    - {action: "tap_text", target: "Switch to dark theme"}
+    - {action: "wait", value: "1.5"}
+    - {action: "assert_ui_text", value: "Switch to light theme"}
+    - {action: "relaunch", value: "3"}
+    - {action: "tap_text_optional", target: "Not now", screenshot: false}
+    - {action: "tap_text_optional", target: "Later"}
+    - {action: "wait_for_ui_text", value: "Find the video for every song you have", timeout_sec: 20}
+    - {action: "wait", value: "1.5"}
+    - {action: "assert_ui_text", value: "Switch to light theme"}
+  visual_expectations:
+    - "Whole screen turns light after the toggle and stays light after relaunch"
+    - "Toggling back gives a dark screen that also survives relaunch"
+  forbidden_visuals:
+    - "Blank white or black screen after launch"
+    - "App crash dialog ('keeps stopping' or 'isn't responding')"
+    - "Stacktrace or unhandled error banner on screen"
+    - "Theme flips back on its own after relaunch"
+
+- id: "bys_settings_menu_diagnostics"
+  project_id: "bys"
+  name: "Settings menu and Diagnostics dialog"
+  journey: "settings"
+  driver: "androidworld"
+  tier: "smoke"
+  precondition: "none"
+  target_surface: "android"
+  component_tags: ["BulkYoutubeSearch", "AppKit", "Diagnostics", "AppLog", "YoutubeSearch"]
+  steps:
+    - {action: "relaunch", value: "3"}
+    - {action: "tap_text_optional", target: "Not now", screenshot: false}
+    - {action: "assert_foreground"}
+    - {action: "tap_text_optional", target: "Later"}
+    - {action: "tap_text_optional", target: "Skip"}
+    - {action: "wait_for_ui_text", value: "Find the video for every song you have", timeout_sec: 20}
+    - {action: "tap_text", target: "Settings and privacy"}
+    - {action: "wait", value: "1.5"}
+    - {action: "assert_ui_text", value: "Appearance"}
+    - {action: "assert_ui_text", value: "Re-run Setup Guide"}
+    - {action: "assert_ui_text", value: "Privacy policy"}
+    - {action: "assert_ui_text", value: "YouTube Terms of Service"}
+    - {action: "assert_ui_not_text", value: "Follow system|System default"}
+    - {action: "tap_text", target: "Diagnostics & Logs"}
+    - {action: "wait", value: "1.5"}
+    - {action: "assert_ui_text", value: "Report Bug / Feedback"}
+    - {action: "assert_ui_text", value: "Local crash"}
+    - {action: "tap_text", target: "Close"}
+    - {action: "wait", value: "1.5"}
+    - {action: "assert_ui_text", value: "Find the video for every song you have"}
+    - {action: "tap_text", target: "Settings and privacy"}
+    - {action: "wait", value: "1.5"}
+    - {action: "tap_text", target: "Diagnostics & Logs"}
+    - {action: "wait", value: "1.5"}
+    - {action: "assert_ui_text", value: "Report Bug / Feedback"}
+    - {action: "press_back"}
+    - {action: "wait", value: "1.5"}
+    - {action: "assert_ui_text", value: "Find the video for every song you have"}
+    - {action: "assert_ui_not_text", value: "Report Bug / Feedback"}
+    - {action: "assert_foreground"}
+  visual_expectations:
+    - "Menu shows an Appearance Light/Dark switch and no follow-system choice"
+    - "Diagnostics dialog opens and closes with both Close and system Back"
+  forbidden_visuals:
+    - "Blank white or black screen after launch"
+    - "App crash dialog ('keeps stopping' or 'isn't responding')"
+    - "Stacktrace or unhandled error banner on screen"
+    - "Follow System theme option"
+
+- id: "bys_settings_back_parity"
+  project_id: "bys"
+  name: "In-app Back and system Back match on API keys and Review"
+  journey: "settings"
+  driver: "androidworld"
+  tier: "smoke"
+  precondition: "none"
+  target_surface: "android"
+  component_tags: ["BulkYoutubeSearch", "AppKit", "Diagnostics", "AppLog", "YoutubeSearch"]
+  privacy_blur: true
+  steps:
+    - {action: "relaunch", value: "3"}
+    - {action: "tap_text_optional", target: "Not now", screenshot: false}
+    - {action: "assert_foreground"}
+    - {action: "tap_text_optional", target: "Later"}
+    - {action: "tap_text_optional", target: "Skip"}
+    - {action: "wait_for_ui_text", value: "Find the video for every song you have", timeout_sec: 20}
+    - {action: "tap_text", target: "API keys"}
+    - {action: "wait", value: "1.5"}
+    - {action: "assert_ui_text", value: "Manage API keys"}
+    - {action: "tap_text", target: "Back"}
+    - {action: "wait", value: "1.5"}
+    - {action: "assert_ui_text", value: "Find the video for every song you have"}
+    - {action: "tap_text", target: "API keys"}
+    - {action: "wait", value: "1.5"}
+    - {action: "assert_ui_text", value: "Manage API keys"}
+    - {action: "press_back"}
+    - {action: "wait", value: "1.5"}
+    - {action: "assert_ui_text", value: "Find the video for every song you have"}
+    - {action: "tap_text", target: "Review"}
+    - {action: "wait", value: "1.5"}
+    - {action: "assert_ui_text", value: "Review songs"}
+    - {action: "tap_text", target: "Back"}
+    - {action: "wait", value: "1.5"}
+    - {action: "assert_ui_text", value: "Find the video for every song you have"}
+    - {action: "tap_text", target: "Review"}
+    - {action: "wait", value: "1.5"}
+    - {action: "assert_ui_text", value: "Review songs"}
+    - {action: "press_back"}
+    - {action: "wait", value: "1.5"}
+    - {action: "assert_ui_text", value: "Find the video for every song you have"}
+    - {action: "assert_foreground"}
+  visual_expectations:
+    - "System Back and the in-app Back arrow both return to Home with the same reverse transition"
+  forbidden_visuals:
+    - "Blank white or black screen after launch"
+    - "App crash dialog ('keeps stopping' or 'isn't responding')"
+    - "Stacktrace or unhandled error banner on screen"
+    - "App closes to the launcher on Back from a sub-screen"
+
+- id: "bys_settings_prod_play_safe_menu"
+  project_id: "bys"
+  name: "Prod build offers no self-update"
+  journey: "settings"
+  driver: "androidworld"
+  tier: "full_release"
+  precondition: "none"
+  target_surface: "android"
+  component_tags: ["BulkYoutubeSearch", "AppKit", "Diagnostics", "AppLog", "YoutubeSearch"]
+  variant: "prod"
+  steps:
+    - {action: "relaunch", value: "3"}
+    - {action: "tap_text_optional", target: "Not now", screenshot: false}
+    - {action: "assert_foreground"}
+    - {action: "tap_text_optional", target: "Later"}
+    - {action: "tap_text_optional", target: "Skip"}
+    - {action: "wait_for_ui_text", value: "Find the video for every song you have", timeout_sec: 20}
+    - {action: "tap_text", target: "Settings and privacy"}
+    - {action: "wait", value: "1.5"}
+    - {action: "assert_ui_text", value: "Re-run Setup Guide"}
+    - {action: "assert_ui_not_text", value: "Check for updates"}
+    - {action: "press_back"}
+    - {action: "wait", value: "1.5"}
+    - {action: "assert_ui_text", value: "Find the video for every song you have"}
+  visual_expectations:
+    - "Prod settings menu has no Check for updates item"
+  forbidden_visuals:
+    - "Blank white or black screen after launch"
+    - "App crash dialog ('keeps stopping' or 'isn't responding')"
+    - "Stacktrace or unhandled error banner on screen"
+    - "Update available dialog"

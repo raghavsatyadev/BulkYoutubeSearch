@@ -1,0 +1,193 @@
+# Primary value: build a bulk list, queue it, browse the workspace screens, manage keys.
+# Smoke flows do not tap Search All: it replaces the saved song list and can spend API quota.
+# Never tap Select File, Search or Share result file (interstitial ads).
+
+- id: "bys_core_home_list_building"
+  project_id: "bys"
+  name: "Home: type songs into chips, remove one, cycle separator"
+  journey: "core"
+  driver: "androidworld"
+  tier: "smoke"
+  precondition: "none"
+  target_surface: "android"
+  component_tags: ["BulkYoutubeSearch", "AppKit", "Diagnostics", "AppLog", "YoutubeSearch"]
+  steps:
+    - {action: "relaunch", value: "3"}
+    - {action: "tap_text_optional", target: "Not now", screenshot: false}
+    - {action: "assert_foreground"}
+    - {action: "tap_text_optional", target: "Later"}
+    - {action: "tap_text_optional", target: "Skip"}
+    - {action: "wait_for_ui_text", value: "Find the video for every song you have", timeout_sec: 20}
+    - {action: "assert_ui_text", value: "Paste from clipboard"}
+    - {action: "tap_text", target: "Paste song names"}
+    - {action: "type", value: "Nujabes Feather,"}
+    - {action: "press_enter"}
+    - {action: "type", value: "Khruangbin Time,"}
+    - {action: "press_enter"}
+    - {action: "wait", value: "1.5"}
+    - {action: "swipe_up"}
+    - {action: "assert_ui_text", value: "songs ready"}
+    - {action: "assert_ui_text", value: "Remove Nujabes Feather"}
+    - {action: "assert_ui_text", value: "Remove Khruangbin Time"}
+    - {action: "assert_ui_text", value: "Search 2 songs"}
+    - {action: "tap_text", target: "Remove Khruangbin Time"}
+    - {action: "wait", value: "1.5"}
+    - {action: "assert_ui_not_text", value: "Remove Khruangbin Time"}
+    - {action: "assert_ui_text", value: "Search 1 song"}
+    - {action: "tap_text", target: "List separator"}
+    - {action: "tap_text", target: "List separator"}
+    - {action: "tap_text", target: "List separator"}
+    - {action: "assert_ui_text", value: "List separator:"}
+    - {action: "assert_ui_text", value: "Remove Nujabes Feather"}
+    - {action: "assert_foreground"}
+  visual_expectations:
+    - "Each typed title becomes a removable chip and the Search button counts them"
+    - "Removing a chip updates the count from two songs to one"
+  forbidden_visuals:
+    - "Blank white or black screen after launch"
+    - "App crash dialog ('keeps stopping' or 'isn't responding')"
+    - "Stacktrace or unhandled error banner on screen"
+    - "Typed titles stay merged in the text field without chips"
+
+- id: "bys_core_workspace_screens"
+  project_id: "bys"
+  name: "Home to Found Songs and search queue, and back"
+  journey: "core"
+  driver: "androidworld"
+  tier: "smoke"
+  precondition: "none"
+  target_surface: "android"
+  component_tags: ["BulkYoutubeSearch", "AppKit", "Diagnostics", "AppLog", "YoutubeSearch"]
+  steps:
+    - {action: "relaunch", value: "3"}
+    - {action: "tap_text_optional", target: "Not now", screenshot: false}
+    - {action: "assert_foreground"}
+    - {action: "tap_text_optional", target: "Later"}
+    - {action: "tap_text_optional", target: "Skip"}
+    - {action: "wait_for_ui_text", value: "Find the video for every song you have", timeout_sec: 20}
+    - {action: "tap_text", target: "found"}
+    - {action: "wait", value: "1.5"}
+    - {action: "assert_ui_text", value: "Found Songs|Artists|Search"}
+    - {action: "tap_text", target: "Back"}
+    - {action: "wait", value: "1.5"}
+    - {action: "assert_ui_text", value: "Find the video for every song you have"}
+    - {action: "tap_text", target: "to find"}
+    - {action: "wait", value: "1.5"}
+    - {action: "assert_ui_text", value: "Pick the song list"}
+    - {action: "assert_ui_text", value: "Share the results"}
+    - {action: "tap_text", target: "Back"}
+    - {action: "wait", value: "1.5"}
+    - {action: "assert_ui_text", value: "Find the video for every song you have"}
+    - {action: "assert_foreground"}
+  visual_expectations:
+    - "Found tile opens Found Songs (list or empty state)"
+    - "To-find tile opens the three-step Search Songs screen"
+    - "Each screen returns to Home"
+  forbidden_visuals:
+    - "Blank white or black screen after launch"
+    - "App crash dialog ('keeps stopping' or 'isn't responding')"
+    - "Stacktrace or unhandled error banner on screen"
+    - "Screen left half-transformed or overlapping Home"
+
+- id: "bys_core_queue_search"
+  project_id: "bys"
+  name: "Queue two songs with Search All and survive relaunch"
+  journey: "core"
+  driver: "androidworld"
+  tier: "nightly"
+  precondition: "fresh_install"
+  target_surface: "android"
+  component_tags: ["BulkYoutubeSearch", "AppKit", "Diagnostics", "AppLog", "YoutubeSearch"]
+  destructive: true
+  timeout_sec: 300
+  steps:
+    - {action: "relaunch", value: "3"}
+    - {action: "tap_text_optional", target: "Not now", screenshot: false}
+    - {action: "assert_foreground"}
+    - {action: "tap_text_optional", target: "Later"}
+    - {action: "tap_text_optional", target: "Skip"}
+    - {action: "wait_for_ui_text", value: "Find the video for every song you have", timeout_sec: 20}
+    - {action: "tap_text", target: "Paste song names"}
+    - {action: "type", value: "Nujabes Feather,"}
+    - {action: "type", value: "Khruangbin Time,"}
+    - {action: "wait", value: "1.5"}
+    - {action: "swipe_up"}
+    - {action: "assert_ui_text", value: "2 songs ready"}
+    - {action: "tap_text", target: "Search 2 songs"}
+    - {action: "wait", value: "3"}
+    - {action: "assert_ui_text", value: "Paste a list of songs or topics and search all at once"}
+    - {action: "tap_text", target: "Queue & JSON"}
+    - {action: "wait", value: "1.5"}
+    - {action: "assert_ui_text", value: "2 pasted songs"}
+    - {action: "assert_ui_text", value: "Share the results"}
+    - {action: "tap_text", target: "Back"}
+    - {action: "wait", value: "1.5"}
+    - {action: "assert_ui_text", value: "Find the video for every song you have"}
+    - {action: "relaunch", value: "3"}
+    - {action: "tap_text_optional", target: "Not now", screenshot: false}
+    - {action: "tap_text_optional", target: "Later"}
+    - {action: "wait_for_ui_text", value: "Find the video for every song you have", timeout_sec: 20}
+    - {action: "assert_foreground"}
+    - {action: "tap_text", target: "found"}
+    - {action: "wait", value: "3"}
+    - {action: "assert_ui_text", value: "Found Songs|Artists|Search"}
+  visual_expectations:
+    - "Search All clears the chips and the search canvas returns to its empty state"
+    - "Search Songs screen shows 2 pasted songs as the active list"
+    - "App reopens normally and Found Songs renders results or an empty state"
+  forbidden_visuals:
+    - "Blank white or black screen after launch"
+    - "App crash dialog ('keeps stopping' or 'isn't responding')"
+    - "Stacktrace or unhandled error banner on screen"
+
+- id: "bys_core_api_key_add_delete"
+  project_id: "bys"
+  name: "API keys: add a dummy key, then delete it"
+  journey: "core"
+  driver: "androidworld"
+  tier: "nightly"
+  precondition: "fresh_install"
+  target_surface: "android"
+  component_tags: ["BulkYoutubeSearch", "AppKit", "Diagnostics", "AppLog", "YoutubeSearch"]
+  privacy_blur: true
+  destructive: true
+  timeout_sec: 300
+  steps:
+    - {action: "relaunch", value: "3"}
+    - {action: "tap_text_optional", target: "Not now", screenshot: false}
+    - {action: "assert_foreground"}
+    - {action: "tap_text_optional", target: "Later"}
+    - {action: "tap_text_optional", target: "Skip"}
+    - {action: "wait_for_ui_text", value: "Find the video for every song you have", timeout_sec: 20}
+    - {action: "tap_text", target: "API keys"}
+    - {action: "wait", value: "1.5"}
+    - {action: "assert_ui_text", value: "Manage API keys"}
+    - {action: "tap_text", target: "Add API Key"}
+    - {action: "wait", value: "1.5"}
+    - {action: "tap_text", target: "App Name"}
+    - {action: "type", value: "TestBench Key"}
+    - {action: "tap_text", target: "API Key"}
+    - {action: "type", value: "not-a-real-key"}
+    - {action: "tap_text", target: "Add key"}
+    - {action: "wait", value: "1.5"}
+    - {action: "swipe_up"}
+    - {action: "swipe_up"}
+    - {action: "assert_ui_text", value: "Delete TestBench Key"}
+    - {action: "assert_ui_text", value: "Ready to search"}
+    - {action: "tap_text", target: "Delete TestBench Key"}
+    - {action: "wait", value: "1.5"}
+    - {action: "assert_ui_text", value: "Are you sure you want to delete this API key?"}
+    - {action: "tap_text", target: "Delete"}
+    - {action: "wait", value: "1.5"}
+    - {action: "assert_ui_not_text", value: "TestBench Key"}
+    - {action: "tap_text", target: "Back"}
+    - {action: "wait", value: "1.5"}
+    - {action: "assert_ui_text", value: "Find the video for every song you have"}
+  visual_expectations:
+    - "New key card named TestBench Key appears"
+    - "Delete asks for confirmation and the card disappears"
+  forbidden_visuals:
+    - "Blank white or black screen after launch"
+    - "App crash dialog ('keeps stopping' or 'isn't responding')"
+    - "Stacktrace or unhandled error banner on screen"
+    - "Full API key value shown on the key list"
