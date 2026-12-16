@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -54,6 +55,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.raghavsatyadev.appkit.components.getSegmentedItemShape
 import io.github.raghavsatyadev.bys.R
@@ -196,6 +198,8 @@ fun ManageKeysScreenContent(
   }
   keyPendingDelete?.let { key ->
     AlertDialog(
+      modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).widthIn(max = 520.dp),
+      properties = DialogProperties(usePlatformDefaultWidth = false),
       onDismissRequest = onDismissDeleteDialog,
       title = { Text(stringResource(R.string.confirm_delete_key_title)) },
       text = { Text(stringResource(R.string.confirm_delete_key_message)) },
@@ -378,6 +382,8 @@ private fun AddKeyDialog(onDismiss: () -> Unit, onAdd: (String, String) -> Unit)
   var key by remember { mutableStateOf("") }
   var tried by remember { mutableStateOf(false) }
   AlertDialog(
+    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).widthIn(max = 520.dp),
+    properties = DialogProperties(usePlatformDefaultWidth = false),
     onDismissRequest = onDismiss,
     title = { Text(stringResource(R.string.add_api_key)) },
     text = {
