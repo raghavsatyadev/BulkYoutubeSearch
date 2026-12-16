@@ -23,6 +23,12 @@
   <img src="docs/screenshots/player-fullscreen.png" width="65%" alt="Full-screen landscape player" />
 </p>
 
+## In action
+
+<p align="center">
+  <img src="docs/media/demo.gif" width="260" alt="Bulk YouTube Search demo" />
+</p>
+
 ---
 
 ## What It Does

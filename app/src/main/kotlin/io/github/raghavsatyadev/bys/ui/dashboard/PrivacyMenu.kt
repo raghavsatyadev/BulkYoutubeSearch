@@ -5,7 +5,6 @@ package io.github.raghavsatyadev.bys.ui.dashboard
 import android.content.res.Configuration
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -16,7 +15,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,7 +25,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import io.github.raghavsatyadev.appkit.components.IconTooltip
-import io.github.raghavsatyadev.appkit.diagnostics.ui.DiagnosticsSettingsSection
+import io.github.raghavsatyadev.appkit.diagnostics.ui.DiagnosticsDialog
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
 import io.github.raghavsatyadev.appkit.theme.ui.ExpressiveThemeSwitchRow
 import io.github.raghavsatyadev.bys.R
@@ -54,7 +52,13 @@ fun PrivacyMenu(
 ) {
   var open by remember { mutableStateOf(initiallyOpen) }
   var showDiagnostics by remember { mutableStateOf(false) }
-  if (showDiagnostics) DiagnosticsDialog(onDismiss = { showDiagnostics = false })
+  if (showDiagnostics) {
+    DiagnosticsDialog(
+      onDismissRequest = { showDiagnostics = false },
+      title = stringResource(R.string.diagnostics_and_logs),
+      closeLabel = stringResource(R.string.close),
+    )
+  }
   val label = stringResource(R.string.settings_and_privacy)
   Box(modifier) {
     IconTooltip(label) {
@@ -103,15 +107,6 @@ fun PrivacyMenu(
       }
     }
   }
-}
-
-@Composable
-private fun DiagnosticsDialog(onDismiss: () -> Unit) {
-  AlertDialog(
-    onDismissRequest = onDismiss,
-    confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
-    text = { DiagnosticsSettingsSection() },
-  )
 }
 
 @Composable
