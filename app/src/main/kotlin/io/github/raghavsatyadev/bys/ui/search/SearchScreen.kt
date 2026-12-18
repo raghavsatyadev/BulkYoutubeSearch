@@ -237,7 +237,7 @@ fun SearchScreenContent(
 
   if (invalidFileDialogVisible) {
     AlertDialog(
-      modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).widthIn(max = 520.dp),
+      modifier = Modifier.padding(horizontal = 16.dp).widthIn(max = 520.dp).fillMaxWidth(),
       properties = DialogProperties(usePlatformDefaultWidth = false),
       onDismissRequest = onDismissInvalidFile,
       title = { Text(stringResource(R.string.invalid_file_title)) },

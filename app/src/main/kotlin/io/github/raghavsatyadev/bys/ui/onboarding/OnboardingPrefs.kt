@@ -122,6 +122,12 @@ object OnboardingPrefs {
     prefs(context).edit { putString(KEY_SEPARATOR, mode.id) }
   }
 
+  fun updateResultAction(context: Context, action: BulkResultAction) {
+    val updated = current(context).copy(resultAction = action)
+    state.value = updated
+    prefs(context).edit { putString(KEY_RESULT_ACTION, action.id) }
+  }
+
   fun consumeStarterQueries(context: Context) {
     val cur = current(context)
     if (cur.pendingStarterQueries.isEmpty()) return
@@ -142,20 +148,13 @@ object OnboardingPrefs {
         return OnboardingSummary(
           hasCompletedOnboarding = cfg.hasCompleted,
           answers =
-            OnboardingAnswers(
-              selections =
-                mapOf(
-                  STEP_SEPARATOR to setOf(cfg.separatorMode.id),
-                  STEP_RESULT_ACTION to setOf(cfg.resultAction.id),
-                )
-            ),
+            OnboardingAnswers(selections = mapOf(STEP_SEPARATOR to setOf(cfg.separatorMode.id))),
         )
       }
 
       override suspend fun saveSummary(summary: OnboardingSummary) {
         val sep = BulkSeparatorMode.fromId(summary.answers.selectedOption(STEP_SEPARATOR))
-        val action = BulkResultAction.fromId(summary.answers.selectedOption(STEP_RESULT_ACTION))
-        complete(context, sep, action)
+        complete(context, sep, current(context).resultAction)
       }
 
       override suspend fun resetOnboarding() {

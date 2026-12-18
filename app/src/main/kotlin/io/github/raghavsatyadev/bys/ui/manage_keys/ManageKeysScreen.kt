@@ -198,7 +198,7 @@ fun ManageKeysScreenContent(
   }
   keyPendingDelete?.let { key ->
     AlertDialog(
-      modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).widthIn(max = 520.dp),
+      modifier = Modifier.padding(horizontal = 16.dp).widthIn(max = 520.dp).fillMaxWidth(),
       properties = DialogProperties(usePlatformDefaultWidth = false),
       onDismissRequest = onDismissDeleteDialog,
       title = { Text(stringResource(R.string.confirm_delete_key_title)) },
@@ -382,7 +382,7 @@ private fun AddKeyDialog(onDismiss: () -> Unit, onAdd: (String, String) -> Unit)
   var key by remember { mutableStateOf("") }
   var tried by remember { mutableStateOf(false) }
   AlertDialog(
-    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).widthIn(max = 520.dp),
+    modifier = Modifier.padding(horizontal = 16.dp).widthIn(max = 520.dp).fillMaxWidth(),
     properties = DialogProperties(usePlatformDefaultWidth = false),
     onDismissRequest = onDismiss,
     title = { Text(stringResource(R.string.add_api_key)) },

@@ -45,6 +45,7 @@ import io.github.raghavsatyadev.bys.ui.components.AppTopBar
 import io.github.raghavsatyadev.bys.ui.components.BULK_QUERY_CONTAINER
 import io.github.raghavsatyadev.bys.ui.components.FOUND_HERO_CONTAINER
 import io.github.raghavsatyadev.bys.ui.components.REMAINING_CONTAINER
+import io.github.raghavsatyadev.bys.ui.onboarding.BulkResultAction
 import io.github.raghavsatyadev.bys.ui.onboarding.BulkSeparatorMode
 import io.github.raghavsatyadev.bys.ui.onboarding.OnboardingPrefs
 import io.github.raghavsatyadev.bys.ui.onboarding.rememberOnboardingConfig
@@ -108,6 +109,8 @@ fun DashboardScreen(
     playEntrance = !entranceDone,
     themeMode = theme,
     onThemeMode = { ThemePrefs.set(context, it) },
+    resultAction = onboardingConfig.resultAction,
+    onResultAction = { OnboardingPrefs.updateResultAction(context, it) },
     onReplayOnboarding = onReplayOnboarding,
     privacyOptionsRequired = privacyOptionsRequired,
     onPrivacyPolicy = { context.openBrowser(PRIVACY_POLICY_URL) },
@@ -138,6 +141,8 @@ fun DashboardScreenContent(
   playEntrance: Boolean = false,
   themeMode: AppThemeMode = AppThemeMode.DARK,
   onThemeMode: (AppThemeMode) -> Unit = {},
+  resultAction: BulkResultAction = BulkResultAction.IN_APP_PLAYER,
+  onResultAction: (BulkResultAction) -> Unit = {},
   onReplayOnboarding: () -> Unit = {},
   privacyOptionsRequired: Boolean = false,
   onPrivacyPolicy: () -> Unit = {},
@@ -165,6 +170,8 @@ fun DashboardScreenContent(
           PrivacyMenu(
             themeMode = themeMode,
             onThemeMode = onThemeMode,
+            resultAction = resultAction,
+            onResultAction = onResultAction,
             onReplayOnboarding = onReplayOnboarding,
             privacyOptionsRequired = privacyOptionsRequired,
             onPrivacyPolicy = onPrivacyPolicy,

@@ -11,6 +11,9 @@ object Constants {
     const val PRIVACY_POLICY_URL = "https://raghavsatyadev.github.io/projects/bys/privacy/"
 
     const val YOUTUBE_TERMS_URL = "https://www.youtube.com/t/terms"
+
+    const val YOUTUBE_API_CONSOLE_URL =
+      "https://console.cloud.google.com/apis/library/youtube.googleapis.com"
   }
 
   object DB {

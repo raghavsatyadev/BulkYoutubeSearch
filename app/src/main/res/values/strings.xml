@@ -149,6 +149,10 @@
     <string name="review_backup_no_folder">Pick the videos folder first</string>
     <!-- Settings and privacy -->
     <string name="settings_and_privacy">Settings and privacy</string>
+    <string name="open_found_videos">Open found videos</string>
+    <string name="result_action_in_app">In-app YouTube player</string>
+    <string name="result_action_youtube">Open in YouTube app</string>
+    <string name="result_action_review">Side-by-side review</string>
     <string name="rerun_setup_guide">Re-run Setup Guide</string>
     <string name="diagnostics_and_logs">Diagnostics &amp; Logs</string>
     <string name="privacy_policy">Privacy policy</string>

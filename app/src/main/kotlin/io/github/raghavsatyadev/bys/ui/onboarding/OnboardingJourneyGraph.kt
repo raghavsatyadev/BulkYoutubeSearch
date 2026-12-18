@@ -1,339 +1,283 @@
 package io.github.raghavsatyadev.bys.ui.onboarding
 
+import android.content.res.Resources
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import io.github.raghavsatyadev.appkit.onboarding.ChecklistSparkGraphic
-import io.github.raghavsatyadev.appkit.onboarding.MediaPlaybackGraphic
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingAnswers
+import io.github.raghavsatyadev.appkit.onboarding.OnboardingCustomScope
+import io.github.raghavsatyadev.appkit.onboarding.OnboardingFeature
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingIcons
-import io.github.raghavsatyadev.appkit.onboarding.OnboardingMedia
-import io.github.raghavsatyadev.appkit.onboarding.OnboardingOption
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingSetupItem
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingSetupStatus
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingStep
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingSummaryHighlight
-import io.github.raghavsatyadev.appkit.onboarding.OnboardingVideoSource
-import io.github.raghavsatyadev.appkit.onboarding.SparkFocusGraphic
+import io.github.raghavsatyadev.appkit.onboarding.OnboardingTextField
+import io.github.raghavsatyadev.bys.R
 
 const val STEP_FEATURES = "features"
 const val STEP_SEPARATOR = "separator"
-const val STEP_RESULT_ACTION = "result_action"
-const val STEP_SETUP = "setup"
-const val STEP_WALKTHROUGH = "walkthrough"
+const val STEP_API_KEY = "api_key"
 const val STEP_READY = "ready"
 
-val STARTER_SAMPLE_QUERIES: List<String> =
-  listOf("Daft Punk Instant Crush", "Nujabes Feather", "Khruangbin Time")
+const val FIELD_KEY_NAME = "name"
+const val FIELD_API_KEY = "key"
 
-/** Live prerequisite state rendered inside the in-flow [OnboardingStep.SetupStep]. */
+/** Live state shown inside the BYS first-run guide. */
 @Immutable
-data class BysSetupState(
+data class BysOnboardingState(
   val keysCount: Int = 0,
-  val selectedJsonFile: String? = null,
-  val reviewFolderSelected: Boolean = false,
-  val starterBatchCount: Int = 0,
-  val hasClipboardText: Boolean = false,
   val separatorMode: BulkSeparatorMode = BulkSeparatorMode.SMART,
-  val resultAction: BulkResultAction = BulkResultAction.IN_APP_PLAYER,
+  val isKeySaved: (String) -> Boolean = { false },
 )
 
-/** Callbacks invoked directly from the in-flow setup checklist. */
-data class BysSetupCallbacks(
-  val onAddApiKey: () -> Unit = {},
-  val onLoadStarterBatch: () -> Unit = {},
-  val onPasteClipboard: () -> Unit = {},
-  val onPickJsonFile: () -> Unit = {},
-  val onPickReviewFolder: () -> Unit = {},
+/** Actions invoked directly from the setup guide. */
+data class BysOnboardingActions(
+  val saveApiKey: (appName: String, apiKey: String) -> Unit = { _, _ -> },
+  val openApiKeyConsole: () -> Unit = {},
 )
+
+internal fun validateApiKeyInput(res: Resources, raw: String): String? =
+  if (raw.trim().any(Char::isWhitespace)) res.getString(R.string.onboarding_key_error_spaces)
+  else null
 
 /**
- * The setup guide for Bulk YouTube Search. Everyone sees every step: what the app does, how lists
- * are split, how videos open, optional setup, a preview of the batch pipeline, and a recap before
- * Home.
+ * Pure step builder for Bulk YouTube Search:
+ * 1. What the app does (read-only features)
+ * 2. How lists are split (default separator choice + live example)
+ * 3. YouTube API key (optional secret input + where to get a key)
+ * 4. Ready summary
  */
-fun buildBysOnboardingSteps(
+internal fun buildBysOnboardingSteps(
+  res: Resources,
   answers: OnboardingAnswers,
-  setupState: BysSetupState,
-  callbacks: BysSetupCallbacks,
-): List<OnboardingStep> {
-  val chosenSeparator =
-    answers.selectedOption(STEP_SEPARATOR)?.let { BulkSeparatorMode.fromId(it) }
-      ?: setupState.separatorMode
-  val chosenAction =
-    answers.selectedOption(STEP_RESULT_ACTION)?.let { BulkResultAction.fromId(it) }
-      ?: setupState.resultAction
+  state: BysOnboardingState,
+  actions: BysOnboardingActions,
+  separatorStepBody: @Composable OnboardingCustomScope.() -> Unit,
+): List<OnboardingStep> =
+  listOf(
+    featuresStep(res),
+    separatorStep(res, separatorStepBody),
+    apiKeyStep(res, answers, state, actions),
+    readyStep(res, answers, state),
+  )
 
-  val featuresStep =
-    OnboardingStep.WalkthroughStep(
-      id = STEP_FEATURES,
-      eyebrow = "Welcome to BYS",
-      title = "Search YouTube in bulk",
-      subtitle = "Everything below is included. Next, a short setup.",
-      media = OnboardingMedia.Graphic { BulkPipelineGraphic(it) },
-      highlights =
-        listOf(
-          "Paste a list of songs or topics and search them all at once",
-          "Import a JSON list, search in the background and export the links",
-          "Compare YouTube matches side by side with your local videos",
+private fun featuresStep(res: Resources) =
+  OnboardingStep.WalkthroughStep(
+    id = STEP_FEATURES,
+    eyebrow = res.getString(R.string.onboarding_features_eyebrow),
+    title = res.getString(R.string.onboarding_features_title),
+    subtitle = res.getString(R.string.onboarding_features_subtitle),
+    features =
+      listOf(
+        OnboardingFeature(
+          title = res.getString(R.string.onboarding_feature_list_title),
+          description = res.getString(R.string.onboarding_feature_list_desc),
+          icon = OnboardingIcons.Sparkle,
         ),
+        OnboardingFeature(
+          title = res.getString(R.string.onboarding_feature_search_title),
+          description = res.getString(R.string.onboarding_feature_search_desc),
+          icon = OnboardingIcons.Check,
+        ),
+        OnboardingFeature(
+          title = res.getString(R.string.onboarding_feature_review_title),
+          description = res.getString(R.string.onboarding_feature_review_desc),
+          icon = OnboardingIcons.Play,
+        ),
+        OnboardingFeature(
+          title = res.getString(R.string.onboarding_feature_export_title),
+          description = res.getString(R.string.onboarding_feature_export_desc),
+          icon = OnboardingIcons.Shield,
+        ),
+      ),
+  )
+
+private fun separatorStep(
+  res: Resources,
+  separatorStepBody: @Composable OnboardingCustomScope.() -> Unit,
+) =
+  OnboardingStep.CustomStep(
+    id = STEP_SEPARATOR,
+    eyebrow = res.getString(R.string.onboarding_separator_eyebrow),
+    title = res.getString(R.string.onboarding_separator_title),
+    subtitle = res.getString(R.string.onboarding_separator_subtitle),
+    content = separatorStepBody,
+  )
+
+private fun apiKeyStep(
+  res: Resources,
+  answers: OnboardingAnswers,
+  state: BysOnboardingState,
+  actions: BysOnboardingActions,
+): OnboardingStep.TextInputStep {
+  val nameField =
+    OnboardingTextField(
+      id = FIELD_KEY_NAME,
+      label = res.getString(R.string.onboarding_key_name_label),
+      placeholder = res.getString(R.string.onboarding_key_name_placeholder),
+      helperText = res.getString(R.string.onboarding_key_name_helper),
+      required = false,
+    )
+  val keyField =
+    OnboardingTextField(
+      id = FIELD_API_KEY,
+      label = res.getString(R.string.onboarding_key_value_label),
+      placeholder = res.getString(R.string.onboarding_key_value_placeholder),
+      helperText = res.getString(R.string.onboarding_key_value_helper),
+      required = false,
+      secret = true,
+      validate = { validateApiKeyInput(res, it) },
     )
 
-  val separatorStep =
-    OnboardingStep.ChoiceStep(
-      id = STEP_SEPARATOR,
-      eyebrow = "List parsing",
-      title = "How are your lists separated?",
-      subtitle = "You can switch this anytime right from the Home search canvas.",
-      media = OnboardingMedia.Interactive { BulkLivePreviewCard(chosenSeparator, it) },
-      options =
-        listOf(
-          OnboardingOption(
-            id = BulkSeparatorMode.SMART.id,
-            title = BulkSeparatorMode.SMART.label,
-            subtitle = "Automatically splits line breaks, commas, and semicolons",
-            icon = OnboardingIcons.Sparkle,
-            badge = "Recommended",
-          ),
-          OnboardingOption(
-            id = BulkSeparatorMode.NEWLINE_ONLY.id,
-            title = BulkSeparatorMode.NEWLINE_ONLY.label,
-            subtitle = "Best when song titles themselves contain commas",
-            icon = OnboardingIcons.Check,
-          ),
-          OnboardingOption(
-            id = BulkSeparatorMode.COMMA_ONLY.id,
-            title = BulkSeparatorMode.COMMA_ONLY.label,
-            subtitle = "Great for quick comma-separated tags or playlists",
-            icon = OnboardingIcons.Play,
-          ),
-        ),
-    )
+  val typedName = answers.fieldValue(STEP_API_KEY, nameField).trim()
+  val typedKey = answers.fieldValue(STEP_API_KEY, keyField).trim()
+  val keyError = if (typedKey.isNotEmpty()) validateApiKeyInput(res, typedKey) else null
+  val typedKeySaved = typedKey.isNotEmpty() && state.isKeySaved(typedKey)
 
-  val resultActionStep =
-    OnboardingStep.ChoiceStep(
-      id = STEP_RESULT_ACTION,
-      eyebrow = "Result playback",
-      title = "How should found videos open?",
-      subtitle = "Choose the default action when you tap any matched song.",
-      media =
-        OnboardingMedia.Video(
-          source =
-            OnboardingVideoSource(
-              uri = "",
-              title = "Batch search & instant video launch",
-              subtitle = "Background workers rotate API keys automatically and save links.",
-              durationLabel = "0:08",
+  val subtitle =
+    if (state.keysCount > 0) {
+      res.getQuantityString(
+        R.plurals.onboarding_key_subtitle_present,
+        state.keysCount,
+        state.keysCount,
+      )
+    } else {
+      res.getString(R.string.onboarding_key_subtitle_missing)
+    }
+
+  val check =
+    when {
+      typedKey.isNotEmpty() && keyError != null ->
+        OnboardingSetupItem(
+          id = "save_api_key",
+          title = res.getString(R.string.onboarding_key_save_title),
+          subtitle = res.getString(R.string.onboarding_key_save_subtitle),
+          actionLabel = res.getString(R.string.onboarding_key_save_action),
+          status = OnboardingSetupStatus.NeedsAttention(keyError),
+          icon = OnboardingIcons.Shield,
+          onAction = {},
+        )
+      typedKeySaved ->
+        OnboardingSetupItem(
+          id = "save_api_key",
+          title = res.getString(R.string.onboarding_key_just_saved_title),
+          subtitle = res.getString(R.string.onboarding_key_just_saved_subtitle),
+          actionLabel = res.getString(R.string.onboarding_key_saved_badge),
+          status = OnboardingSetupStatus.Completed,
+          icon = OnboardingIcons.Check,
+          onAction = {},
+        )
+      typedKey.isNotEmpty() -> {
+        val effectiveName = typedName.ifEmpty {
+          res.getString(R.string.onboarding_key_default_name)
+        }
+        OnboardingSetupItem(
+          id = "save_api_key",
+          title = res.getString(R.string.onboarding_key_save_title),
+          subtitle = res.getString(R.string.onboarding_key_save_subtitle),
+          actionLabel = res.getString(R.string.onboarding_key_save_action),
+          status = OnboardingSetupStatus.Pending,
+          icon = OnboardingIcons.Shield,
+          onAction = { actions.saveApiKey(effectiveName, typedKey) },
+        )
+      }
+      state.keysCount > 0 ->
+        OnboardingSetupItem(
+          id = "api_key_guide",
+          title = res.getString(R.string.onboarding_key_saved_title),
+          subtitle =
+            res.getQuantityString(
+              R.plurals.onboarding_key_saved_subtitle,
+              state.keysCount,
+              state.keysCount,
             ),
-          fallbackGraphic = { MediaPlaybackGraphic(it) },
-        ),
-      options =
-        listOf(
-          OnboardingOption(
-            id = BulkResultAction.IN_APP_PLAYER.id,
-            title = BulkResultAction.IN_APP_PLAYER.label,
-            subtitle = "Watch with Picture-in-Picture without leaving BYS",
-            icon = OnboardingIcons.Play,
-            badge = "Recommended",
-          ),
-          OnboardingOption(
-            id = BulkResultAction.OPEN_YOUTUBE.id,
-            title = BulkResultAction.OPEN_YOUTUBE.label,
-            subtitle = "Jump straight into the YouTube app or browser",
-            icon = OnboardingIcons.ArrowForward,
-          ),
-          OnboardingOption(
-            id = BulkResultAction.QUEUE_REVIEW.id,
-            title = BulkResultAction.QUEUE_REVIEW.label,
-            subtitle = "Verify matches alongside your local video files",
-            icon = OnboardingIcons.Shield,
-          ),
-        ),
-    )
-
-  val setupStep =
-    OnboardingStep.SetupStep(
-      id = STEP_SETUP,
-      eyebrow = "Quick setup",
-      title = "Configure your workspace",
-      subtitle = "Set up your essentials right here so Home is ready on tap one.",
-      media = OnboardingMedia.Graphic { ChecklistSparkGraphic(it) },
-      items = buildSetupItems(setupState, callbacks),
-    )
-
-  val walkthroughStep =
-    OnboardingStep.WalkthroughStep(
-      id = STEP_WALKTHROUGH,
-      eyebrow = "How it works",
-      title = "Paste 10 titles → Instant YouTube matches",
-      subtitle = "Home is built around your list, so you can paste and search in two taps.",
-      media =
-        OnboardingMedia.Video(
-          source =
-            OnboardingVideoSource(
-              uri = "",
-              title = "Paste 10 titles → Instant YouTube matches",
-              subtitle = "Live chip parsing, background key rotation, and 1-tap playback.",
-              durationLabel = "0:08",
-            ),
-          caption = "Batch search pipeline",
-          fallbackGraphic = { BulkPipelineGraphic(it) },
-        ),
-      highlights =
-        listOf(
-          "Tap Paste from Clipboard to turn any list into editable song chips",
-          "Hit Search All to queue background YouTube lookups with automatic key rotation",
-          "Open Review from Home to play a match next to your local file",
-        ),
-      interactiveDemo = { BulkLivePreviewCard(chosenSeparator, it) },
-    )
-
-  val summaryItems = buildList {
-    add(OnboardingSummaryHighlight("List parsing", chosenSeparator.label, OnboardingIcons.Check))
-    add(OnboardingSummaryHighlight("Video action", chosenAction.label, OnboardingIcons.Play))
-    add(
-      OnboardingSummaryHighlight(
-        "YouTube API keys",
-        if (setupState.keysCount > 0) "${setupState.keysCount} ready"
-        else "Add anytime in API Keys",
-        OnboardingIcons.Shield,
-      )
-    )
-    if (setupState.starterBatchCount > 0) {
-      add(
-        OnboardingSummaryHighlight(
-          "Starter batch",
-          "${setupState.starterBatchCount} songs preloaded on Home",
-          OnboardingIcons.Check,
+          actionLabel = res.getString(R.string.onboarding_key_open_console),
+          status = OnboardingSetupStatus.Completed,
+          helperHint = res.getString(R.string.onboarding_key_guide_steps),
+          icon = OnboardingIcons.Check,
+          onAction = actions.openApiKeyConsole,
         )
-      )
-    }
-    if (!setupState.selectedJsonFile.isNullOrBlank()) {
-      add(
-        OnboardingSummaryHighlight(
-          "Imported list",
-          setupState.selectedJsonFile,
-          OnboardingIcons.Check,
+      else ->
+        OnboardingSetupItem(
+          id = "api_key_guide",
+          title = res.getString(R.string.onboarding_key_guide_title),
+          subtitle = res.getString(R.string.onboarding_key_guide_steps),
+          actionLabel = res.getString(R.string.onboarding_key_open_console),
+          status = OnboardingSetupStatus.Pending,
+          helperHint = res.getString(R.string.onboarding_key_guide_hint),
+          icon = OnboardingIcons.Shield,
+          onAction = actions.openApiKeyConsole,
         )
-      )
     }
-    if (setupState.reviewFolderSelected) {
-      add(
-        OnboardingSummaryHighlight(
-          "Local videos folder",
-          "Connected & ready for review",
-          OnboardingIcons.Check,
-        )
-      )
-    }
-  }
 
-  val readyStep =
-    OnboardingStep.ReadyStep(
-      id = STEP_READY,
-      eyebrow = "All set",
-      title = "Ready to search in bulk",
-      subtitle =
-        "Your Home screen is tuned for fast bulk lookups. Replay this guide anytime in Settings.",
-      media = OnboardingMedia.Graphic { SparkFocusGraphic(it) },
-      summaryItems = summaryItems,
-      primaryActionLabel = "Start searching",
-    )
-
-  return listOf(
-    featuresStep,
-    separatorStep,
-    resultActionStep,
-    setupStep,
-    walkthroughStep,
-    readyStep,
+  return OnboardingStep.TextInputStep(
+    id = STEP_API_KEY,
+    eyebrow = res.getString(R.string.onboarding_key_eyebrow),
+    title = res.getString(R.string.onboarding_key_title),
+    subtitle = subtitle,
+    fields = listOf(nameField, keyField),
+    check = check,
   )
 }
 
-private fun buildSetupItems(
-  setupState: BysSetupState,
-  callbacks: BysSetupCallbacks,
-): List<OnboardingSetupItem> = buildList {
-  // 1. YouTube Data API key
-  add(
-    OnboardingSetupItem(
-      id = "api_key",
-      title = "YouTube Data API key",
-      subtitle =
-        if (setupState.keysCount > 0) {
-          "${setupState.keysCount} API key(s) saved for automatic quota rotation."
-        } else {
-          "Required to run live YouTube searches. Add one now or skip to explore first."
-        },
-      actionLabel = if (setupState.keysCount > 0) "Add another" else "Add key",
-      status =
-        if (setupState.keysCount > 0) OnboardingSetupStatus.Completed
-        else OnboardingSetupStatus.Pending,
-      required = false,
-      helperHint = "Keys stay on your device and rotate automatically when daily quota resets.",
-      icon = OnboardingIcons.Shield,
-      onAction = callbacks.onAddApiKey,
+private fun readyStep(
+  res: Resources,
+  answers: OnboardingAnswers,
+  state: BysOnboardingState,
+): OnboardingStep.ReadyStep {
+  val chosenSeparator =
+    answers.selectedOption(STEP_SEPARATOR)?.let(BulkSeparatorMode::fromId) ?: state.separatorMode
+  val separatorValue =
+    res.getString(
+      when (chosenSeparator) {
+        BulkSeparatorMode.SMART -> R.string.onboarding_separator_smart_title
+        BulkSeparatorMode.NEWLINE_ONLY -> R.string.onboarding_separator_newline_title
+        BulkSeparatorMode.COMMA_ONLY -> R.string.onboarding_separator_comma_title
+      }
     )
-  )
 
-  // 2. Optional extras, one per feature
-  val loaded = setupState.starterBatchCount > 0
-  add(
-    OnboardingSetupItem(
-      id = "starter_batch",
-      title =
-        if (setupState.hasClipboardText && !loaded) "Paste clipboard into Home"
-        else "Preload a starter song batch",
-      subtitle =
-        when {
-          loaded -> "${setupState.starterBatchCount} songs queued on Home ready to search."
-          setupState.hasClipboardText ->
-            "Clipboard text detected — import it straight onto your Home canvas."
-          else -> "Load 3 sample songs onto Home so you can try bulk search immediately."
-        },
-      actionLabel =
-        when {
-          loaded -> "Loaded"
-          setupState.hasClipboardText -> "Paste now"
-          else -> "Load 3 songs"
-        },
-      status = if (loaded) OnboardingSetupStatus.Completed else OnboardingSetupStatus.Pending,
-      required = false,
-      icon = OnboardingIcons.Sparkle,
-      onAction =
-        if (setupState.hasClipboardText && !loaded) callbacks.onPasteClipboard
-        else callbacks.onLoadStarterBatch,
-    )
-  )
+  val typedKey =
+    answers.secrets[OnboardingAnswers.fieldKey(STEP_API_KEY, FIELD_API_KEY)].orEmpty().trim()
+  val hasUnsavedValidKey =
+    typedKey.isNotEmpty() &&
+      validateApiKeyInput(res, typedKey) == null &&
+      !state.isKeySaved(typedKey)
+  val effectiveKeysCount = state.keysCount + if (hasUnsavedValidKey) 1 else 0
+  val hasKeys = effectiveKeysCount > 0
 
-  val picked = !setupState.selectedJsonFile.isNullOrBlank()
-  add(
-    OnboardingSetupItem(
-      id = "import_json",
-      title = "Import a JSON song list",
-      subtitle =
-        if (picked) "Loaded: ${setupState.selectedJsonFile}"
-        else "Pick a JSON array of song titles or an exported BYS links file.",
-      actionLabel = if (picked) "Change file" else "Pick JSON",
-      status = if (picked) OnboardingSetupStatus.Completed else OnboardingSetupStatus.Pending,
-      required = false,
-      icon = OnboardingIcons.Play,
-      onAction = callbacks.onPickJsonFile,
-    )
-  )
-
-  add(
-    OnboardingSetupItem(
-      id = "review_folder",
-      title = "Local videos folder",
-      subtitle =
-        if (setupState.reviewFolderSelected) "Folder connected — local videos will auto-index."
-        else "Choose the folder holding your downloaded videos (e.g. Movies/BYS).",
-      actionLabel = if (setupState.reviewFolderSelected) "Change" else "Pick folder",
-      status =
-        if (setupState.reviewFolderSelected) OnboardingSetupStatus.Completed
-        else OnboardingSetupStatus.Pending,
-      required = false,
-      icon = OnboardingIcons.Shield,
-      onAction = callbacks.onPickReviewFolder,
-    )
+  return OnboardingStep.ReadyStep(
+    id = STEP_READY,
+    eyebrow = res.getString(R.string.onboarding_ready_eyebrow),
+    title =
+      res.getString(
+        if (hasKeys) R.string.onboarding_ready_title else R.string.onboarding_unfinished_title
+      ),
+    subtitle =
+      res.getString(
+        if (hasKeys) R.string.onboarding_ready_subtitle else R.string.onboarding_unfinished_subtitle
+      ),
+    summaryItems =
+      listOf(
+        OnboardingSummaryHighlight(
+          label = res.getString(R.string.onboarding_summary_separator),
+          value = separatorValue,
+          icon = OnboardingIcons.Check,
+        ),
+        OnboardingSummaryHighlight(
+          label = res.getString(R.string.onboarding_summary_keys),
+          value =
+            if (hasKeys) {
+              res.getQuantityString(
+                R.plurals.onboarding_summary_keys_saved,
+                effectiveKeysCount,
+                effectiveKeysCount,
+              )
+            } else {
+              res.getString(R.string.onboarding_summary_keys_none)
+            },
+          icon = if (hasKeys) OnboardingIcons.Check else OnboardingIcons.Warning,
+        ),
+      ),
+    primaryActionLabel = res.getString(R.string.onboarding_ready_cta),
   )
 }

@@ -4,7 +4,16 @@ package io.github.raghavsatyadev.bys.ui.dashboard
 
 import android.content.res.Configuration
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -14,21 +23,28 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import io.github.raghavsatyadev.appkit.components.IconTooltip
 import io.github.raghavsatyadev.appkit.diagnostics.ui.DiagnosticsDialog
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
 import io.github.raghavsatyadev.appkit.theme.ui.ExpressiveThemeSwitchRow
 import io.github.raghavsatyadev.bys.R
+import io.github.raghavsatyadev.bys.ui.onboarding.BulkResultAction
 import io.github.raghavsatyadev.bys.ui.theme.AppTheme
 
 /**
@@ -46,17 +62,30 @@ fun PrivacyMenu(
   initiallyOpen: Boolean = false,
   themeMode: AppThemeMode = AppThemeMode.DARK,
   onThemeMode: (AppThemeMode) -> Unit = {},
+  resultAction: BulkResultAction = BulkResultAction.IN_APP_PLAYER,
+  onResultAction: (BulkResultAction) -> Unit = {},
   onReplayOnboarding: () -> Unit = {},
   showCheckForUpdates: Boolean = false,
   onCheckForUpdates: () -> Unit = {},
 ) {
   var open by remember { mutableStateOf(initiallyOpen) }
   var showDiagnostics by remember { mutableStateOf(false) }
+  var showResultActionDialog by remember { mutableStateOf(false) }
   if (showDiagnostics) {
     DiagnosticsDialog(
       onDismissRequest = { showDiagnostics = false },
       title = stringResource(R.string.diagnostics_and_logs),
       closeLabel = stringResource(R.string.close),
+    )
+  }
+  if (showResultActionDialog) {
+    ResultActionDialog(
+      current = resultAction,
+      onSelect = {
+        onResultAction(it)
+        showResultActionDialog = false
+      },
+      onDismiss = { showResultActionDialog = false },
     )
   }
   val label = stringResource(R.string.settings_and_privacy)
@@ -76,6 +105,10 @@ fun PrivacyMenu(
         onModeChange = onThemeMode,
         title = stringResource(R.string.settings_appearance),
       )
+      MenuItem(R.string.open_found_videos) {
+        open = false
+        showResultActionDialog = true
+      }
       MenuItem(R.string.rerun_setup_guide) {
         open = false
         onReplayOnboarding()
@@ -112,6 +145,52 @@ fun PrivacyMenu(
 @Composable
 private fun MenuItem(@StringRes label: Int, onClick: () -> Unit) {
   DropdownMenuItem(text = { Text(stringResource(label)) }, onClick = onClick)
+}
+
+@Composable
+private fun ResultActionDialog(
+  current: BulkResultAction,
+  onSelect: (BulkResultAction) -> Unit,
+  onDismiss: () -> Unit,
+) {
+  AlertDialog(
+    modifier = Modifier.padding(horizontal = 16.dp).widthIn(max = 520.dp).fillMaxWidth(),
+    properties = DialogProperties(usePlatformDefaultWidth = false),
+    onDismissRequest = onDismiss,
+    title = { Text(stringResource(R.string.open_found_videos)) },
+    text = {
+      Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        BulkResultAction.entries.forEach { action ->
+          val labelRes =
+            when (action) {
+              BulkResultAction.IN_APP_PLAYER -> R.string.result_action_in_app
+              BulkResultAction.OPEN_YOUTUBE -> R.string.result_action_youtube
+              BulkResultAction.QUEUE_REVIEW -> R.string.result_action_review
+            }
+          Row(
+            modifier =
+              Modifier.fillMaxWidth()
+                .selectable(
+                  selected = action == current,
+                  role = Role.RadioButton,
+                  onClick = { onSelect(action) },
+                )
+                .padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+          ) {
+            RadioButton(selected = action == current, onClick = null)
+            Text(stringResource(labelRes), style = MaterialTheme.typography.bodyLarge)
+          }
+        }
+      }
+    },
+    confirmButton = {
+      TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
+        Text(stringResource(R.string.close))
+      }
+    },
+  )
 }
 
 @Preview(name = "Light - with privacy options", showBackground = true, heightDp = 320)

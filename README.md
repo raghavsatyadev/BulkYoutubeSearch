@@ -36,9 +36,9 @@
 - **Paste and search:** Paste song names or topics on the home screen, split them by line or comma, edit them as chips, and search them all at once.
 - **Background bulk search:** Pick a JSON list of song names (or a previously exported links file) and let WorkManager look up every video on YouTube automatically, including daily resume runs when quota resets.
 - **Automatic API key rotation:** Store multiple YouTube Data API keys in the app. When one key reaches its daily quota, BYS switches to the next available key automatically.
-- **First-run setup:** Choose how you work (pasted lists, JSON files, or reviewing against local videos), how lists are split, and how a found video opens.
+- **First-run setup:** Explains how lists are split (new lines, commas, semicolons, and bullet marks) with a live example, lets you set your default separator, and lets you save a YouTube Data API v3 key.
 - **Search, filter, and sort:** Filter your library by one or more artists, search by song or channel name, and sort by title, artist, or YouTube release date.
-- **Built-in playback and side-by-side review:** Watch videos in the app, use picture-in-picture or full-screen landscape mode, and compare YouTube matches side by side with a local videos folder. Mark each one Match, Not match, or Rejected; reviews can be exported and backed up.
+- **Built-in playback and side-by-side review:** Watch videos in the app (or switch the tap action in the settings menu to open YouTube or side-by-side review), use picture-in-picture or full-screen landscape mode, and compare YouTube matches side by side with a local videos folder. Mark each one Match, Not match, or Rejected; reviews can be exported and backed up.
 - **Light or dark:** The sun/moon button on the home screen changes the theme with a circular reveal, and dashboard cards and review rows grow into the screens they open.
 
 ---

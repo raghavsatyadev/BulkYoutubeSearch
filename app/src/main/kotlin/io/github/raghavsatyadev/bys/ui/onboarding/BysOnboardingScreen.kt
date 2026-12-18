@@ -3,171 +3,138 @@
 package io.github.raghavsatyadev.bys.ui.onboarding
 
 import android.content.res.Configuration
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingAnswers
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingFlowScaffold
-import io.github.raghavsatyadev.appkit.onboarding.OnboardingFlowState
 import io.github.raghavsatyadev.appkit.onboarding.rememberOnboardingFlowState
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
 import io.github.raghavsatyadev.appkit.theme.ui.ExpressiveThemeToggleButton
 import io.github.raghavsatyadev.bys.R
 import io.github.raghavsatyadev.bys.ui.AppViewModel
-import io.github.raghavsatyadev.bys.ui.review.ReviewViewModel
 import io.github.raghavsatyadev.bys.ui.theme.AppTheme
 import io.github.raghavsatyadev.bys.ui.theme.ThemePrefs
 import io.github.raghavsatyadev.bys.ui.theme.savedThemeMode
-import io.github.raghavsatyadev.support.JsonFilePicker
-import io.github.raghavsatyadev.support.getFileNameFromUri
+import io.github.raghavsatyadev.support.Constants.Other.YOUTUBE_API_CONSOLE_URL
+import io.github.raghavsatyadev.support.extensions.ImplicitIntentExtensions.openBrowser
 
-/** Stateful adaptive onboarding journey wired to BYS ViewModels and preferences. */
+/** Stateful first-run setup guide wired to BYS preferences and API key storage. */
 @Composable
 fun BysOnboardingScreen(
   viewModel: AppViewModel,
-  reviewViewModel: ReviewViewModel,
   onFinished: () -> Unit,
+  modifier: Modifier = Modifier,
 ) {
   val context = LocalContext.current
-  @Suppress("DEPRECATION") val clipboard = LocalClipboardManager.current
+  val res = LocalResources.current
   val keys by viewModel.keys.collectAsStateWithLifecycle()
-  val selectedFile by viewModel.selectedFile.collectAsStateWithLifecycle()
-  val reviewFolderUri by reviewViewModel.folderUri.collectAsStateWithLifecycle()
   val savedConfig = rememberOnboardingConfig()
   val themeMode = savedThemeMode()
+  val savedKeys = keys.orEmpty()
 
-  var showAddKeyDialog by remember { mutableStateOf(false) }
-  var invalidJsonDialog by remember { mutableStateOf(false) }
-  var starterQueries by remember { mutableStateOf<List<String>>(emptyList()) }
-
-  val jsonPicker =
-    rememberLauncherForActivityResult(JsonFilePicker()) { uri ->
-      if (uri != null) {
-        viewModel.onJsonPicked(uri, uri.getFileNameFromUri(context), context.contentResolver) {
-          invalidJsonDialog = true
-        }
-      }
-    }
-
-  val folderPicker =
-    rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-      if (uri != null) reviewViewModel.onFolderPicked(uri)
-    }
-
-  val clipboardText = clipboard.getText()?.text.orEmpty()
-  val setupState =
-    BysSetupState(
-      keysCount = keys?.size ?: 0,
-      selectedJsonFile = selectedFile,
-      reviewFolderSelected = !reviewFolderUri.isNullOrBlank(),
-      starterBatchCount = starterQueries.size,
-      hasClipboardText = clipboardText.isNotBlank(),
+  val state =
+    BysOnboardingState(
+      keysCount = savedKeys.size,
       separatorMode = savedConfig.separatorMode,
-      resultAction = savedConfig.resultAction,
+      isKeySaved = { candidate -> savedKeys.any { it.key == candidate } },
+    )
+  val actions =
+    BysOnboardingActions(
+      saveApiKey = { name, key -> viewModel.addKey(name, key) },
+      openApiKeyConsole = { context.openBrowser(YOUTUBE_API_CONSOLE_URL) },
     )
 
-  fun finishWith(answers: OnboardingAnswers) {
-    val sep =
-      answers.selectedOption(STEP_SEPARATOR)?.let { BulkSeparatorMode.fromId(it) }
+  fun finishWith(answers: OnboardingAnswers, saveEnteredKey: Boolean) {
+    if (saveEnteredKey) {
+      val enteredKey =
+        answers.secrets[OnboardingAnswers.fieldKey(STEP_API_KEY, FIELD_API_KEY)].orEmpty().trim()
+      if (
+        enteredKey.isNotEmpty() &&
+          validateApiKeyInput(res, enteredKey) == null &&
+          savedKeys.none { it.key == enteredKey }
+      ) {
+        val enteredName =
+          answers.texts[OnboardingAnswers.fieldKey(STEP_API_KEY, FIELD_KEY_NAME)].orEmpty().trim()
+        val effectiveName = enteredName.ifEmpty {
+          res.getString(R.string.onboarding_key_default_name)
+        }
+        viewModel.addKey(effectiveName, enteredKey)
+      }
+    }
+    val separator =
+      answers.selectedOption(STEP_SEPARATOR)?.let(BulkSeparatorMode::fromId)
         ?: savedConfig.separatorMode
-    val action =
-      answers.selectedOption(STEP_RESULT_ACTION)?.let { BulkResultAction.fromId(it) }
-        ?: savedConfig.resultAction
     OnboardingPrefs.complete(
       context = context,
-      separatorMode = sep,
-      resultAction = action,
-      starterQueries = starterQueries,
+      separatorMode = separator,
+      resultAction = savedConfig.resultAction,
     )
     onFinished()
   }
 
-  val flowState =
-    rememberOnboardingFlowState(
-      initialAnswers =
-        OnboardingAnswers(
-          selections =
-            mapOf(
-              STEP_SEPARATOR to setOf(savedConfig.separatorMode.id),
-              STEP_RESULT_ACTION to setOf(savedConfig.resultAction.id),
-            )
-        ),
-      onComplete = ::finishWith,
-    ) { answers ->
-      buildBysOnboardingSteps(
-        answers = answers,
-        setupState = setupState,
-        callbacks =
-          BysSetupCallbacks(
-            onAddApiKey = { showAddKeyDialog = true },
-            onLoadStarterBatch = { starterQueries = STARTER_SAMPLE_QUERIES },
-            onPasteClipboard = {
-              val separator = BulkSeparatorMode.fromId(answers.selectedOption(STEP_SEPARATOR))
-              val parsed = separator.parse(clipboard.getText()?.text.orEmpty())
-              starterQueries = parsed.ifEmpty { STARTER_SAMPLE_QUERIES }
-            },
-            onPickJsonFile = { jsonPicker.launch(Unit) },
-            onPickReviewFolder = { folderPicker.launch(null) },
-          ),
-      )
-    }
-
   BysOnboardingScreenContent(
-    state = flowState,
-    onSkip = { finishWith(flowState.answers) },
+    state = state,
+    actions = actions,
+    initialAnswers =
+      OnboardingAnswers(selections = mapOf(STEP_SEPARATOR to setOf(savedConfig.separatorMode.id))),
     themeMode = themeMode,
     onThemeMode = { ThemePrefs.set(context, it) },
-    showAddKeyDialog = showAddKeyDialog,
-    onDismissAddKeyDialog = { showAddKeyDialog = false },
-    onAddKey = { name, key ->
-      viewModel.addKey(name, key)
-      showAddKeyDialog = false
-    },
-    showInvalidJsonDialog = invalidJsonDialog,
-    onDismissInvalidJsonDialog = { invalidJsonDialog = false },
+    onComplete = { answers -> finishWith(answers, saveEnteredKey = true) },
+    onSkip = { answers -> finishWith(answers, saveEnteredKey = false) },
+    modifier = modifier,
   )
 }
 
-/** Stateless onboarding screen host for previews and clean separation. */
+/** Stateless first-run setup guide driven by AppKit's [OnboardingFlowScaffold]. */
 @Composable
 fun BysOnboardingScreenContent(
-  state: OnboardingFlowState,
-  onSkip: () -> Unit,
+  state: BysOnboardingState,
+  actions: BysOnboardingActions,
+  onComplete: (OnboardingAnswers) -> Unit,
+  onSkip: (OnboardingAnswers) -> Unit,
+  modifier: Modifier = Modifier,
+  initialAnswers: OnboardingAnswers =
+    OnboardingAnswers(selections = mapOf(STEP_SEPARATOR to setOf(state.separatorMode.id))),
   themeMode: AppThemeMode = AppThemeMode.DARK,
   onThemeMode: (AppThemeMode) -> Unit = {},
-  showAddKeyDialog: Boolean = false,
-  onDismissAddKeyDialog: () -> Unit = {},
-  onAddKey: (appName: String, apiKey: String) -> Unit = { _, _ -> },
-  showInvalidJsonDialog: Boolean = false,
-  onDismissInvalidJsonDialog: () -> Unit = {},
-  modifier: Modifier = Modifier,
+  initialStepId: String? = null,
 ) {
+  val res = LocalResources.current
+  val flowState =
+    rememberOnboardingFlowState(initialAnswers = initialAnswers, onComplete = onComplete) { answers
+      ->
+      buildBysOnboardingSteps(
+        res = res,
+        answers = answers,
+        state = state,
+        actions = actions,
+        separatorStepBody = {
+          val selected =
+            this.answers.selectedOption(STEP_SEPARATOR)?.let(BulkSeparatorMode::fromId)
+              ?: state.separatorMode
+          BulkSeparatorStepContent(
+            selectedMode = selected,
+            onSelectMode = { mode -> updateAnswers { it.withOption(STEP_SEPARATOR, mode.id) } },
+          )
+        },
+      )
+    }
+
+  if (initialStepId != null) {
+    remember(flowState, initialStepId) { flowState.jumpTo(initialStepId) }
+  }
+
   OnboardingFlowScaffold(
-    state = state,
-    onSkip = onSkip,
+    state = flowState,
+    onSkip = { onSkip(flowState.answers) },
     topBarTrailing = {
       ExpressiveThemeToggleButton(
         mode = themeMode,
@@ -178,110 +145,37 @@ fun BysOnboardingScreenContent(
     },
     modifier = modifier,
   )
+}
 
-  if (showAddKeyDialog) {
-    OnboardingAddKeyDialog(onDismiss = onDismissAddKeyDialog, onAdd = onAddKey)
-  }
-
-  if (showInvalidJsonDialog) {
-    AlertDialog(
-      modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).widthIn(max = 520.dp),
-      properties = DialogProperties(usePlatformDefaultWidth = false),
-      onDismissRequest = onDismissInvalidJsonDialog,
-      title = { Text(stringResource(R.string.invalid_file_title)) },
-      text = {
-        Text(stringResource(io.github.raghavsatyadev.support.R.string.warning_invalid_json_file))
-      },
-      confirmButton = {
-        TextButton(onClick = onDismissInvalidJsonDialog, shapes = ButtonDefaults.shapes()) {
-          Text(stringResource(android.R.string.ok))
-        }
-      },
+@Preview(name = "Onboarding - Features Light", showBackground = true)
+@Composable
+private fun PreviewBysOnboardingLight() {
+  AppTheme(darkTheme = false) {
+    BysOnboardingScreenContent(
+      state = BysOnboardingState(),
+      actions = BysOnboardingActions(),
+      onComplete = {},
+      onSkip = {},
+      themeMode = AppThemeMode.LIGHT,
     )
   }
 }
 
-@Composable
-private fun OnboardingAddKeyDialog(onDismiss: () -> Unit, onAdd: (String, String) -> Unit) {
-  var name by remember { mutableStateOf("") }
-  var key by remember { mutableStateOf("") }
-  var tried by remember { mutableStateOf(false) }
-
-  AlertDialog(
-    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).widthIn(max = 520.dp),
-    properties = DialogProperties(usePlatformDefaultWidth = false),
-    onDismissRequest = onDismiss,
-    title = { Text(stringResource(R.string.add_api_key)) },
-    text = {
-      Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        OutlinedTextField(
-          value = name,
-          onValueChange = { name = it },
-          label = { Text(stringResource(R.string.key_app_name)) },
-          isError = tried && name.isBlank(),
-          singleLine = true,
-        )
-        OutlinedTextField(
-          value = key,
-          onValueChange = { key = it },
-          label = { Text(stringResource(R.string.api_key_hint)) },
-          isError = tried && key.isBlank(),
-          singleLine = true,
-        )
-      }
-    },
-    confirmButton = {
-      TextButton(
-        onClick = {
-          tried = true
-          if (name.isNotBlank() && key.isNotBlank()) onAdd(name.trim(), key.trim())
-        },
-        shapes = ButtonDefaults.shapes(),
-      ) {
-        Text(stringResource(R.string.add_key))
-      }
-    },
-    dismissButton = {
-      TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
-        Text(stringResource(android.R.string.cancel))
-      }
-    },
-  )
-}
-
-@Preview(name = "Onboarding - Step 1 Light", showBackground = true)
-@Composable
-private fun PreviewBysOnboardingStep1Light() {
-  AppTheme(darkTheme = false) {
-    val state =
-      rememberOnboardingFlowState(onComplete = {}) { answers ->
-        buildBysOnboardingSteps(
-          answers = answers,
-          setupState = BysSetupState(keysCount = 1),
-          callbacks = BysSetupCallbacks(),
-        )
-      }
-    BysOnboardingScreenContent(state = state, onSkip = {}, themeMode = AppThemeMode.LIGHT)
-  }
-}
-
 @Preview(
-  name = "Onboarding - Setup Dark",
+  name = "Onboarding - API Key Dark",
   showBackground = true,
   uiMode = Configuration.UI_MODE_NIGHT_YES,
 )
 @Composable
-private fun PreviewBysOnboardingSetupDark() {
+private fun PreviewBysOnboardingApiKeyDark() {
   AppTheme(darkTheme = true) {
-    val state =
-      rememberOnboardingFlowState(onComplete = {}) { answers ->
-        buildBysOnboardingSteps(
-          answers = answers,
-          setupState = BysSetupState(keysCount = 1, starterBatchCount = 3),
-          callbacks = BysSetupCallbacks(),
-        )
-      }
-    remember(state) { state.jumpTo(STEP_SETUP) }
-    BysOnboardingScreenContent(state = state, onSkip = {}, themeMode = AppThemeMode.DARK)
+    BysOnboardingScreenContent(
+      state = BysOnboardingState(keysCount = 0),
+      actions = BysOnboardingActions(),
+      onComplete = {},
+      onSkip = {},
+      themeMode = AppThemeMode.DARK,
+      initialStepId = STEP_API_KEY,
+    )
   }
 }

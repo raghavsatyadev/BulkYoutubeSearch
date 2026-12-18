@@ -201,7 +201,6 @@ private fun BysApp(
     if (!completed) {
       BysOnboardingScreen(
         viewModel = viewModel,
-        reviewViewModel = reviewViewModel,
         onFinished = {},
       )
     } else {
