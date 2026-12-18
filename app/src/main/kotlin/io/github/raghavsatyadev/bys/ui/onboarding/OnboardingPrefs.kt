@@ -13,17 +13,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** Primary user workflow chosen in Step 1 of onboarding. */
-enum class BulkOnboardingGoal(val id: String, val label: String) {
-  PASTE_SONGS("paste_songs", "Paste song & topic lists"),
-  JSON_BATCH("json_batch", "Import & batch-search JSON"),
-  REVIEW_VIDEOS("review_videos", "Compare YouTube vs local videos");
-
-  companion object {
-    fun fromId(id: String?): BulkOnboardingGoal = entries.firstOrNull { it.id == id } ?: PASTE_SONGS
-  }
-}
-
 /** How pasted or typed bulk text is split into individual YouTube queries. */
 enum class BulkSeparatorMode(val id: String, val label: String, val shortLabel: String) {
   SMART("smart", "Smart (lines & commas)", "Lines & commas"),
@@ -74,7 +63,6 @@ enum class BulkResultAction(val id: String, val label: String) {
 @Immutable
 data class BysOnboardingConfig(
   val hasCompleted: Boolean = false,
-  val goal: BulkOnboardingGoal = BulkOnboardingGoal.PASTE_SONGS,
   val separatorMode: BulkSeparatorMode = BulkSeparatorMode.SMART,
   val resultAction: BulkResultAction = BulkResultAction.IN_APP_PLAYER,
   val pendingStarterQueries: List<String> = emptyList(),
@@ -87,7 +75,6 @@ data class BysOnboardingConfig(
 object OnboardingPrefs {
   private const val FILE = "onboarding_prefs"
   private const val KEY_COMPLETED = "completed"
-  private const val KEY_GOAL = "goal"
   private const val KEY_SEPARATOR = "separator_mode"
   private const val KEY_RESULT_ACTION = "result_action"
   private const val KEY_STARTER_QUERIES = "starter_queries"
@@ -109,7 +96,6 @@ object OnboardingPrefs {
 
   fun complete(
     context: Context,
-    goal: BulkOnboardingGoal,
     separatorMode: BulkSeparatorMode,
     resultAction: BulkResultAction,
     starterQueries: List<String> = emptyList(),
@@ -117,7 +103,6 @@ object OnboardingPrefs {
     val updated =
       BysOnboardingConfig(
         hasCompleted = true,
-        goal = goal,
         separatorMode = separatorMode,
         resultAction = resultAction,
         pendingStarterQueries = starterQueries,
@@ -125,7 +110,6 @@ object OnboardingPrefs {
     state.value = updated
     prefs(context).edit {
       putBoolean(KEY_COMPLETED, true)
-      putString(KEY_GOAL, goal.id)
       putString(KEY_SEPARATOR, separatorMode.id)
       putString(KEY_RESULT_ACTION, resultAction.id)
       putString(KEY_STARTER_QUERIES, starterQueries.joinToString("\n"))
@@ -157,12 +141,10 @@ object OnboardingPrefs {
         val cfg = current(context)
         return OnboardingSummary(
           hasCompletedOnboarding = cfg.hasCompleted,
-          primaryGoalId = cfg.goal.id,
           answers =
             OnboardingAnswers(
               selections =
                 mapOf(
-                  STEP_GOAL to setOf(cfg.goal.id),
                   STEP_SEPARATOR to setOf(cfg.separatorMode.id),
                   STEP_RESULT_ACTION to setOf(cfg.resultAction.id),
                 )
@@ -171,10 +153,9 @@ object OnboardingPrefs {
       }
 
       override suspend fun saveSummary(summary: OnboardingSummary) {
-        val goal = BulkOnboardingGoal.fromId(summary.primaryGoalId)
         val sep = BulkSeparatorMode.fromId(summary.answers.selectedOption(STEP_SEPARATOR))
         val action = BulkResultAction.fromId(summary.answers.selectedOption(STEP_RESULT_ACTION))
-        complete(context, goal, sep, action)
+        complete(context, sep, action)
       }
 
       override suspend fun resetOnboarding() {
@@ -188,7 +169,6 @@ object OnboardingPrefs {
     val starter = starterRaw.lines().map { it.trim() }.filter { it.isNotEmpty() }
     return BysOnboardingConfig(
       hasCompleted = p.getBoolean(KEY_COMPLETED, false),
-      goal = BulkOnboardingGoal.fromId(p.getString(KEY_GOAL, null)),
       separatorMode = BulkSeparatorMode.fromId(p.getString(KEY_SEPARATOR, null)),
       resultAction = BulkResultAction.fromId(p.getString(KEY_RESULT_ACTION, null)),
       pendingStarterQueries = starter,

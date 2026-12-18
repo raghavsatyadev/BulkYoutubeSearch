@@ -1,10 +1,10 @@
-# Setup guide (AppKit onboarding): three branches, in-app Back, Skip, replay. Emulators only.
+# Setup guide (AppKit onboarding): full walk, in-app Back, Skip, replay. Emulators only.
 # System Back is not tested here: the guide has no BackHandler.
 # wait_for/assert needles match the raw UI XML, so they must not contain & ' " < >.
 
-- id: "bys_onboarding_paste_branch"
+- id: "bys_onboarding_full_walk"
   project_id: "bys"
-  name: "Onboarding: paste-list branch with starter batch"
+  name: "Onboarding: full walk with starter batch"
   journey: "onboarding"
   driver: "androidworld"
   tier: "nightly"
@@ -18,26 +18,30 @@
     - {action: "tap_text_optional", target: "Not now", screenshot: false}
     - {action: "assert_foreground"}
     - {action: "tap_text_optional", target: "Later"}
-    - {action: "wait_for_ui_text", value: "How do you use bulk YouTube search?", timeout_sec: 20}
-    - {action: "assert_ui_text", value: "Step 1 of 5"}
+    - {action: "wait_for_ui_text", value: "Search YouTube in bulk", timeout_sec: 20}
+    - {action: "assert_ui_text", value: "Step 1 of 6"}
     - {action: "tap_text", target: "Continue"}
     - {action: "wait", value: "1.5"}
     - {action: "assert_ui_text", value: "How are your lists separated?"}
-    - {action: "assert_ui_text", value: "Step 2 of 5"}
+    - {action: "assert_ui_text", value: "Step 2 of 6"}
     - {action: "tap_text_optional", target: "One title per line"}
     - {action: "swipe_up"}
     - {action: "tap_text_optional", target: "One title per line"}
     - {action: "tap_text", target: "Continue"}
     - {action: "wait", value: "1.5"}
+    - {action: "assert_ui_text", value: "How should found videos open?"}
+    - {action: "assert_ui_text", value: "Step 3 of 6"}
+    - {action: "tap_text", target: "Continue"}
+    - {action: "wait", value: "1.5"}
     - {action: "assert_ui_text", value: "Configure your workspace"}
-    - {action: "assert_ui_text", value: "Step 3 of 5"}
+    - {action: "assert_ui_text", value: "Step 4 of 6"}
     - {action: "swipe_up"}
     - {action: "tap_text", target: "Load 3 songs"}
     - {action: "wait", value: "1.5"}
     - {action: "assert_ui_text", value: "queued on Home|Loaded"}
     - {action: "tap_text", target: "Continue"}
     - {action: "wait", value: "1.5"}
-    - {action: "assert_ui_text", value: "Step 4 of 5"}
+    - {action: "assert_ui_text", value: "Step 5 of 6"}
     - {action: "tap_text", target: "Continue"}
     - {action: "wait", value: "1.5"}
     - {action: "assert_ui_text", value: "Ready to search in bulk"}
@@ -51,10 +55,10 @@
     - {action: "tap_text_optional", target: "Not now", screenshot: false}
     - {action: "tap_text_optional", target: "Later"}
     - {action: "wait_for_ui_text", value: "Find the video for every song you have", timeout_sec: 20}
-    - {action: "assert_ui_not_text", value: "Step 1 of 5"}
+    - {action: "assert_ui_not_text", value: "Step 1 of 6"}
     - {action: "assert_ui_not_text", value: "3 songs ready"}
   visual_expectations:
-    - "Five-step guide advances with a progress bar; the list-separator step appears after the paste workflow"
+    - "Six-step guide advances with a progress bar; step 1 is information with nothing to pick"
     - "Home opens with three starter song chips and the separator pill reads One per line"
     - "After relaunch Home opens directly, without the guide"
   forbidden_visuals:
@@ -63,9 +67,9 @@
     - "Stacktrace or unhandled error banner on screen"
     - "Setup guide shown again after relaunch"
 
-- id: "bys_onboarding_json_branch"
+- id: "bys_onboarding_choices_back"
   project_id: "bys"
-  name: "Onboarding: JSON branch, in-app Back keeps choices"
+  name: "Onboarding: in-app Back keeps choices"
   journey: "onboarding"
   driver: "androidworld"
   tier: "nightly"
@@ -79,31 +83,31 @@
     - {action: "tap_text_optional", target: "Not now", screenshot: false}
     - {action: "assert_foreground"}
     - {action: "tap_text_optional", target: "Later"}
-    - {action: "wait_for_ui_text", value: "How do you use bulk YouTube search?", timeout_sec: 20}
-    - {action: "assert_ui_text", value: "Step 1 of 5"}
-    - {action: "tap_text_optional", target: "Import & batch-search JSON lists"}
-    - {action: "swipe_up"}
-    - {action: "tap_text_optional", target: "Import & batch-search JSON lists"}
+    - {action: "wait_for_ui_text", value: "Search YouTube in bulk", timeout_sec: 20}
+    - {action: "assert_ui_text", value: "Step 1 of 6"}
+    - {action: "tap_text", target: "Continue"}
+    - {action: "wait", value: "1.5"}
     - {action: "tap_text", target: "Continue"}
     - {action: "wait", value: "1.5"}
     - {action: "assert_ui_text", value: "How should found videos open?"}
-    - {action: "assert_ui_text", value: "Step 2 of 5"}
+    - {action: "assert_ui_text", value: "Step 3 of 6"}
     - {action: "tap_text_optional", target: "Open in YouTube app"}
     - {action: "swipe_up"}
     - {action: "tap_text_optional", target: "Open in YouTube app"}
     - {action: "tap_text", target: "Back"}
     - {action: "wait", value: "1.5"}
-    - {action: "assert_ui_text", value: "Step 1 of 5"}
+    - {action: "assert_ui_text", value: "Step 2 of 6"}
     - {action: "tap_text", target: "Continue"}
     - {action: "wait", value: "1.5"}
     - {action: "assert_ui_text", value: "How should found videos open?"}
     - {action: "tap_text", target: "Continue"}
     - {action: "wait", value: "1.5"}
-    - {action: "assert_ui_text", value: "Step 3 of 5"}
+    - {action: "assert_ui_text", value: "Step 4 of 6"}
+    - {action: "swipe_up"}
     - {action: "assert_ui_text", value: "Import a JSON song list"}
     - {action: "tap_text", target: "Continue"}
     - {action: "wait", value: "1.5"}
-    - {action: "assert_ui_text", value: "Step 4 of 5"}
+    - {action: "assert_ui_text", value: "Step 5 of 6"}
     - {action: "tap_text", target: "Continue"}
     - {action: "wait", value: "1.5"}
     - {action: "assert_ui_text", value: "Ready to search in bulk"}
@@ -114,8 +118,8 @@
     - {action: "wait_for_ui_text", value: "Find the video for every song you have", timeout_sec: 20}
     - {action: "assert_ui_not_text", value: "songs ready"}
   visual_expectations:
-    - "JSON workflow branches to the video-action step, not the separator step"
-    - "Back returns to step 1 and the earlier choice is still selected"
+    - "The video-action step follows the separator step"
+    - "Back returns to step 2, and the video action is still selected when coming forward again"
     - "Summary shows the chosen video action, then Home opens with an empty search canvas"
   forbidden_visuals:
     - "Blank white or black screen after launch"
@@ -124,7 +128,7 @@
 
 - id: "bys_onboarding_review_skip_replay"
   project_id: "bys"
-  name: "Onboarding: review branch, Skip, then Re-run Setup Guide"
+  name: "Onboarding: Skip, then Re-run Setup Guide"
   journey: "onboarding"
   driver: "androidworld"
   tier: "nightly"
@@ -138,11 +142,10 @@
     - {action: "tap_text_optional", target: "Not now", screenshot: false}
     - {action: "assert_foreground"}
     - {action: "tap_text_optional", target: "Later"}
-    - {action: "wait_for_ui_text", value: "How do you use bulk YouTube search?", timeout_sec: 20}
-    - {action: "assert_ui_text", value: "Step 1 of 5"}
-    - {action: "tap_text_optional", target: "Compare YouTube vs local videos"}
-    - {action: "swipe_up"}
-    - {action: "tap_text_optional", target: "Compare YouTube vs local videos"}
+    - {action: "wait_for_ui_text", value: "Search YouTube in bulk", timeout_sec: 20}
+    - {action: "assert_ui_text", value: "Step 1 of 6"}
+    - {action: "tap_text", target: "Continue"}
+    - {action: "wait", value: "1.5"}
     - {action: "tap_text", target: "Continue"}
     - {action: "wait", value: "1.5"}
     - {action: "assert_ui_text", value: "How should found videos open?"}
@@ -150,6 +153,7 @@
     - {action: "assert_ui_text", value: "Side-by-side review"}
     - {action: "tap_text", target: "Continue"}
     - {action: "wait", value: "1.5"}
+    - {action: "swipe_up"}
     - {action: "assert_ui_text", value: "Local videos folder"}
     - {action: "tap_text", target: "Skip"}
     - {action: "wait", value: "1.5"}
@@ -158,11 +162,11 @@
     - {action: "wait", value: "1.5"}
     - {action: "tap_text", target: "Re-run Setup Guide"}
     - {action: "wait", value: "1.5"}
-    - {action: "wait_for_ui_text", value: "How do you use bulk YouTube search?", timeout_sec: 20}
-    - {action: "assert_ui_text", value: "Step 1 of 5"}
+    - {action: "wait_for_ui_text", value: "Search YouTube in bulk", timeout_sec: 20}
+    - {action: "assert_ui_text", value: "Step 1 of 6"}
     - {action: "tap_text", target: "Continue"}
     - {action: "wait", value: "1.5"}
-    - {action: "assert_ui_text", value: "How should found videos open?"}
+    - {action: "assert_ui_text", value: "How are your lists separated?"}
     - {action: "tap_text", target: "Skip"}
     - {action: "wait", value: "1.5"}
     - {action: "wait_for_ui_text", value: "Find the video for every song you have", timeout_sec: 20}
@@ -170,11 +174,11 @@
     - {action: "tap_text_optional", target: "Not now", screenshot: false}
     - {action: "tap_text_optional", target: "Later"}
     - {action: "wait_for_ui_text", value: "Find the video for every song you have", timeout_sec: 20}
-    - {action: "assert_ui_not_text", value: "Step 1 of 5"}
+    - {action: "assert_ui_not_text", value: "Step 1 of 6"}
   visual_expectations:
-    - "Review workflow offers side-by-side review and a local videos folder item"
+    - "The guide offers side-by-side review and a local videos folder item"
     - "Skip lands on Home"
-    - "Re-run Setup Guide reopens step 1 and remembers the review workflow"
+    - "Re-run Setup Guide reopens step 1"
   forbidden_visuals:
     - "Blank white or black screen after launch"
     - "App crash dialog ('keeps stopping' or 'isn't responding')"

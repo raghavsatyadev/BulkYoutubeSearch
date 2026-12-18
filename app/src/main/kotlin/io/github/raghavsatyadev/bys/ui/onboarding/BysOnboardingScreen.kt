@@ -62,8 +62,6 @@ fun BysOnboardingScreen(
   var showAddKeyDialog by remember { mutableStateOf(false) }
   var invalidJsonDialog by remember { mutableStateOf(false) }
   var starterQueries by remember { mutableStateOf<List<String>>(emptyList()) }
-  var separatorOverride by remember { mutableStateOf(savedConfig.separatorMode) }
-  var actionOverride by remember { mutableStateOf(savedConfig.resultAction) }
 
   val jsonPicker =
     rememberLauncherForActivityResult(JsonFilePicker()) { uri ->
@@ -87,21 +85,19 @@ fun BysOnboardingScreen(
       reviewFolderSelected = !reviewFolderUri.isNullOrBlank(),
       starterBatchCount = starterQueries.size,
       hasClipboardText = clipboardText.isNotBlank(),
-      separatorMode = separatorOverride,
-      resultAction = actionOverride,
+      separatorMode = savedConfig.separatorMode,
+      resultAction = savedConfig.resultAction,
     )
 
   fun finishWith(answers: OnboardingAnswers) {
-    val goal = BulkOnboardingGoal.fromId(answers.selectedOption(STEP_GOAL))
     val sep =
       answers.selectedOption(STEP_SEPARATOR)?.let { BulkSeparatorMode.fromId(it) }
-        ?: separatorOverride
+        ?: savedConfig.separatorMode
     val action =
       answers.selectedOption(STEP_RESULT_ACTION)?.let { BulkResultAction.fromId(it) }
-        ?: actionOverride
+        ?: savedConfig.resultAction
     OnboardingPrefs.complete(
       context = context,
-      goal = goal,
       separatorMode = sep,
       resultAction = action,
       starterQueries = starterQueries,
@@ -115,7 +111,6 @@ fun BysOnboardingScreen(
         OnboardingAnswers(
           selections =
             mapOf(
-              STEP_GOAL to setOf(savedConfig.goal.id),
               STEP_SEPARATOR to setOf(savedConfig.separatorMode.id),
               STEP_RESULT_ACTION to setOf(savedConfig.resultAction.id),
             )
@@ -130,13 +125,12 @@ fun BysOnboardingScreen(
             onAddApiKey = { showAddKeyDialog = true },
             onLoadStarterBatch = { starterQueries = STARTER_SAMPLE_QUERIES },
             onPasteClipboard = {
-              val parsed = separatorOverride.parse(clipboard.getText()?.text.orEmpty())
+              val separator = BulkSeparatorMode.fromId(answers.selectedOption(STEP_SEPARATOR))
+              val parsed = separator.parse(clipboard.getText()?.text.orEmpty())
               starterQueries = parsed.ifEmpty { STARTER_SAMPLE_QUERIES }
             },
             onPickJsonFile = { jsonPicker.launch(Unit) },
             onPickReviewFolder = { folderPicker.launch(null) },
-            onCycleSeparator = { separatorOverride = separatorOverride.next() },
-            onCycleResultAction = { actionOverride = actionOverride.next() },
           ),
       )
     }
@@ -260,13 +254,7 @@ private fun OnboardingAddKeyDialog(onDismiss: () -> Unit, onAdd: (String, String
 private fun PreviewBysOnboardingStep1Light() {
   AppTheme(darkTheme = false) {
     val state =
-      rememberOnboardingFlowState(
-        initialAnswers =
-          OnboardingAnswers(
-            selections = mapOf(STEP_GOAL to setOf(BulkOnboardingGoal.PASTE_SONGS.id))
-          ),
-        onComplete = {},
-      ) { answers ->
+      rememberOnboardingFlowState(onComplete = {}) { answers ->
         buildBysOnboardingSteps(
           answers = answers,
           setupState = BysSetupState(keysCount = 1),
@@ -286,13 +274,7 @@ private fun PreviewBysOnboardingStep1Light() {
 private fun PreviewBysOnboardingSetupDark() {
   AppTheme(darkTheme = true) {
     val state =
-      rememberOnboardingFlowState(
-        initialAnswers =
-          OnboardingAnswers(
-            selections = mapOf(STEP_GOAL to setOf(BulkOnboardingGoal.PASTE_SONGS.id))
-          ),
-        onComplete = {},
-      ) { answers ->
+      rememberOnboardingFlowState(onComplete = {}) { answers ->
         buildBysOnboardingSteps(
           answers = answers,
           setupState = BysSetupState(keysCount = 1, starterBatchCount = 3),

@@ -18,7 +18,7 @@
     - {action: "tap_text_optional", target: "Later"}
     - {action: "tap_text_optional", target: "Skip"}
     - {action: "wait_for_ui_text", value: "Find the video for every song you have", timeout_sec: 20}
-    - {action: "assert_ui_text", value: "Paste from clipboard"}
+    - {action: "assert_ui_text", value: "Paste"}
     - {action: "tap_text", target: "Paste song names"}
     - {action: "type", value: "Nujabes Feather,"}
     - {action: "press_enter"}
@@ -116,7 +116,7 @@
     - {action: "tap_text", target: "Search 2 songs"}
     - {action: "wait", value: "3"}
     - {action: "assert_ui_text", value: "Paste a list of songs or topics and search all at once"}
-    - {action: "tap_text", target: "Queue & JSON"}
+    - {action: "tap_text", target: "Queue"}
     - {action: "wait", value: "1.5"}
     - {action: "assert_ui_text", value: "2 pasted songs"}
     - {action: "assert_ui_text", value: "Share the results"}

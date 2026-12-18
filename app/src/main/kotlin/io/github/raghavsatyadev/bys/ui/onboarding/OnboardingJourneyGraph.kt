@@ -14,7 +14,7 @@ import io.github.raghavsatyadev.appkit.onboarding.OnboardingSummaryHighlight
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingVideoSource
 import io.github.raghavsatyadev.appkit.onboarding.SparkFocusGraphic
 
-const val STEP_GOAL = "goal"
+const val STEP_FEATURES = "features"
 const val STEP_SEPARATOR = "separator"
 const val STEP_RESULT_ACTION = "result_action"
 const val STEP_SETUP = "setup"
@@ -43,23 +43,18 @@ data class BysSetupCallbacks(
   val onPasteClipboard: () -> Unit = {},
   val onPickJsonFile: () -> Unit = {},
   val onPickReviewFolder: () -> Unit = {},
-  val onCycleSeparator: () -> Unit = {},
-  val onCycleResultAction: () -> Unit = {},
 )
 
 /**
- * Pure branching onboarding graph for Bulk YouTube Search.
- *
- * Step 1 selects the primary workflow, Step 2 branches to the most relevant configuration choice,
- * Step 3 completes main prerequisites in-flow (API key + workflow-specific setup), Step 4 previews
- * the batch pipeline with video/storyboard + live chip demo, and Step 5 recaps before Home.
+ * The setup guide for Bulk YouTube Search. Everyone sees every step: what the app does, how lists
+ * are split, how videos open, optional setup, a preview of the batch pipeline, and a recap before
+ * Home.
  */
 fun buildBysOnboardingSteps(
   answers: OnboardingAnswers,
   setupState: BysSetupState,
   callbacks: BysSetupCallbacks,
 ): List<OnboardingStep> {
-  val goal = BulkOnboardingGoal.fromId(answers.selectedOption(STEP_GOAL))
   val chosenSeparator =
     answers.selectedOption(STEP_SEPARATOR)?.let { BulkSeparatorMode.fromId(it) }
       ?: setupState.separatorMode
@@ -67,149 +62,109 @@ fun buildBysOnboardingSteps(
     answers.selectedOption(STEP_RESULT_ACTION)?.let { BulkResultAction.fromId(it) }
       ?: setupState.resultAction
 
-  val step1Goal =
-    OnboardingStep.ChoiceStep(
-      id = STEP_GOAL,
+  val featuresStep =
+    OnboardingStep.WalkthroughStep(
+      id = STEP_FEATURES,
       eyebrow = "Welcome to BYS",
-      title = "How do you use bulk YouTube search?",
-      subtitle = "Pick your main workflow and we'll configure everything in-flow.",
+      title = "Search YouTube in bulk",
+      subtitle = "Everything below is included. Next, a short setup.",
       media = OnboardingMedia.Graphic { BulkPipelineGraphic(it) },
+      highlights =
+        listOf(
+          "Paste a list of songs or topics and search them all at once",
+          "Import a JSON list, search in the background and export the links",
+          "Compare YouTube matches side by side with your local videos",
+        ),
+    )
+
+  val separatorStep =
+    OnboardingStep.ChoiceStep(
+      id = STEP_SEPARATOR,
+      eyebrow = "List parsing",
+      title = "How are your lists separated?",
+      subtitle = "You can switch this anytime right from the Home search canvas.",
+      media = OnboardingMedia.Interactive { BulkLivePreviewCard(chosenSeparator, it) },
       options =
         listOf(
           OnboardingOption(
-            id = BulkOnboardingGoal.PASTE_SONGS.id,
-            title = "Paste a list of songs or topics",
-            subtitle = "Drop lines from notes or clipboard and queue every search at once",
+            id = BulkSeparatorMode.SMART.id,
+            title = BulkSeparatorMode.SMART.label,
+            subtitle = "Automatically splits line breaks, commas, and semicolons",
             icon = OnboardingIcons.Sparkle,
-            badge = "Fastest",
+            badge = "Recommended",
           ),
           OnboardingOption(
-            id = BulkOnboardingGoal.JSON_BATCH.id,
-            title = "Import & batch-search JSON lists",
-            subtitle = "Load a JSON file of titles, run background searches, and export links",
+            id = BulkSeparatorMode.NEWLINE_ONLY.id,
+            title = BulkSeparatorMode.NEWLINE_ONLY.label,
+            subtitle = "Best when song titles themselves contain commas",
+            icon = OnboardingIcons.Check,
+          ),
+          OnboardingOption(
+            id = BulkSeparatorMode.COMMA_ONLY.id,
+            title = BulkSeparatorMode.COMMA_ONLY.label,
+            subtitle = "Great for quick comma-separated tags or playlists",
             icon = OnboardingIcons.Play,
           ),
+        ),
+    )
+
+  val resultActionStep =
+    OnboardingStep.ChoiceStep(
+      id = STEP_RESULT_ACTION,
+      eyebrow = "Result playback",
+      title = "How should found videos open?",
+      subtitle = "Choose the default action when you tap any matched song.",
+      media =
+        OnboardingMedia.Video(
+          source =
+            OnboardingVideoSource(
+              uri = "",
+              title = "Batch search & instant video launch",
+              subtitle = "Background workers rotate API keys automatically and save links.",
+              durationLabel = "0:08",
+            ),
+          fallbackGraphic = { MediaPlaybackGraphic(it) },
+        ),
+      options =
+        listOf(
           OnboardingOption(
-            id = BulkOnboardingGoal.REVIEW_VIDEOS.id,
-            title = "Compare YouTube vs local videos",
-            subtitle = "Play matched YouTube videos side-by-side with your local folder",
+            id = BulkResultAction.IN_APP_PLAYER.id,
+            title = BulkResultAction.IN_APP_PLAYER.label,
+            subtitle = "Watch with Picture-in-Picture without leaving BYS",
+            icon = OnboardingIcons.Play,
+            badge = "Recommended",
+          ),
+          OnboardingOption(
+            id = BulkResultAction.OPEN_YOUTUBE.id,
+            title = BulkResultAction.OPEN_YOUTUBE.label,
+            subtitle = "Jump straight into the YouTube app or browser",
+            icon = OnboardingIcons.ArrowForward,
+          ),
+          OnboardingOption(
+            id = BulkResultAction.QUEUE_REVIEW.id,
+            title = BulkResultAction.QUEUE_REVIEW.label,
+            subtitle = "Verify matches alongside your local video files",
             icon = OnboardingIcons.Shield,
           ),
         ),
     )
 
-  val step2Branch: OnboardingStep =
-    when (goal) {
-      BulkOnboardingGoal.PASTE_SONGS ->
-        OnboardingStep.ChoiceStep(
-          id = STEP_SEPARATOR,
-          eyebrow = "List parsing",
-          title = "How are your lists separated?",
-          subtitle = "You can switch this anytime right from the Home search canvas.",
-          media = OnboardingMedia.Interactive { BulkLivePreviewCard(chosenSeparator, it) },
-          options =
-            listOf(
-              OnboardingOption(
-                id = BulkSeparatorMode.SMART.id,
-                title = BulkSeparatorMode.SMART.label,
-                subtitle = "Automatically splits line breaks, commas, and semicolons",
-                icon = OnboardingIcons.Sparkle,
-                badge = "Recommended",
-              ),
-              OnboardingOption(
-                id = BulkSeparatorMode.NEWLINE_ONLY.id,
-                title = BulkSeparatorMode.NEWLINE_ONLY.label,
-                subtitle = "Best when song titles themselves contain commas",
-                icon = OnboardingIcons.Check,
-              ),
-              OnboardingOption(
-                id = BulkSeparatorMode.COMMA_ONLY.id,
-                title = BulkSeparatorMode.COMMA_ONLY.label,
-                subtitle = "Great for quick comma-separated tags or playlists",
-                icon = OnboardingIcons.Play,
-              ),
-            ),
-        )
-      BulkOnboardingGoal.JSON_BATCH,
-      BulkOnboardingGoal.REVIEW_VIDEOS ->
-        OnboardingStep.ChoiceStep(
-          id = STEP_RESULT_ACTION,
-          eyebrow = "Result playback",
-          title = "How should found videos open?",
-          subtitle = "Choose the default action when you tap any matched song.",
-          media =
-            OnboardingMedia.Video(
-              source =
-                OnboardingVideoSource(
-                  uri = "",
-                  title =
-                    if (goal == BulkOnboardingGoal.REVIEW_VIDEOS) {
-                      "Side-by-side YouTube & local review"
-                    } else {
-                      "Batch search & instant video launch"
-                    },
-                  subtitle =
-                    if (goal == BulkOnboardingGoal.REVIEW_VIDEOS) {
-                      "Sync playback, mute local audio, and tag Match or Mismatch."
-                    } else {
-                      "Background workers rotate API keys automatically and save links."
-                    },
-                  durationLabel = "0:08",
-                ),
-              fallbackGraphic = { MediaPlaybackGraphic(it) },
-            ),
-          options =
-            listOf(
-              OnboardingOption(
-                id = BulkResultAction.IN_APP_PLAYER.id,
-                title = BulkResultAction.IN_APP_PLAYER.label,
-                subtitle = "Watch with Picture-in-Picture without leaving BYS",
-                icon = OnboardingIcons.Play,
-                badge = if (goal == BulkOnboardingGoal.JSON_BATCH) "Recommended" else null,
-              ),
-              OnboardingOption(
-                id = BulkResultAction.OPEN_YOUTUBE.id,
-                title = BulkResultAction.OPEN_YOUTUBE.label,
-                subtitle = "Jump straight into the YouTube app or browser",
-                icon = OnboardingIcons.ArrowForward,
-              ),
-              OnboardingOption(
-                id = BulkResultAction.QUEUE_REVIEW.id,
-                title = BulkResultAction.QUEUE_REVIEW.label,
-                subtitle = "Verify matches alongside your local video files",
-                icon = OnboardingIcons.Shield,
-                badge = if (goal == BulkOnboardingGoal.REVIEW_VIDEOS) "Recommended" else null,
-              ),
-            ),
-        )
-    }
-
-  val setupItems = buildSetupItems(goal, setupState, chosenSeparator, chosenAction, callbacks)
-
-  val step3Setup =
+  val setupStep =
     OnboardingStep.SetupStep(
       id = STEP_SETUP,
       eyebrow = "Quick setup",
       title = "Configure your workspace",
       subtitle = "Set up your essentials right here so Home is ready on tap one.",
       media = OnboardingMedia.Graphic { ChecklistSparkGraphic(it) },
-      items = setupItems,
+      items = buildSetupItems(setupState, callbacks),
     )
 
-  val step4Walkthrough =
+  val walkthroughStep =
     OnboardingStep.WalkthroughStep(
       id = STEP_WALKTHROUGH,
       eyebrow = "How it works",
       title = "Paste 10 titles → Instant YouTube matches",
-      subtitle =
-        when (goal) {
-          BulkOnboardingGoal.PASTE_SONGS ->
-            "Home is laser-focused on your bulk list so you can paste and search in two taps."
-          BulkOnboardingGoal.JSON_BATCH ->
-            "Queue JSON lists or pasted titles, then export clean video links whenever you're ready."
-          BulkOnboardingGoal.REVIEW_VIDEOS ->
-            "Search in bulk, then compare matched YouTube videos against your local library."
-        },
+      subtitle = "Home is built around your list, so you can paste and search in two taps.",
       media =
         OnboardingMedia.Video(
           source =
@@ -223,31 +178,15 @@ fun buildBysOnboardingSteps(
           fallbackGraphic = { BulkPipelineGraphic(it) },
         ),
       highlights =
-        when (goal) {
-          BulkOnboardingGoal.PASTE_SONGS ->
-            listOf(
-              "Tap Paste from Clipboard to turn any list into editable song chips",
-              "Hit Search All to queue background YouTube lookups with automatic key rotation",
-              "Find saved results, JSON import/export, and API keys tucked cleanly below",
-            )
-          BulkOnboardingGoal.JSON_BATCH ->
-            listOf(
-              "Import JSON song lists or paste new queries directly on Home",
-              "Daily and one-time workers finish large batches across multiple API keys",
-              "Share clean JSON link exports from the Queue & Import screen",
-            )
-          BulkOnboardingGoal.REVIEW_VIDEOS ->
-            listOf(
-              "Match your song list on YouTube first, then open Review from Home",
-              "Play YouTube and your local file together with synced controls",
-              "Automatic daily backup keeps every Match / Mismatch verdict safe",
-            )
-        },
+        listOf(
+          "Tap Paste from Clipboard to turn any list into editable song chips",
+          "Hit Search All to queue background YouTube lookups with automatic key rotation",
+          "Open Review from Home to play a match next to your local file",
+        ),
       interactiveDemo = { BulkLivePreviewCard(chosenSeparator, it) },
     )
 
   val summaryItems = buildList {
-    add(OnboardingSummaryHighlight("Workflow", goal.label, OnboardingIcons.Sparkle))
     add(OnboardingSummaryHighlight("List parsing", chosenSeparator.label, OnboardingIcons.Check))
     add(OnboardingSummaryHighlight("Video action", chosenAction.label, OnboardingIcons.Play))
     add(
@@ -287,7 +226,7 @@ fun buildBysOnboardingSteps(
     }
   }
 
-  val step5Ready =
+  val readyStep =
     OnboardingStep.ReadyStep(
       id = STEP_READY,
       eyebrow = "All set",
@@ -299,17 +238,21 @@ fun buildBysOnboardingSteps(
       primaryActionLabel = "Start searching",
     )
 
-  return listOf(step1Goal, step2Branch, step3Setup, step4Walkthrough, step5Ready)
+  return listOf(
+    featuresStep,
+    separatorStep,
+    resultActionStep,
+    setupStep,
+    walkthroughStep,
+    readyStep,
+  )
 }
 
 private fun buildSetupItems(
-  goal: BulkOnboardingGoal,
   setupState: BysSetupState,
-  chosenSeparator: BulkSeparatorMode,
-  chosenAction: BulkResultAction,
   callbacks: BysSetupCallbacks,
 ): List<OnboardingSetupItem> = buildList {
-  // 1. YouTube Data API Key (core prerequisite for every branch)
+  // 1. YouTube Data API key
   add(
     OnboardingSetupItem(
       id = "api_key",
@@ -331,104 +274,66 @@ private fun buildSetupItems(
     )
   )
 
-  // 2. Workflow-specific prerequisite
-  when (goal) {
-    BulkOnboardingGoal.PASTE_SONGS -> {
-      val loaded = setupState.starterBatchCount > 0
-      add(
-        OnboardingSetupItem(
-          id = "starter_batch",
-          title =
-            if (setupState.hasClipboardText && !loaded) "Paste clipboard into Home"
-            else "Preload a starter song batch",
-          subtitle =
-            when {
-              loaded -> "${setupState.starterBatchCount} songs queued on Home ready to search."
-              setupState.hasClipboardText ->
-                "Clipboard text detected — import it straight onto your Home canvas."
-              else -> "Load 3 sample songs onto Home so you can try bulk search immediately."
-            },
-          actionLabel =
-            when {
-              loaded -> "Loaded"
-              setupState.hasClipboardText -> "Paste now"
-              else -> "Load 3 songs"
-            },
-          status = if (loaded) OnboardingSetupStatus.Completed else OnboardingSetupStatus.Pending,
-          icon = OnboardingIcons.Sparkle,
-          onAction =
-            if (setupState.hasClipboardText && !loaded) callbacks.onPasteClipboard
-            else callbacks.onLoadStarterBatch,
-        )
-      )
-      add(
-        OnboardingSetupItem(
-          id = "default_result_action",
-          title = "Default video action",
-          subtitle = "Currently: ${chosenAction.label}. Tap to switch.",
-          actionLabel = "Switch",
-          status = OnboardingSetupStatus.Completed,
-          icon = OnboardingIcons.Play,
-          onAction = callbacks.onCycleResultAction,
-        )
-      )
-    }
+  // 2. Optional extras, one per feature
+  val loaded = setupState.starterBatchCount > 0
+  add(
+    OnboardingSetupItem(
+      id = "starter_batch",
+      title =
+        if (setupState.hasClipboardText && !loaded) "Paste clipboard into Home"
+        else "Preload a starter song batch",
+      subtitle =
+        when {
+          loaded -> "${setupState.starterBatchCount} songs queued on Home ready to search."
+          setupState.hasClipboardText ->
+            "Clipboard text detected — import it straight onto your Home canvas."
+          else -> "Load 3 sample songs onto Home so you can try bulk search immediately."
+        },
+      actionLabel =
+        when {
+          loaded -> "Loaded"
+          setupState.hasClipboardText -> "Paste now"
+          else -> "Load 3 songs"
+        },
+      status = if (loaded) OnboardingSetupStatus.Completed else OnboardingSetupStatus.Pending,
+      required = false,
+      icon = OnboardingIcons.Sparkle,
+      onAction =
+        if (setupState.hasClipboardText && !loaded) callbacks.onPasteClipboard
+        else callbacks.onLoadStarterBatch,
+    )
+  )
 
-    BulkOnboardingGoal.JSON_BATCH -> {
-      val picked = !setupState.selectedJsonFile.isNullOrBlank()
-      add(
-        OnboardingSetupItem(
-          id = "import_json",
-          title = "Import a JSON song list",
-          subtitle =
-            if (picked) "Loaded: ${setupState.selectedJsonFile}"
-            else "Pick a JSON array of song titles or an exported BYS links file.",
-          actionLabel = if (picked) "Change file" else "Pick JSON",
-          status = if (picked) OnboardingSetupStatus.Completed else OnboardingSetupStatus.Pending,
-          icon = OnboardingIcons.Play,
-          onAction = callbacks.onPickJsonFile,
-        )
-      )
-      add(
-        OnboardingSetupItem(
-          id = "separator_preset",
-          title = "List separator mode",
-          subtitle = "Currently: ${chosenSeparator.label}. Tap to switch.",
-          actionLabel = "Switch",
-          status = OnboardingSetupStatus.Completed,
-          icon = OnboardingIcons.Check,
-          onAction = callbacks.onCycleSeparator,
-        )
-      )
-    }
+  val picked = !setupState.selectedJsonFile.isNullOrBlank()
+  add(
+    OnboardingSetupItem(
+      id = "import_json",
+      title = "Import a JSON song list",
+      subtitle =
+        if (picked) "Loaded: ${setupState.selectedJsonFile}"
+        else "Pick a JSON array of song titles or an exported BYS links file.",
+      actionLabel = if (picked) "Change file" else "Pick JSON",
+      status = if (picked) OnboardingSetupStatus.Completed else OnboardingSetupStatus.Pending,
+      required = false,
+      icon = OnboardingIcons.Play,
+      onAction = callbacks.onPickJsonFile,
+    )
+  )
 
-    BulkOnboardingGoal.REVIEW_VIDEOS -> {
-      add(
-        OnboardingSetupItem(
-          id = "review_folder",
-          title = "Local videos folder",
-          subtitle =
-            if (setupState.reviewFolderSelected) "Folder connected — local videos will auto-index."
-            else "Choose the folder holding your downloaded videos (e.g. Movies/BYS).",
-          actionLabel = if (setupState.reviewFolderSelected) "Change" else "Pick folder",
-          status =
-            if (setupState.reviewFolderSelected) OnboardingSetupStatus.Completed
-            else OnboardingSetupStatus.Pending,
-          icon = OnboardingIcons.Shield,
-          onAction = callbacks.onPickReviewFolder,
-        )
-      )
-      add(
-        OnboardingSetupItem(
-          id = "separator_preset",
-          title = "List separator mode",
-          subtitle = "Currently: ${chosenSeparator.label}. Tap to switch.",
-          actionLabel = "Switch",
-          status = OnboardingSetupStatus.Completed,
-          icon = OnboardingIcons.Check,
-          onAction = callbacks.onCycleSeparator,
-        )
-      )
-    }
-  }
+  add(
+    OnboardingSetupItem(
+      id = "review_folder",
+      title = "Local videos folder",
+      subtitle =
+        if (setupState.reviewFolderSelected) "Folder connected — local videos will auto-index."
+        else "Choose the folder holding your downloaded videos (e.g. Movies/BYS).",
+      actionLabel = if (setupState.reviewFolderSelected) "Change" else "Pick folder",
+      status =
+        if (setupState.reviewFolderSelected) OnboardingSetupStatus.Completed
+        else OnboardingSetupStatus.Pending,
+      required = false,
+      icon = OnboardingIcons.Shield,
+      onAction = callbacks.onPickReviewFolder,
+    )
+  )
 }

@@ -217,7 +217,7 @@ fun DashboardScreenContent(
           )
         }
 
-        // Secondary tools tucked cleanly below (Queue & JSON, Review, API Keys)
+        // Secondary tools tucked cleanly below (Queue, Review, API Keys)
         StaggeredEntrance(index = 2, play = playEntrance) {
           SecondaryToolsStrip(
             keysCount = keysCount,

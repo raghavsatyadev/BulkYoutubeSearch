@@ -19,7 +19,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -78,7 +78,7 @@ internal fun parseBulkQueries(
 
 /**
  * Hero bulk-search focus card: pasting or typing turns lines into editable chips immediately, with
- * 1-tap "Paste from clipboard", inline separator mode toggle, and one prominent "Search All" CTA.
+ * 1-tap "Paste", inline separator mode toggle, and one prominent "Search All" CTA.
  */
 @Composable
 internal fun BulkQueryCanvas(
@@ -267,11 +267,13 @@ internal fun BulkQueryCanvas(
         }
       }
 
-      // 1-tap clipboard paste chip + separator mode pill
-      Row(
+      // 1-tap clipboard paste chip + separator mode pill (wraps to a second line when the text is
+      // large)
+      FlowRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
       ) {
         FilledTonalButton(
           onClick = {
@@ -314,7 +316,7 @@ internal fun BulkQueryCanvas(
         },
         enabled = pendingTotal > 0,
         shapes = ButtonDefaults.shapes(),
-        modifier = Modifier.fillMaxWidth().height(52.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
       ) {
         Icon(
           painterResource(R.drawable.ic_search),

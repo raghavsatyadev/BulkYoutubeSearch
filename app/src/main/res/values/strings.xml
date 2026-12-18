@@ -35,10 +35,10 @@
     <string name="bulk_canvas_subtitle">Paste a list of songs or topics and search all at once</string>
     <string name="bulk_canvas_placeholder">Paste song names, one per line…</string>
     <string name="paste_list">Paste list</string>
-    <string name="paste_from_clipboard">Paste from clipboard</string>
+    <string name="paste_from_clipboard">Paste</string>
     <string name="search_all_cta">Search All</string>
     <string name="import_json">Import JSON</string>
-    <string name="import_export">Queue &amp; JSON</string>
+    <string name="import_export">Queue</string>
     <string name="api_keys_short">API keys</string>
     <string name="review_short">Review</string>
     <string name="workspace_tools">Library &amp; tools</string>
@@ -126,7 +126,7 @@
     <string name="review_filter_rejected">Rejected</string>
     <string name="review_empty_title">Nothing here</string>
     <string name="review_empty_hint">No songs fit this filter. Pick another filter to see your other songs.</string>
-    <string name="review_no_local">No local video</string>
+    <string name="review_no_local">No file</string>
     <string name="review_position">%1$d of %2$d</string>
     <string name="review_youtube">YouTube</string>
     <string name="review_local">Local</string>

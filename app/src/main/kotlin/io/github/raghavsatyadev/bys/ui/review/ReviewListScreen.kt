@@ -32,8 +32,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -56,6 +54,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
+import io.github.raghavsatyadev.appkit.components.OverflowMenu
+import io.github.raghavsatyadev.appkit.components.OverflowMenuItem
 import io.github.raghavsatyadev.appkit.nav3.sharedContainer
 import io.github.raghavsatyadev.bys.R
 import io.github.raghavsatyadev.bys.ui.components.AppTopBar
@@ -139,24 +139,26 @@ fun ReviewListScreenContent(
         scrollBehavior = scroll,
         onBack = onBack,
         actions = {
-          IconButton(onClick = onPickFolder, shapes = IconButtonDefaults.shapes()) {
-            Icon(
-              painterResource(R.drawable.ic_folder),
-              contentDescription = stringResource(R.string.review_change_folder),
-            )
-          }
-          IconButton(onClick = onBackupNow, shapes = IconButtonDefaults.shapes()) {
-            Icon(
-              painterResource(R.drawable.ic_backup),
-              contentDescription = stringResource(R.string.review_backup_now),
-            )
-          }
-          IconButton(onClick = onExportReviews, shapes = IconButtonDefaults.shapes()) {
-            Icon(
-              painterResource(R.drawable.ic_share),
-              contentDescription = stringResource(R.string.review_export),
-            )
-          }
+          OverflowMenu(
+            items =
+              listOf(
+                OverflowMenuItem(
+                  stringResource(R.string.review_change_folder),
+                  painterResource(R.drawable.ic_folder),
+                  onClick = onPickFolder,
+                ),
+                OverflowMenuItem(
+                  stringResource(R.string.review_backup_now),
+                  painterResource(R.drawable.ic_backup),
+                  onClick = onBackupNow,
+                ),
+                OverflowMenuItem(
+                  stringResource(R.string.review_export),
+                  painterResource(R.drawable.ic_share),
+                  onClick = onExportReviews,
+                ),
+              )
+          )
         },
       )
     },

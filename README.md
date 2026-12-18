@@ -47,7 +47,7 @@
 
 1. Install the APK from **[Releases](../../releases)**.
 2. Open **API keys** on the home screen and add at least one YouTube Data API v3 key.
-3. Paste song names on the home screen and tap **Search**, or open **Queue & JSON** to pick a JSON array of song titles.
+3. Paste song names on the home screen and tap **Search**, or open **Queue** to pick a JSON array of song titles.
 4. Browse results in the found songs list, or export the matched links as JSON to share or back up.
 
 The latest release can be older than `master`, so it may not yet include everything described here.
