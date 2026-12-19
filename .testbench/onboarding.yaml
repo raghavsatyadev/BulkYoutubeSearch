@@ -27,7 +27,7 @@
     - {action: "assert_ui_text", value: "Step 2 of 4"}
     - {action: "tap_text_optional", target: "One title per line"}
     - {action: "swipe_up"}
-    - {action: "assert_ui_text", value: "Live example"}
+    - {action: "assert_ui_text", value: "Example"}
     - {action: "tap_text", target: "Continue"}
     - {action: "wait", value: "1.5"}
     - {action: "assert_ui_text", value: "Add a YouTube API key"}
@@ -36,7 +36,7 @@
     - {action: "tap_text", target: "Continue"}
     - {action: "wait", value: "1.5"}
     - {action: "assert_ui_text", value: "Step 4 of 4"}
-    - {action: "assert_ui_text", value: "Ready to search|Ready to explore"}
+    - {action: "assert_ui_text", value: "Ready to search|Add a key before you search"}
     - {action: "assert_ui_text", value: "One title per line"}
     - {action: "tap_text", target: "Open Bulk YouTube Search"}
     - {action: "wait", value: "1.5"}
@@ -93,7 +93,7 @@
     - {action: "assert_ui_text", value: "Step 3 of 4"}
     - {action: "tap_text", target: "Continue"}
     - {action: "wait", value: "1.5"}
-    - {action: "assert_ui_text", value: "Ready to search|Ready to explore"}
+    - {action: "assert_ui_text", value: "Ready to search|Add a key before you search"}
     - {action: "assert_ui_text", value: "One title per line"}
     - {action: "tap_text", target: "Open Bulk YouTube Search"}
     - {action: "wait", value: "1.5"}

@@ -67,12 +67,13 @@ internal fun BulkSeparatorStepContent(
     )
 
   Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    // Above the choices, so its change is visible while picking one on a small phone.
+    BulkLivePreviewCard(separatorMode = selectedMode)
     OnboardingChoiceStepBody(
       step = choiceStep,
       selectedOptionIds = setOf(selectedMode.id),
       onSelectOption = { onSelectMode(BulkSeparatorMode.fromId(it)) },
     )
-    BulkLivePreviewCard(separatorMode = selectedMode)
   }
 }
 

@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Step 1: What the app does -->
-    <string name="onboarding_features_eyebrow">Welcome</string>
+    <string name="onboarding_features_eyebrow">Setup guide</string>
     <string name="onboarding_features_title">Search YouTube in bulk</string>
     <string name="onboarding_features_subtitle">Find videos for a list of songs, play them here, or review them beside your local files.</string>
     <string name="onboarding_feature_list_title">Paste or import a list</string>
     <string name="onboarding_feature_list_desc">Paste song names into chips on the home screen, or load a JSON list.</string>
     <string name="onboarding_feature_search_title">Search in the background</string>
-    <string name="onboarding_feature_search_desc">Looks up every title automatically and rotates between your saved API keys.</string>
+    <string name="onboarding_feature_search_desc">Looks up every title for you. If one API key reaches its daily limit, the next one is used.</string>
     <string name="onboarding_feature_review_title">Play or review side by side</string>
     <string name="onboarding_feature_review_desc">Watch matched videos in the app or compare them with a local videos folder.</string>
     <string name="onboarding_feature_export_title">Export and back up</string>
@@ -16,23 +16,23 @@
     <!-- Step 2: How searches are separated -->
     <string name="onboarding_separator_eyebrow">Lists</string>
     <string name="onboarding_separator_title">How lists are split</string>
-    <string name="onboarding_separator_subtitle">Choose the default used when you paste or type multiple songs. You can switch it anytime on the home screen.</string>
+    <string name="onboarding_separator_subtitle">This decides what counts as one song when you paste a list. You can change it anytime on the home screen.</string>
     <string name="onboarding_separator_smart_title">Lines and commas</string>
-    <string name="onboarding_separator_smart_desc">Splits on new lines, commas, and semicolons. Leading -, *, and bullet marks are trimmed.</string>
+    <string name="onboarding_separator_smart_desc">A new line, comma or semicolon starts a new song.</string>
     <string name="onboarding_separator_newline_title">One title per line</string>
-    <string name="onboarding_separator_newline_desc">Splits on new lines only, keeping commas inside titles. Leading -, *, and bullet marks are trimmed.</string>
+    <string name="onboarding_separator_newline_desc">Only a new line starts a new song, so titles can contain commas.</string>
     <string name="onboarding_separator_comma_title">Comma-separated</string>
-    <string name="onboarding_separator_comma_desc">Splits on commas, semicolons, and new lines. Leading -, *, and bullet marks are trimmed.</string>
-    <string name="onboarding_separator_preview_label">Live example</string>
+    <string name="onboarding_separator_comma_desc">For lists written in one line, like “song A, song B”.</string>
+    <string name="onboarding_separator_preview_label">Example</string>
     <plurals name="onboarding_separator_preview_count">
         <item quantity="one">%1$d search</item>
         <item quantity="other">%1$d searches</item>
     </plurals>
 
     <!-- Step 3: YouTube API key -->
-    <string name="onboarding_key_eyebrow">YouTube API</string>
+    <string name="onboarding_key_eyebrow">YouTube search</string>
     <string name="onboarding_key_title">Add a YouTube API key</string>
-    <string name="onboarding_key_subtitle_missing">Searching needs your own YouTube Data API v3 key. It is free from Google. You can also look around first and add it later.</string>
+    <string name="onboarding_key_subtitle_missing">YouTube needs a free key from Google before the app can search. You can skip this and add it later.</string>
     <plurals name="onboarding_key_subtitle_present">
         <item quantity="one">%1$d API key is already saved. Add another to increase daily quota, or continue.</item>
         <item quantity="other">%1$d API keys are already saved. Add another to increase daily quota, or continue.</item>
@@ -41,7 +41,7 @@
     <string name="onboarding_key_name_placeholder">My YouTube project</string>
     <string name="onboarding_key_name_helper">Optional label if you add more than one key.</string>
     <string name="onboarding_key_value_label">API key</string>
-    <string name="onboarding_key_value_placeholder">Paste YouTube Data API v3 key</string>
+    <string name="onboarding_key_value_placeholder">Paste your key</string>
     <string name="onboarding_key_value_helper">Saved only on this device.</string>
     <string name="onboarding_key_error_spaces">Remove spaces from the API key.</string>
     <string name="onboarding_key_default_name">My API key</string>
@@ -62,14 +62,14 @@
     <string name="onboarding_key_saved_badge">Saved</string>
 
     <!-- Step 4: Ready -->
-    <string name="onboarding_ready_eyebrow">Ready</string>
+    <string name="onboarding_ready_eyebrow">Summary</string>
     <string name="onboarding_ready_title">Ready to search</string>
     <string name="onboarding_ready_subtitle">Paste or import a song list on the home screen to start searching.</string>
-    <string name="onboarding_unfinished_title">Ready to explore</string>
-    <string name="onboarding_unfinished_subtitle">You can build lists and review local files now. Add a YouTube API key from the home screen before searching.</string>
-    <string name="onboarding_summary_separator">List separator</string>
-    <string name="onboarding_summary_keys">YouTube API keys</string>
-    <string name="onboarding_summary_keys_none">None yet (add on home screen)</string>
+    <string name="onboarding_unfinished_title">Add a key before you search</string>
+    <string name="onboarding_unfinished_subtitle">You can already build lists and review videos on this phone. Add the YouTube key from API keys on the home screen.</string>
+    <string name="onboarding_summary_separator">Lists split by</string>
+    <string name="onboarding_summary_keys">YouTube key</string>
+    <string name="onboarding_summary_keys_none">Not added yet</string>
     <plurals name="onboarding_summary_keys_saved">
         <item quantity="one">%1$d key ready</item>
         <item quantity="other">%1$d keys ready</item>

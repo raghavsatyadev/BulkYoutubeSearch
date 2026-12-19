@@ -275,7 +275,7 @@ private fun readyStep(
             } else {
               res.getString(R.string.onboarding_summary_keys_none)
             },
-          icon = if (hasKeys) OnboardingIcons.Check else OnboardingIcons.Warning,
+          icon = OnboardingIcons.Check.takeIf { hasKeys },
         ),
       ),
     primaryActionLabel = res.getString(R.string.onboarding_ready_cta),
