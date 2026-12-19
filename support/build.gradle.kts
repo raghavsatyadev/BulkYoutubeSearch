@@ -167,7 +167,8 @@ dependencies {
   implementation(appkit.play.services.ads)
 
   // Room
-  implementation(appkit.bundles.room.mp)
+  implementation(appkit.appkit.encrypted.database)
+  implementation(appkit.room3.runtime.mp)
   ksp(appkit.room3.compiler.mp)
 
   // WorkManager
@@ -183,6 +184,7 @@ dependencies {
   testImplementation(appkit.junit.jupiter)
   androidTestImplementation(appkit.androidx.junit)
   androidTestImplementation(appkit.room3.testing)
+  androidTestImplementation(appkit.room.sqlite.bundled.mp)
   androidTestImplementation(appkit.androidx.rules)
   androidTestImplementation(appkit.androidx.runner)
   androidTestImplementation(appkit.androidx.test.core)

@@ -59,7 +59,7 @@ The latest release can be older than `master`, so it may not yet include everyth
 - The app shows Google AdMob banner ads. Where the law requires it, you are asked for consent first; the privacy policy and ad choices are in the menu on the home screen. See the [privacy policy](https://raghavsatyadev.github.io/projects/bys/privacy/).
 - **Internet:** YouTube searches, playback, and ads.
 - **Install and delete apps (GitHub APK only):** lets the app update itself from GitHub Releases.
-- Your API keys are stored on the device. Crash logs are optional and stay on the device.
+- Your API keys and found songs are stored on the device. The found songs database is encrypted. Crash logs are optional and stay on the device.
 
 ---
 
