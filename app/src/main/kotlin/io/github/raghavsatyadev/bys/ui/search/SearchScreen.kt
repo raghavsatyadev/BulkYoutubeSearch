@@ -198,7 +198,7 @@ fun SearchScreenContent(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
           Button(
             onClick = onSearch,
-            enabled = selectedFile != null && !oneTimeRunning,
+            enabled = (selectedFile != null || remainingCount > 0L) && !oneTimeRunning,
             shapes = ButtonDefaults.shapes(),
           ) {
             Icon(

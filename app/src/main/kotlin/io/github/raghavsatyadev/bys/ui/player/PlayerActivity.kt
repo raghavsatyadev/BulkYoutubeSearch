@@ -112,7 +112,7 @@ class PlayerActivity : ComponentActivity() {
         WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
       controller.hide(WindowInsetsCompat.Type.systemBars())
     } else {
-      requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+      requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
       controller.show(WindowInsetsCompat.Type.systemBars())
     }
   }
@@ -173,7 +173,7 @@ class PlayerActivity : ComponentActivity() {
               view.initialize(
                 object : AbstractYouTubePlayerListener() {
                   override fun onReady(youTubePlayer: YouTubePlayer) {
-                    youTubePlayer.loadVideo(song.link.replace(YOUTUBE_LINK, ""), 0f)
+                    youTubePlayer.loadVideo(extractYouTubeVideoId(song.link), 0f)
                   }
                 },
                 IFramePlayerOptions.Builder(context).controls(1).fullscreen(1).build(),
@@ -207,10 +207,18 @@ class PlayerActivity : ComponentActivity() {
 
   override fun onUserLeaveHint() {
     super.onUserLeaveHint()
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-      enterPictureInPictureMode(
-        PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9)).build()
-      )
+    if (
+      Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+        packageManager.hasSystemFeature(
+          android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE
+        ) &&
+        !isInPictureInPictureMode
+    ) {
+      runCatching {
+        enterPictureInPictureMode(
+          PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9)).build()
+        )
+      }
     }
   }
 
@@ -362,4 +370,24 @@ private fun PreviewPlayerScreenFullscreen() {
       onEnterFullscreen = {},
     )
   }
+}
+
+/**
+ * Extracts the 11-character YouTube video id from watch, youtu.be, shorts, or embed URLs, stripping
+ * extra query parameters like `&t=` or `&list=`.
+ */
+internal fun extractYouTubeVideoId(raw: String): String {
+  val trimmed = raw.trim()
+  if (trimmed.isEmpty()) return ""
+  val patterns =
+    listOf(
+      Regex("""[?&]v=([A-Za-z0-9_-]{6,})"""),
+      Regex("""youtu\.be/([A-Za-z0-9_-]{6,})"""),
+      Regex("""/(?:shorts|embed|live)/([A-Za-z0-9_-]{6,})"""),
+    )
+  for (regex in patterns) {
+    val match = regex.find(trimmed)
+    if (match != null) return match.groupValues[1]
+  }
+  return trimmed.removePrefix(YOUTUBE_LINK).substringBefore('&').substringBefore('?')
 }

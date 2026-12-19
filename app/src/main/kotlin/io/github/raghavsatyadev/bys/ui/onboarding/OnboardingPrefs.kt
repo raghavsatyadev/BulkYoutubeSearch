@@ -24,7 +24,7 @@ enum class BulkSeparatorMode(val id: String, val label: String, val shortLabel: 
       when (this) {
         SMART -> raw.split('\n', '\r', ',', ';')
         NEWLINE_ONLY -> raw.split('\n', '\r')
-        COMMA_ONLY -> raw.split(',', ';', '\n', '\r')
+        COMMA_ONLY -> raw.split(',', ';')
       }
     return parts
       .map { it.trim().trimStart('-', '*', '•', ' ').trim() }
@@ -36,7 +36,7 @@ enum class BulkSeparatorMode(val id: String, val label: String, val shortLabel: 
     when (this) {
       SMART -> text.contains('\n') || text.contains(',') || text.contains(';')
       NEWLINE_ONLY -> text.contains('\n')
-      COMMA_ONLY -> text.contains(',') || text.contains(';') || text.contains('\n')
+      COMMA_ONLY -> text.contains(',') || text.contains(';')
     }
 
   fun next(): BulkSeparatorMode = entries[(ordinal + 1) % entries.size]

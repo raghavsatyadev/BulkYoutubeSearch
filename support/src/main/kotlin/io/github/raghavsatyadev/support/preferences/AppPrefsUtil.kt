@@ -29,8 +29,16 @@ object AppPrefsUtil {
   }
 
   suspend fun addKeyDetail(appName: String, key: String) {
+    val trimmedKey = key.trim()
+    if (trimmedKey.isEmpty()) return
     val apiKeyDetails = getAllKeyDetails()
-    apiKeyDetails.add(APIKeyDetail(appName, key, 0L))
+    val idx = apiKeyDetails.indexOfFirst { it.key == trimmedKey }
+    if (idx >= 0) {
+      val existing = apiKeyDetails[idx]
+      apiKeyDetails[idx] = existing.copy(appName = appName.trim().ifEmpty { existing.appName })
+    } else {
+      apiKeyDetails.add(APIKeyDetail(appName.trim(), trimmedKey, 0L))
+    }
     saveAllKeyDetail(apiKeyDetails)
   }
 

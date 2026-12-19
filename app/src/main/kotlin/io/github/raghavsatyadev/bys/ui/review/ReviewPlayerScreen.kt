@@ -58,7 +58,6 @@ import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.listeners.Abs
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.options.IFramePlayerOptions
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.views.YouTubePlayerView
 import io.github.raghavsatyadev.bys.R
-import io.github.raghavsatyadev.support.Constants.Other.YOUTUBE_LINK
 import io.github.raghavsatyadev.support.models.db.song_review.ReviewVerdict
 
 /**
@@ -122,7 +121,8 @@ fun ReviewPlayerScreen(viewModel: ReviewViewModel, startKey: String, onBack: () 
     },
     youTubeVideo = { frameModifier ->
       YouTubeVideo(
-        videoId = item?.song?.link?.replace(YOUTUBE_LINK, "").orEmpty(),
+        videoId =
+          io.github.raghavsatyadev.bys.ui.player.extractYouTubeVideoId(item?.song?.link.orEmpty()),
         modifier = frameModifier,
         onPlayer = { youTube = it },
         onPlayingChange = { youTubePlaying = it },

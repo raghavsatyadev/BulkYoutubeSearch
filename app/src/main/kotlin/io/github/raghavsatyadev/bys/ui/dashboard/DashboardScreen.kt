@@ -191,8 +191,8 @@ fun DashboardScreenContent(
     ) {
       Column(
         modifier =
-          Modifier.fillMaxSize()
-            .widthIn(max = 680.dp)
+          Modifier.widthIn(max = 680.dp)
+            .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),

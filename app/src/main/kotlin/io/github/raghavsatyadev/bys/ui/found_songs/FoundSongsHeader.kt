@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -122,7 +123,7 @@ private fun CompactSearchField(
   BasicTextField(
     value = query,
     onValueChange = onQueryChange,
-    modifier = modifier.height(40.dp).onFocusChanged { onFocusChange(it.isFocused) },
+    modifier = modifier.heightIn(min = 48.dp).onFocusChanged { onFocusChange(it.isFocused) },
     singleLine = true,
     textStyle = textStyle.copy(color = colors.onSurface),
     cursorBrush = SolidColor(colors.primary),

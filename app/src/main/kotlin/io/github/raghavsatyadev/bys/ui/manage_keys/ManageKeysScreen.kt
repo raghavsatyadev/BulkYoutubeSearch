@@ -173,7 +173,7 @@ fun ManageKeysScreenContent(
           // One segmented group: rows meet with a hairline gap and share the outer corners.
           verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-          itemsIndexed(keys, key = { _, key -> key.key }) { index, key ->
+          itemsIndexed(keys, key = { index, key -> "${key.key}-$index" }) { index, key ->
             KeyCard(
               key = key,
               nowMillis = nowMillis,

@@ -142,8 +142,16 @@ class ReviewViewModel : ViewModel() {
    * (after a reinstall), then saves a fresh backup and indexes the videos.
    */
   fun onFolderPicked(uri: Uri) {
-    val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-    runCatching { app.contentResolver.takePersistableUriPermission(uri, flags) }
+    val rwFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+    runCatching { app.contentResolver.takePersistableUriPermission(uri, rwFlags) }
+      .onFailure {
+        runCatching {
+          app.contentResolver.takePersistableUriPermission(
+            uri,
+            Intent.FLAG_GRANT_READ_URI_PERMISSION,
+          )
+        }
+      }
     viewModelScope.launch {
       // Restore before anything writes, so an empty database never replaces the backup.
       val restored = runCatching { DbBackup.restore(app, uri) }.getOrDefault(0)

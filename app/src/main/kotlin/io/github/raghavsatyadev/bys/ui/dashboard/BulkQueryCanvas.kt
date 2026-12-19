@@ -250,10 +250,12 @@ internal fun BulkQueryCanvas(
                   painterResource(R.drawable.ic_close),
                   contentDescription = stringResource(R.string.remove_query_cd, query),
                   modifier =
-                    Modifier.size(16.dp).clickable {
-                      queries = queries - query
-                      haptic.performHapticFeedback(HapticFeedbackType.Reject)
-                    },
+                    Modifier.size(32.dp)
+                      .clickable {
+                        queries = queries - query
+                        haptic.performHapticFeedback(HapticFeedbackType.Reject)
+                      }
+                      .padding(8.dp),
                 )
               },
               colors =
@@ -314,7 +316,7 @@ internal fun BulkQueryCanvas(
             draft = ""
           }
         },
-        enabled = pendingTotal > 0,
+        enabled = pendingTotal > 0 && keysCount > 0,
         shapes = ButtonDefaults.shapes(),
         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
       ) {

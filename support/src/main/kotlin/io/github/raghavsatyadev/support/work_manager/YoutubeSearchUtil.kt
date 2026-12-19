@@ -23,7 +23,7 @@ import kotlinx.coroutines.flow.first
 import org.json.JSONArray
 
 object YoutubeSearchUtil {
-  private var apiKeys: ArrayList<APIKeyDetail> = ArrayList()
+  @Volatile private var apiKeys: ArrayList<APIKeyDetail> = ArrayList()
 
   private val parentFile =
     StorageUtils.getFileWithoutCreating(Constants.FileNames.PARENT_FOLDER_NAME)
@@ -110,9 +110,10 @@ object YoutubeSearchUtil {
         it.publishedAt.isEmpty() && it.link.startsWith(YOUTUBE_LINK)
       }
     if (missing.isEmpty()) return
-    setupAPIKeys()
+    val keys = loadAvailableApiKeys()
     for (chunk in missing.chunked(VIDEOS_PER_CALL)) {
-      val dates = fetchPublishDates(chunk.map { it.link.removePrefix(YOUTUBE_LINK) }) ?: return
+      val dates =
+        fetchPublishDates(chunk.map { it.link.removePrefix(YOUTUBE_LINK) }, keys) ?: return
       val updated = chunk.mapNotNull { song ->
         dates[song.link.removePrefix(YOUTUBE_LINK)]?.let { song.apply { publishedAt = it } }
       }
@@ -120,16 +121,19 @@ object YoutubeSearchUtil {
     }
   }
 
-  private suspend fun fetchPublishDates(videoIds: List<String>): Map<String, String>? {
-    if (apiKeys.isEmpty()) return null
-    val keyDetail = Randoms.selectRandomElement(*apiKeys.toTypedArray())
+  private suspend fun fetchPublishDates(
+    videoIds: List<String>,
+    keys: MutableList<APIKeyDetail>,
+  ): Map<String, String>? {
+    if (keys.isEmpty()) return null
+    val keyDetail = Randoms.selectRandomElement(*keys.toTypedArray())
     return try {
       APIs.videoPublishDates(videoIds, keyDetail.key)
     } catch (e: Exception) {
       if (e.isQuotaSpent()) {
         AppPrefsUtil.saveKeyDetail(keyDetail, System.currentTimeMillis())
-        apiKeys.remove(keyDetail)
-        fetchPublishDates(videoIds)
+        keys.remove(keyDetail)
+        fetchPublishDates(videoIds, keys)
       } else {
         null
       }
@@ -139,8 +143,12 @@ object YoutubeSearchUtil {
   private const val VIDEOS_PER_CALL = 50
 
   private suspend fun setupAPIKeys() {
-    val expiredKeyDetails = AppPrefsUtil.getNonExpiredKeyDetails()
-    apiKeys = expiredKeyDetails.ifEmpty { buildKeysFromJson() }
+    apiKeys = loadAvailableApiKeys()
+  }
+
+  private suspend fun loadAvailableApiKeys(): ArrayList<APIKeyDetail> {
+    val available = AppPrefsUtil.getNonExpiredKeyDetails()
+    return available.ifEmpty { buildKeysFromJson() }
   }
 
   private suspend fun buildKeysFromJson(): java.util.ArrayList<APIKeyDetail> {
@@ -151,7 +159,8 @@ object YoutubeSearchUtil {
       val keyDetail = jsonKeyDetails.getJSONObject(i)
       val key = keyDetail.getString("key")
       val appName = keyDetail.getString("name")
-      apiKeyDetails.add(APIKeyDetail(appName, key, System.currentTimeMillis()))
+      // Seed with expiry = 0L so freshly seeded built-in keys are immediately usable.
+      apiKeyDetails.add(APIKeyDetail(appName, key, 0L))
     }
     // Keep user-added keys stored alongside the built-in ones.
     val userKeyDetails =

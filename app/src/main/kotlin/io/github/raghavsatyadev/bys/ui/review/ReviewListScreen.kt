@@ -186,7 +186,9 @@ fun ReviewListScreenContent(
             Modifier.clickable(onClick = onPickFolder).padding(horizontal = 16.dp, vertical = 4.dp),
         )
       }
-      FilterRow(selected = filter, onSelect = onFilterSelect)
+      if (!visibleItems.isNullOrEmpty() || filter != ReviewFilter.ALL) {
+        FilterRow(selected = filter, onSelect = onFilterSelect)
+      }
       when {
         visibleItems == null -> Unit
         visibleItems.isEmpty() ->
@@ -203,7 +205,11 @@ fun ReviewListScreenContent(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
           ) {
-            items(visibleItems, key = { it.key }) { item ->
+            items(
+              count = visibleItems.size,
+              key = { index -> "${index}-${visibleItems[index].key}" },
+            ) { index ->
+              val item = visibleItems[index]
               ReviewRow(
                 item = item,
                 onClick = { onOpenItem(item) },
