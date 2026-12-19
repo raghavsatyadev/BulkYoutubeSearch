@@ -25,7 +25,6 @@
     - {action: "type", value: "Khruangbin Time,"}
     - {action: "press_enter"}
     - {action: "wait", value: "1.5"}
-    - {action: "swipe_up"}
     - {action: "assert_ui_text", value: "songs ready"}
     - {action: "assert_ui_text", value: "Remove Nujabes Feather"}
     - {action: "assert_ui_text", value: "Remove Khruangbin Time"}
