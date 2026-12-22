@@ -28,7 +28,18 @@ internal fun MacrobenchmarkScope.coldStartDashboard() {
   pressHome()
   startActivityAndWait()
   waitForAppForeground("coldStartDashboard")
-  waitForText("Bulk YouTube Search", UI_WAIT_MS)
+  dismissFirstRun()
+}
+
+/**
+ * Leaves the first-run guide and turns down the logs prompt that opens shortly after it; both cover
+ * the app on a fresh install. Fails when the home screen still isn't there, so a blocked run never
+ * ships a profile without the main screens.
+ */
+internal fun MacrobenchmarkScope.dismissFirstRun() {
+  clickOptional(By.pkg(packageName).text("Skip"), UI_WAIT_MS)
+  clickOptional(By.pkg(packageName).text("Not now"), UI_WAIT_MS)
+  check(waitForText("Search in bulk", UI_WAIT_MS)) { "The dashboard never appeared" }
 }
 
 /**

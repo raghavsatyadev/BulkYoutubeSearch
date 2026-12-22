@@ -52,10 +52,10 @@ class BaselineProfileGenerator {
 
   /** Detail / player: open Found Songs, scroll, filter by artist, open the first song. */
   private fun MacrobenchmarkScope.foundSongsJourney() {
-    if (!clickText("Found Songs")) return
+    if (!clickText("found")) return
     scrollMainList()
     if (clickText("Artists")) goBack() // artist filter sheet
-    if (clickOptional(By.pkg(packageName).desc("Sort songs"))) goBack() // sort menu
+    if (clickOptional(By.pkg(packageName).desc("Sort"))) goBack() // sort menu
     // Tap the first song card: it opens PlayerActivity, and back returns here.
     device.click(device.displayWidth / 2, device.displayHeight * 6 / 10)
     device.waitForIdle()
@@ -65,11 +65,11 @@ class BaselineProfileGenerator {
 
   /** Search / filter: the bulk-query canvas and the API key list. */
   private fun MacrobenchmarkScope.searchAndKeysJourney() {
-    if (clickText("Search Songs")) {
+    if (clickText("Queue")) {
       scrollMainList(repetitions = 1)
       goBack()
     }
-    if (clickText("Manage API keys")) {
+    if (clickText("API keys")) {
       scrollMainList(repetitions = 1)
       goBack()
     }
@@ -77,7 +77,7 @@ class BaselineProfileGenerator {
 
   /** Review: the list and its filter chips. */
   private fun MacrobenchmarkScope.reviewJourney() {
-    if (!clickText("Review songs")) return
+    if (!clickText("Review")) return
     clickText("Not reviewed")
     clickText("All")
     scrollMainList(repetitions = 1)
