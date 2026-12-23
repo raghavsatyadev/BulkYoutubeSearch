@@ -57,6 +57,14 @@
     <string name="select_file_hint">A JSON list of song names, or an exported links file</string>
     <string name="search_now_status">Searching now</string>
     <string name="daily_search_status">Daily search</string>
+    <string name="search_waiting_network">Waiting for connection</string>
+    <string name="search_add_api_key_cta">Add an API key</string>
+    <string name="search_error_quota">Daily quota used up</string>
+    <string name="search_error_bad_key">API key is invalid or blocked</string>
+    <string name="search_error_rate_limited">Too many requests. Try again later.</string>
+    <string name="search_error_network">No internet connection</string>
+    <string name="search_error_service">YouTube could not search some songs. Try again later.</string>
+    <string name="search_error_no_keys">Add an API key to search</string>
     <string name="share_hint">Exports every found song with its link as JSON</string>
     <string name="invalid_file_title">Unable to read this file</string>
     <string name="song_removed">Song removed</string>
@@ -77,6 +85,13 @@
         <item quantity="one">%1$d song left to find</item>
         <item quantity="other">%1$d songs left to find</item>
     </plurals>
+    <plurals name="songs_stopped_title">
+        <item quantity="one">%1$d song stopped after %2$d empty tries</item>
+        <item quantity="other">%1$d songs stopped after %2$d empty tries</item>
+    </plurals>
+    <string name="songs_stopped_hint">Daily automatic search stopped for these songs. Tap Retry to search them again.</string>
+    <string name="retry_stopped_songs">Retry</string>
+    <string name="stopped_badge">%1$d stopped</string>
     <plurals name="keys_count">
         <item quantity="one">%1$d API key</item>
         <item quantity="other">%1$d API keys</item>
@@ -126,6 +141,10 @@
     <string name="review_filter_rejected">Rejected</string>
     <string name="review_empty_title">Nothing here</string>
     <string name="review_empty_hint">No songs fit this filter. Pick another filter to see your other songs.</string>
+    <string name="review_show_all">Show all</string>
+    <string name="review_show_controls">Show video controls</string>
+    <string name="review_hide_controls">Hide video controls</string>
+    <string name="field_required">Required</string>
     <string name="review_no_local">No file</string>
     <string name="review_position">%1$d of %2$d</string>
     <string name="review_youtube">YouTube</string>
@@ -147,6 +166,9 @@
     <string name="review_backup_empty">Nothing to back up yet: no reviews</string>
     <string name="review_backup_failed">Backup failed</string>
     <string name="review_backup_no_folder">Pick the videos folder first</string>
+    <string name="review_backup_damaged">Backup file was damaged and renamed. Starting a fresh backup.</string>
+    <string name="review_backup_read_error">Could not read the backup. Nothing was changed.</string>
+    <string name="error_create_file">Could not create the file</string>
     <!-- Settings and privacy -->
     <string name="settings_and_privacy">Settings and privacy</string>
     <string name="open_found_videos">Open found videos</string>

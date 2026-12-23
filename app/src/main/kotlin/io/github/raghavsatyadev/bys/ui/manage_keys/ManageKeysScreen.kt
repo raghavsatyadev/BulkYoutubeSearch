@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -39,6 +41,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,6 +50,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -69,17 +73,20 @@ import io.github.raghavsatyadev.bys.ui.theme.AppTheme
 import io.github.raghavsatyadev.support.extensions.DateExtensions.formatMillisToDate
 import io.github.raghavsatyadev.support.extensions.ImplicitIntentExtensions.copyToClipboard
 import io.github.raghavsatyadev.support.models.general.APIKeyDetail
+import io.github.raghavsatyadev.support.preferences.AppPrefsUtil
 import kotlinx.coroutines.launch
 
 @Composable
 fun ManageKeysScreen(viewModel: AppViewModel, onBack: () -> Unit) {
   val keys by viewModel.keys.collectAsStateWithLifecycle()
+  val pendingApiKey = viewModel.pendingApiKey
+  val deleting by viewModel.deletingApiKey.collectAsStateWithLifecycle()
   val context = LocalContext.current
   val haptic = LocalHapticFeedback.current
   val snackbar = remember { SnackbarHostState() }
   val scope = rememberCoroutineScope()
-  var adding by remember { mutableStateOf(false) }
-  var deleting by remember { mutableStateOf<APIKeyDetail?>(null) }
+  var adding by rememberSaveable { mutableStateOf(false) }
+  var addName by rememberSaveable { mutableStateOf("") }
   val copied = stringResource(R.string.key_copied)
 
   ManageKeysScreenContent(
@@ -91,19 +98,29 @@ fun ManageKeysScreen(viewModel: AppViewModel, onBack: () -> Unit) {
       scope.launch { snackbar.showSnackbar(copied) }
     },
     onOpenAddDialog = { adding = true },
-    onDismissAddDialog = { adding = false },
+    onDismissAddDialog = {
+      adding = false
+      addName = ""
+      viewModel.updatePendingApiKey("")
+    },
     onAddKey = { name, key ->
       viewModel.addKey(name, key)
       adding = false
+      addName = ""
+      viewModel.updatePendingApiKey("")
     },
-    onRequestDeleteKey = { deleting = it },
-    onDismissDeleteDialog = { deleting = null },
+    onRequestDeleteKey = viewModel::setDeletingApiKey,
+    onDismissDeleteDialog = { viewModel.setDeletingApiKey(null) },
     onConfirmDeleteKey = { key ->
       haptic.performHapticFeedback(HapticFeedbackType.Reject)
       viewModel.deleteKey(key.key)
-      deleting = null
+      viewModel.setDeletingApiKey(null)
     },
     showAddDialog = adding,
+    addKeyName = addName,
+    onAddKeyNameChange = { addName = it },
+    addKeyValue = pendingApiKey,
+    onAddKeyValueChange = viewModel::updatePendingApiKey,
     keyPendingDelete = deleting,
     snackbarHostState = snackbar,
   )
@@ -122,11 +139,16 @@ fun ManageKeysScreenContent(
   onConfirmDeleteKey: (APIKeyDetail) -> Unit,
   modifier: Modifier = Modifier,
   showAddDialog: Boolean = false,
+  addKeyName: String = "",
+  onAddKeyNameChange: (String) -> Unit = {},
+  addKeyValue: String = "",
+  onAddKeyValueChange: (String) -> Unit = {},
   keyPendingDelete: APIKeyDetail? = null,
   snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
   nowMillis: Long = System.currentTimeMillis(),
 ) {
   val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+  val layoutDirection = LocalLayoutDirection.current
 
   Scaffold(
     modifier = modifier.nestedScroll(scroll.nestedScrollConnection),
@@ -165,8 +187,8 @@ fun ManageKeysScreenContent(
           modifier = Modifier.fillMaxSize(),
           contentPadding =
             PaddingValues(
-              start = 16.dp,
-              end = 16.dp,
+              start = padding.calculateStartPadding(layoutDirection) + 16.dp,
+              end = padding.calculateEndPadding(layoutDirection) + 16.dp,
               top = padding.calculateTopPadding() + 8.dp,
               bottom = padding.calculateBottomPadding() + 96.dp,
             ),
@@ -194,7 +216,14 @@ fun ManageKeysScreenContent(
   }
 
   if (showAddDialog) {
-    AddKeyDialog(onDismiss = onDismissAddDialog, onAdd = onAddKey)
+    AddKeyDialog(
+      name = addKeyName,
+      onNameChange = onAddKeyNameChange,
+      key = addKeyValue,
+      onKeyChange = onAddKeyValueChange,
+      onDismiss = onDismissAddDialog,
+      onAdd = onAddKey,
+    )
   }
   keyPendingDelete?.let { key ->
     AlertDialog(
@@ -286,9 +315,9 @@ private fun KeyCard(
   onCopy: () -> Unit,
   onDelete: () -> Unit,
 ) {
-  // A key that hit its daily quota is marked with that time and is usable again a day later.
-  val resetAt = key.expiry + DAY_MILLIS
-  val expired = key.expiry > 0 && resetAt > nowMillis
+  // YouTube daily quota resets at midnight Pacific time (America/Los_Angeles).
+  val resetAt = AppPrefsUtil.nextQuotaResetMillis(key.expiry)
+  val expired = AppPrefsUtil.isKeyQuotaExhausted(key.expiry, nowMillis)
   Card(
     modifier = modifier.fillMaxWidth(),
     shape = shape,
@@ -317,7 +346,7 @@ private fun KeyCard(
           if (expired)
             stringResource(
               R.string.key_exhausted_on,
-              key.expiry.formatMillisToDate("dd MMM, HH:mm"),
+              resetAt.formatMillisToDate("dd MMM, HH:mm"),
             )
           else stringResource(R.string.key_ready),
           style = MaterialTheme.typography.bodySmall,
@@ -377,10 +406,17 @@ private fun KeyCard(
 }
 
 @Composable
-private fun AddKeyDialog(onDismiss: () -> Unit, onAdd: (String, String) -> Unit) {
-  var name by remember { mutableStateOf("") }
-  var key by remember { mutableStateOf("") }
-  var tried by remember { mutableStateOf(false) }
+private fun AddKeyDialog(
+  name: String,
+  onNameChange: (String) -> Unit,
+  key: String,
+  onKeyChange: (String) -> Unit,
+  onDismiss: () -> Unit,
+  onAdd: (String, String) -> Unit,
+) {
+  var tried by rememberSaveable { mutableStateOf(false) }
+  val nameError = tried && name.isBlank()
+  val keyError = tried && key.isBlank()
   AlertDialog(
     modifier = Modifier.padding(horizontal = 16.dp).widthIn(max = 520.dp).fillMaxWidth(),
     properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -390,16 +426,26 @@ private fun AddKeyDialog(onDismiss: () -> Unit, onAdd: (String, String) -> Unit)
       Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         OutlinedTextField(
           value = name,
-          onValueChange = { name = it },
+          onValueChange = onNameChange,
+          modifier = Modifier.fillMaxWidth(),
           label = { Text(stringResource(R.string.key_app_name)) },
-          isError = tried && name.isBlank(),
+          isError = nameError,
+          supportingText =
+            if (nameError) {
+              { Text(stringResource(R.string.field_required)) }
+            } else null,
           singleLine = true,
         )
         OutlinedTextField(
           value = key,
-          onValueChange = { key = it },
+          onValueChange = onKeyChange,
+          modifier = Modifier.fillMaxWidth(),
           label = { Text(stringResource(R.string.api_key_hint)) },
-          isError = tried && key.isBlank(),
+          isError = keyError,
+          supportingText =
+            if (keyError) {
+              { Text(stringResource(R.string.field_required)) }
+            } else null,
           singleLine = true,
         )
       }
@@ -422,5 +468,3 @@ private fun AddKeyDialog(onDismiss: () -> Unit, onAdd: (String, String) -> Unit)
     },
   )
 }
-
-private const val DAY_MILLIS = 24L * 60 * 60 * 1000

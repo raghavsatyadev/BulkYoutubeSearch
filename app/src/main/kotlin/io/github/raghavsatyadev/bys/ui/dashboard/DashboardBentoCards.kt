@@ -56,6 +56,7 @@ internal fun CompactLibrarySummaryStrip(
   onFoundClick: () -> Unit,
   onRemainingClick: () -> Unit,
   modifier: Modifier = Modifier,
+  stopped: Long = 0L,
 ) {
   val scheme = MaterialTheme.colorScheme
   val total = found + remaining
@@ -80,7 +81,12 @@ internal fun CompactLibrarySummaryStrip(
         painter = painterResource(R.drawable.ic_search),
         container = scheme.surfaceContainerHigh,
         onContainer = scheme.onSurface,
-        badge = if (searching) stringResource(R.string.searching_now) else null,
+        badge =
+          when {
+            searching -> stringResource(R.string.searching_now)
+            stopped > 0L -> stringResource(R.string.stopped_badge, stopped.toInt())
+            else -> null
+          },
         onClick = onRemainingClick,
         modifier = Modifier.weight(1f).fillMaxHeight().sharedContainer(REMAINING_CONTAINER),
       )

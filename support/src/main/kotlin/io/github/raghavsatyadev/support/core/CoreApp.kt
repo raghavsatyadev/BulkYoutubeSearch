@@ -90,7 +90,7 @@ class CoreApp : Application(), CoroutineScope {
             .maxSizeBytes(5 * 1024 * 1024)
             .build()
         }
-        .logger(DebugLogger())
+        .apply { if (BuildConfig.DEBUG) logger(DebugLogger()) }
         .build()
     }
   }

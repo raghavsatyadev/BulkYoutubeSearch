@@ -28,11 +28,13 @@ import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
@@ -97,19 +99,24 @@ fun AdBanner(modifier: Modifier = Modifier) {
   if (!canShowAds || videoInPip) return
   // Preload one interstitial for the next action that shows one.
   LaunchedEffect(activity) { activity.loadInterstitialAd() }
-  AndroidView(
-    // Opaque down to the screen edge: lists scroll under the bottom bar and would show through.
-    modifier =
-      modifier
-        .fillMaxWidth()
-        .background(MaterialTheme.colorScheme.background)
-        .navigationBarsPadding(),
-    factory = { context -> FrameLayout(context).also { AdUtil.loadBannerAd(activity, it) } },
-    onRelease = { frame ->
-      (frame.getChildAt(0) as? AdView)?.destroy()
-      frame.removeAllViews()
-    },
-  )
+  val config = LocalConfiguration.current
+  // Reload the adaptive banner on orientation or width changes, since MainActivity is not
+  // recreated.
+  key(config.orientation, config.screenWidthDp) {
+    AndroidView(
+      // Opaque down to the screen edge: lists scroll under the bottom bar and would show through.
+      modifier =
+        modifier
+          .fillMaxWidth()
+          .background(MaterialTheme.colorScheme.background)
+          .navigationBarsPadding(),
+      factory = { context -> FrameLayout(context).also { AdUtil.loadBannerAd(activity, it) } },
+      onRelease = { frame ->
+        (frame.getChildAt(0) as? AdView)?.destroy()
+        frame.removeAllViews()
+      },
+    )
+  }
 }
 
 /**
@@ -170,7 +177,13 @@ private fun StatusPillPreview() {
 
 /** A friendly empty list: a shape, a title and a hint. */
 @Composable
-fun EmptyState(painter: Painter, title: String, hint: String, modifier: Modifier = Modifier) {
+fun EmptyState(
+  painter: Painter,
+  title: String,
+  hint: String,
+  modifier: Modifier = Modifier,
+  action: (@Composable () -> Unit)? = null,
+) {
   Column(
     modifier = modifier.fillMaxWidth().padding(32.dp),
     horizontalAlignment = Alignment.CenterHorizontally,
@@ -190,5 +203,6 @@ fun EmptyState(painter: Painter, title: String, hint: String, modifier: Modifier
       color = MaterialTheme.colorScheme.onSurfaceVariant,
       textAlign = TextAlign.Center,
     )
+    action?.invoke()
   }
 }

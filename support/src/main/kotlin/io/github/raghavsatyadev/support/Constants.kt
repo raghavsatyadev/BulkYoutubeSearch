@@ -19,7 +19,8 @@ object Constants {
   object DB {
     const val NAME = "bys_encrypted.db"
     const val PLAIN_NAME = "BYS"
-    const val VERSION = 4
+    const val VERSION = 5
+    const val MAX_EMPTY_SEARCHES = 3
 
     object Tables {
       const val SONG_DETAIL_TABLE = "song_detail"
@@ -28,6 +29,7 @@ object Constants {
       const val SONG_DETAIL_OLD_TITLE = "oldTitle"
       const val SONG_DETAIL_LINK = "link"
       const val SONG_DETAIL_PUBLISHED_AT = "publishedAt"
+      const val SONG_DETAIL_EMPTY_SEARCH_COUNT = "emptySearchCount"
 
       const val SONG_REVIEW_TABLE = "song_review"
     }

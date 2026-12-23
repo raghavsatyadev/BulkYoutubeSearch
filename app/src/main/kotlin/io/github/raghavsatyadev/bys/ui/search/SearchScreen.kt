@@ -1,4 +1,8 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(
+  ExperimentalLayoutApi::class,
+  ExperimentalMaterial3Api::class,
+  ExperimentalMaterial3ExpressiveApi::class,
+)
 
 package io.github.raghavsatyadev.bys.ui.search
 
@@ -7,15 +11,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -26,14 +28,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -43,9 +41,8 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -63,13 +60,12 @@ import io.github.raghavsatyadev.bys.R
 import io.github.raghavsatyadev.bys.ui.AppViewModel
 import io.github.raghavsatyadev.bys.ui.components.AdBanner
 import io.github.raghavsatyadev.bys.ui.components.AppTopBar
-import io.github.raghavsatyadev.bys.ui.components.ShapeIcon
 import io.github.raghavsatyadev.bys.ui.components.StatusPill
 import io.github.raghavsatyadev.bys.ui.theme.AppTheme
 import io.github.raghavsatyadev.support.JsonFilePicker
 import io.github.raghavsatyadev.support.extensions.ImplicitIntentExtensions.shareFile
 import io.github.raghavsatyadev.support.extensions.ads.AdExtensions.showInterstitialAd
-import io.github.raghavsatyadev.support.getFileNameFromUri
+import io.github.raghavsatyadev.support.work_manager.SearchStopReason
 
 @Composable
 fun SearchScreen(viewModel: AppViewModel, onBack: () -> Unit, onManageKeys: () -> Unit) {
@@ -77,18 +73,20 @@ fun SearchScreen(viewModel: AppViewModel, onBack: () -> Unit, onManageKeys: () -
   val activity = context as? ComponentActivity
   val haptic = LocalHapticFeedback.current
   val selectedFile by viewModel.selectedFile.collectAsStateWithLifecycle()
+  val foundCount by viewModel.foundCount.collectAsStateWithLifecycle()
   val remaining by viewModel.remainingCount.collectAsStateWithLifecycle()
+  val stopped by viewModel.stoppedCount.collectAsStateWithLifecycle()
   val keys by viewModel.keys.collectAsStateWithLifecycle()
   val oneTime by viewModel.oneTimeRunning.collectAsStateWithLifecycle()
+  val waitingForNetwork by viewModel.oneTimeWaitingForNetwork.collectAsStateWithLifecycle()
+  val stopReason by viewModel.searchStopReason.collectAsStateWithLifecycle()
   val periodic by viewModel.periodicRunning.collectAsStateWithLifecycle()
-  var invalidFile by remember { mutableStateOf(false) }
+  var invalidFile by rememberSaveable { mutableStateOf(false) }
 
   val picker =
     rememberLauncherForActivityResult(JsonFilePicker()) { uri ->
       if (uri != null) {
-        viewModel.onJsonPicked(uri, uri.getFileNameFromUri(context), context.contentResolver) {
-          invalidFile = true
-        }
+        viewModel.onJsonPicked(uri, context.contentResolver) { invalidFile = true }
       }
     }
   // Ads never hold an action back: with no ad ready the action runs at once.
@@ -98,9 +96,13 @@ fun SearchScreen(viewModel: AppViewModel, onBack: () -> Unit, onManageKeys: () -
 
   SearchScreenContent(
     selectedFile = selectedFile,
+    foundCount = foundCount,
     remainingCount = remaining,
+    stoppedCount = stopped,
     keysCount = keys?.size ?: 0,
     oneTimeRunning = oneTime,
+    waitingForNetwork = waitingForNetwork,
+    stopReason = stopReason,
     periodicRunning = periodic,
     invalidFileDialogVisible = invalidFile,
     onBack = onBack,
@@ -108,6 +110,10 @@ fun SearchScreen(viewModel: AppViewModel, onBack: () -> Unit, onManageKeys: () -
     onSearch = {
       haptic.performHapticFeedback(HapticFeedbackType.Confirm)
       withAd { viewModel.searchVideos() }
+    },
+    onRetryStopped = {
+      haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+      withAd { viewModel.retryStoppedSongs() }
     },
     onManageKeys = onManageKeys,
     onShareResults = {
@@ -120,6 +126,7 @@ fun SearchScreen(viewModel: AppViewModel, onBack: () -> Unit, onManageKeys: () -
 @Composable
 fun SearchScreenContent(
   selectedFile: String?,
+  foundCount: Long,
   remainingCount: Long,
   keysCount: Int,
   oneTimeRunning: Boolean,
@@ -132,6 +139,10 @@ fun SearchScreenContent(
   onShareResults: () -> Unit,
   onDismissInvalidFile: () -> Unit,
   modifier: Modifier = Modifier,
+  stoppedCount: Long = 0L,
+  onRetryStopped: () -> Unit = {},
+  waitingForNetwork: Boolean = false,
+  stopReason: SearchStopReason? = null,
 ) {
   val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
@@ -181,35 +192,76 @@ fun SearchScreenContent(
           )
         }
         // Gone when idle: an empty row would still take the column's spacing twice.
-        AnimatedVisibility(visible = oneTimeRunning || periodicRunning) {
-          Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        AnimatedVisibility(visible = oneTimeRunning || waitingForNetwork || periodicRunning) {
+          FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
             WorkStatus(running = oneTimeRunning, label = stringResource(R.string.search_now_status))
+            if (waitingForNetwork) {
+              StatusPill(
+                text = stringResource(R.string.search_waiting_network),
+                container = MaterialTheme.colorScheme.tertiaryContainer,
+                content = MaterialTheme.colorScheme.onTertiaryContainer,
+              )
+            }
             WorkStatus(
               running = periodicRunning,
               label = stringResource(R.string.daily_search_status),
             )
           }
         }
+        searchStopReasonText(stopReason, keysCount)?.let { reason ->
+          Text(
+            text = reason,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.error,
+          )
+        }
+        if (stoppedCount > 0L) {
+          StoppedSongsBanner(
+            stoppedCount = stoppedCount,
+            retryEnabled = !oneTimeRunning && keysCount > 0,
+            onRetry = onRetryStopped,
+          )
+        }
         Text(
           pluralStringResource(R.plurals.keys_count, keysCount, keysCount),
           style = MaterialTheme.typography.bodyMedium,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-          Button(
-            onClick = onSearch,
-            enabled = (selectedFile != null || remainingCount > 0L) && !oneTimeRunning,
-            shapes = ButtonDefaults.shapes(),
-          ) {
-            Icon(
-              painterResource(R.drawable.ic_search),
-              contentDescription = null,
-              modifier = Modifier.size(18.dp),
-            )
-            Text(stringResource(R.string.search), modifier = Modifier.padding(start = 8.dp))
-          }
-          OutlinedButton(onClick = onManageKeys, shapes = ButtonDefaults.shapes()) {
-            Text(stringResource(R.string.manage_keys))
+        FlowRow(
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+          verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          if (keysCount == 0) {
+            Button(onClick = onManageKeys, shapes = ButtonDefaults.shapes()) {
+              Icon(
+                painterResource(R.drawable.ic_key),
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+              )
+              Text(
+                stringResource(R.string.search_add_api_key_cta),
+                modifier = Modifier.padding(start = 8.dp),
+              )
+            }
+          } else {
+            Button(
+              onClick = onSearch,
+              enabled = (selectedFile != null || remainingCount > 0L) && !oneTimeRunning,
+              shapes = ButtonDefaults.shapes(),
+            ) {
+              Icon(
+                painterResource(R.drawable.ic_search),
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+              )
+              Text(stringResource(R.string.search), modifier = Modifier.padding(start = 8.dp))
+            }
+            OutlinedButton(onClick = onManageKeys, shapes = ButtonDefaults.shapes()) {
+              Text(stringResource(R.string.manage_keys))
+            }
           }
         }
       }
@@ -220,7 +272,11 @@ fun SearchScreenContent(
           style = MaterialTheme.typography.bodyMedium,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        FilledTonalButton(onClick = onShareResults, shapes = ButtonDefaults.shapes()) {
+        FilledTonalButton(
+          onClick = onShareResults,
+          enabled = foundCount > 0L,
+          shapes = ButtonDefaults.shapes(),
+        ) {
           Icon(
             painterResource(R.drawable.ic_share),
             contentDescription = null,
@@ -256,13 +312,18 @@ fun SearchScreenContent(
 @Preview(name = "Light - Initial", showBackground = true)
 @Composable
 private fun PreviewSearchScreenInitialLight() {
-  SearchPreview(selectedFile = null, remainingCount = 0L, keysCount = 0)
+  SearchPreview(selectedFile = null, foundCount = 0L, remainingCount = 0L, keysCount = 0)
 }
 
 @Preview(name = "Light - Ready to Search", showBackground = true)
 @Composable
 private fun PreviewSearchScreenReady() {
-  SearchPreview(selectedFile = "roadtrip_playlist.json", remainingCount = 24L, keysCount = 2)
+  SearchPreview(
+    selectedFile = "roadtrip_playlist.json",
+    foundCount = 12L,
+    remainingCount = 24L,
+    keysCount = 2,
+  )
 }
 
 @Preview(
@@ -274,10 +335,23 @@ private fun PreviewSearchScreenReady() {
 private fun PreviewSearchScreenSearchingDark() {
   SearchPreview(
     selectedFile = "wishlist_2026.json",
+    foundCount = 5L,
     remainingCount = 42L,
     keysCount = 3,
     oneTimeRunning = true,
     periodicRunning = true,
+  )
+}
+
+@Preview(name = "Stopped Daily Search", showBackground = true)
+@Composable
+private fun PreviewSearchScreenStopped() {
+  SearchPreview(
+    selectedFile = "roadtrip_playlist.json",
+    foundCount = 12L,
+    remainingCount = 0L,
+    stoppedCount = 3L,
+    keysCount = 2,
   )
 }
 
@@ -286,6 +360,7 @@ private fun PreviewSearchScreenSearchingDark() {
 private fun PreviewSearchScreenInvalidFileDialog() {
   SearchPreview(
     selectedFile = null,
+    foundCount = 0L,
     remainingCount = 10L,
     keysCount = 1,
     invalidFileDialogVisible = true,
@@ -295,8 +370,10 @@ private fun PreviewSearchScreenInvalidFileDialog() {
 @Composable
 private fun SearchPreview(
   selectedFile: String?,
+  foundCount: Long,
   remainingCount: Long,
   keysCount: Int,
+  stoppedCount: Long = 0L,
   oneTimeRunning: Boolean = false,
   periodicRunning: Boolean = false,
   invalidFileDialogVisible: Boolean = false,
@@ -304,7 +381,9 @@ private fun SearchPreview(
   AppTheme {
     SearchScreenContent(
       selectedFile = selectedFile,
+      foundCount = foundCount,
       remainingCount = remainingCount,
+      stoppedCount = stoppedCount,
       keysCount = keysCount,
       oneTimeRunning = oneTimeRunning,
       periodicRunning = periodicRunning,
@@ -316,72 +395,5 @@ private fun SearchPreview(
       onShareResults = {},
       onDismissInvalidFile = {},
     )
-  }
-}
-
-/** A numbered step; its badge turns into a tick once the step is done. */
-@Composable
-private fun StepCard(
-  step: Int,
-  title: String,
-  done: Boolean,
-  content: @Composable ColumnScope.() -> Unit,
-) {
-  Card(
-    modifier = Modifier.fillMaxWidth(),
-    shape = MaterialTheme.shapes.large,
-    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-  ) {
-    Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-      Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-      ) {
-        val fade = AppMotion.effects<Float>()
-        AnimatedContent(
-          done,
-          transitionSpec = { fadeIn(fade) togetherWith fadeOut(fade) },
-          label = "step",
-        ) { isDone ->
-          if (isDone) {
-            ShapeIcon(
-              painter = painterResource(R.drawable.ic_check),
-              container = MaterialTheme.colorScheme.primary,
-              content = MaterialTheme.colorScheme.onPrimary,
-              shape = MaterialShapes.Cookie9Sided,
-              size = 36.dp,
-            )
-          } else {
-            StatusPill(
-              text = step.toString(),
-              container = MaterialTheme.colorScheme.secondaryContainer,
-              content = MaterialTheme.colorScheme.onSecondaryContainer,
-            )
-          }
-        }
-        Text(title, style = MaterialTheme.typography.titleLarge)
-      }
-      content()
-    }
-  }
-}
-
-/** A background search, shown in place and quietly: a pill while it runs, nothing when it ends. */
-@Composable
-private fun WorkStatus(running: Boolean, label: String) {
-  val motion = MaterialTheme.motionScheme
-  AnimatedVisibility(
-    visible = running,
-    enter = fadeIn(motion.defaultEffectsSpec()) + expandVertically(motion.defaultSpatialSpec()),
-    // An exit only fades; the slot closes on the fast tier.
-    exit = fadeOut(motion.fastEffectsSpec()) + shrinkVertically(motion.fastSpatialSpec()),
-  ) {
-    Row(
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-      LoadingIndicator(modifier = Modifier.size(24.dp))
-      Text(label, style = MaterialTheme.typography.labelLarge)
-    }
   }
 }

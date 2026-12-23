@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import androidx.annotation.Keep
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.raghavsatyadev.bys.R
@@ -22,7 +23,9 @@ import io.github.raghavsatyadev.support.preferences.AppPrefsExtensions.savePref
 import io.github.raghavsatyadev.support.preferences.AppPrefsUtil
 import java.io.File
 import java.time.Instant
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -33,6 +36,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 
 /** A found song with its review and its local video, if any. */
 data class ReviewItem(val song: SongDetail, val review: SongReview?, val local: LocalVideo?) {
@@ -73,9 +77,11 @@ data class ReviewExportRow(
 )
 
 /** State for the review list and the review player. */
-class ReviewViewModel : ViewModel() {
+class ReviewViewModel(private val savedStateHandle: SavedStateHandle = SavedStateHandle()) :
+  ViewModel() {
   private val app = CoreApp.instance
   private val reviewDao = SongReviewDataUtil.dao
+  private var scanJob: Job? = null
 
   private fun <T> Flow<T>.state(initial: T): StateFlow<T> =
     stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), initial)
@@ -118,8 +124,24 @@ class ReviewViewModel : ViewModel() {
    * The songs the player steps through: the list as it was when a song was opened, so marking a
    * song does not drop it from under the player when the list is filtered.
    */
-  private val _queue = MutableStateFlow<List<String>>(emptyList())
+  private val _queue =
+    MutableStateFlow<List<String>>(savedStateHandle.get<ArrayList<String>>(KEY_QUEUE).orEmpty())
   val queue: StateFlow<List<String>> = _queue.asStateFlow()
+
+  /** The song currently displayed in the review player; persisted across process death. */
+  val currentKey: StateFlow<String> = savedStateHandle.getStateFlow(KEY_CURRENT_KEY, "")
+
+  private val openedKey: StateFlow<String> = savedStateHandle.getStateFlow(KEY_OPENED_KEY, "")
+
+  /**
+   * True when the review player can shrink back into its card on the list: still on the opened song
+   * and that song is still in the filtered list. Settled before any back gesture starts.
+   */
+  val canShrinkBackToCard: StateFlow<Boolean> =
+    combine(visible, currentKey, openedKey) { shown, current, opened ->
+        opened.isNotEmpty() && current == opened && shown?.any { it.key == opened } == true
+      }
+      .state(false)
 
   init {
     DbBackupWorker.schedule(app)
@@ -127,7 +149,7 @@ class ReviewViewModel : ViewModel() {
       folderUri.collect { uri ->
         if (!uri.isNullOrEmpty()) {
           _backupBlocked.value = !DbBackup.canWrite(app, Uri.parse(uri))
-          rescan(Uri.parse(uri))
+          startScan(Uri.parse(uri))
         }
       }
     }
@@ -154,13 +176,42 @@ class ReviewViewModel : ViewModel() {
       }
     viewModelScope.launch {
       // Restore before anything writes, so an empty database never replaces the backup.
-      val restored = runCatching { DbBackup.restore(app, uri) }.getOrDefault(0)
+      val restored =
+        try {
+          DbBackup.restore(app, uri)
+        } catch (e: CancellationException) {
+          throw e
+        } catch (_: SerializationException) {
+          val quarantined =
+            try {
+              DbBackup.quarantineDamaged(app, uri)
+            } catch (e: CancellationException) {
+              throw e
+            } catch (_: Throwable) {
+              false
+            }
+          if (!quarantined) {
+            Toast.makeText(app, app.getString(R.string.review_backup_read_error), Toast.LENGTH_LONG)
+              .show()
+            return@launch
+          }
+          Toast.makeText(app, app.getString(R.string.review_backup_damaged), Toast.LENGTH_LONG)
+            .show()
+          0
+        } catch (_: Throwable) {
+          Toast.makeText(app, app.getString(R.string.review_backup_read_error), Toast.LENGTH_LONG)
+            .show()
+          return@launch
+        }
       if (restored > 0) {
         Toast.makeText(app, app.getString(R.string.review_restored, restored), Toast.LENGTH_LONG)
           .show()
       }
       runCatching { DbBackup.write(app, uri) }
+        .onFailure { if (it is CancellationException) throw it }
       app.savePref(AppPrefsUtil.Keys.REVIEW_FOLDER_URI, uri.toString())
+      _backupBlocked.value = !DbBackup.canWrite(app, uri)
+      startScan(uri)
     }
   }
 
@@ -175,6 +226,7 @@ class ReviewViewModel : ViewModel() {
       val message = runCatching {
         DbBackup.write(app, Uri.parse(uri))
       }
+        .onFailure { if (it is CancellationException) throw it }
         .fold(
           onSuccess = { saved ->
             if (saved) R.string.review_backup_saved else R.string.review_backup_empty
@@ -191,23 +243,44 @@ class ReviewViewModel : ViewModel() {
   /** Scans the picked folder again, to pick up videos copied since the last scan. */
   fun refresh() {
     val uri = folderUri.value
-    if (!uri.isNullOrEmpty()) viewModelScope.launch { rescan(Uri.parse(uri)) }
+    if (!uri.isNullOrEmpty()) startScan(Uri.parse(uri))
   }
 
-  private suspend fun rescan(uri: Uri) {
-    if (_scanning.value) return
-    _scanning.value = true
-    localIndex.value =
-      withContext(Dispatchers.IO) {
-        runCatching { LocalVideoIndex.scan(app.contentResolver, uri) }.getOrDefault(emptyMap())
+  private fun startScan(uri: Uri) {
+    scanJob?.cancel()
+    val job = viewModelScope.launch {
+      _scanning.value = true
+      try {
+        val scanned =
+          withContext(Dispatchers.IO) {
+            runCatching { LocalVideoIndex.scan(app.contentResolver, uri) }
+              .onFailure { if (it is CancellationException) throw it }
+              .getOrDefault(emptyMap())
+          }
+        localIndex.value = scanned
+      } finally {
+        if (scanJob == coroutineContext[Job]) {
+          _scanning.value = false
+        }
       }
-    _scanning.value = false
+    }
+    scanJob = job
   }
 
   /** Opens the player on [key] with the list as it is shown now, or all found songs if unopened. */
   fun startQueue(key: String) {
     val shown = (visible.value ?: items.value).orEmpty().map { it.key }
-    _queue.value = if (key in shown) shown else listOf(key)
+    val nextQueue = if (key in shown) shown else listOf(key)
+    _queue.value = nextQueue
+    savedStateHandle[KEY_QUEUE] = trimForSavedState(nextQueue, key)
+    savedStateHandle[KEY_OPENED_KEY] = key
+    savedStateHandle[KEY_CURRENT_KEY] = key
+  }
+
+  fun setCurrentKey(key: String) {
+    if (savedStateHandle.get<String>(KEY_CURRENT_KEY) != key) {
+      savedStateHandle[KEY_CURRENT_KEY] = key
+    }
   }
 
   /** Saves [verdict] for [item]; the same verdict again clears the review. */
@@ -232,29 +305,80 @@ class ReviewViewModel : ViewModel() {
   /** Writes every review, joined with its song, to a JSON file and hands it to [onReady]. */
   fun exportReviews(onReady: (File) -> Unit) {
     viewModelScope.launch(Dispatchers.IO) {
-      val songs = SongDetailDataUtil.getInstance().getAllSorted().associateBy { it.oldTitle }
-      val rows =
-        reviewDao.getAll().map { review ->
-          val song = songs[review.oldTitle]
-          ReviewExportRow(
-            title = song?.title.orEmpty(),
-            artist = song?.artist.orEmpty(),
-            youtubeUrl = review.link,
-            oldTitle = review.oldTitle,
-            localPath = review.localPath,
-            verdict = review.verdict.name,
-            reviewedAt = Instant.ofEpochMilli(review.reviewedAt).toString(),
-          )
-        }
-      val file = StorageUtils.createFile("Videos", EXPORT_FILE, true)
-      file.writeText(rows.toJsonString())
-      withContext(Dispatchers.Main) { onReady(file) }
+      val result = runCatching {
+        val songs = SongDetailDataUtil.getInstance().getAllSorted().associateBy { it.oldTitle }
+        val rows =
+          reviewDao.getAll().map { review ->
+            val song = songs[review.oldTitle]
+            ReviewExportRow(
+              title = song?.title.orEmpty(),
+              artist = song?.artist.orEmpty(),
+              youtubeUrl = review.link,
+              oldTitle = review.oldTitle,
+              localPath = review.localPath,
+              verdict = review.verdict.name,
+              reviewedAt = Instant.ofEpochMilli(review.reviewedAt).toString(),
+            )
+          }
+        val file = StorageUtils.createFile("Videos", EXPORT_FILE, true)
+        file.writeText(rows.toJsonString())
+        file
+      }
+        .onFailure { if (it is CancellationException) throw it }
+      withContext(Dispatchers.Main) {
+        result.fold(
+          onSuccess = onReady,
+          onFailure = {
+            Toast.makeText(app, app.getString(R.string.error_create_file), Toast.LENGTH_LONG).show()
+          },
+        )
+      }
     }
+  }
+
+  private fun trimForSavedState(keys: List<String>, anchor: String): ArrayList<String> {
+    var totalChars = 0
+    val out = ArrayList<String>(keys.size)
+    val anchorIndex = keys.indexOf(anchor).coerceAtLeast(0)
+    // Keep the full queue when small; otherwise keep a window around the anchor under the limit.
+    if (keys.sumOf { it.length } <= MAX_SAVED_QUEUE_CHARS) {
+      out.addAll(keys)
+      return out
+    }
+    var left = anchorIndex
+    var right = anchorIndex
+    val window = ArrayDeque<String>()
+    if (keys.isNotEmpty()) {
+      window.add(keys[anchorIndex])
+      totalChars += keys[anchorIndex].length
+    }
+    while (left > 0 || right < keys.lastIndex) {
+      var added = false
+      if (right < keys.lastIndex && totalChars + keys[right + 1].length <= MAX_SAVED_QUEUE_CHARS) {
+        right++
+        window.addLast(keys[right])
+        totalChars += keys[right].length
+        added = true
+      }
+      if (left > 0 && totalChars + keys[left - 1].length <= MAX_SAVED_QUEUE_CHARS) {
+        left--
+        window.addFirst(keys[left])
+        totalChars += keys[left].length
+        added = true
+      }
+      if (!added) break
+    }
+    out.addAll(window)
+    return out
   }
 
   private companion object {
     const val STOP_TIMEOUT_MILLIS = 5_000L
     const val EXPORT_FILE = "song_reviews.json"
+    const val KEY_QUEUE = "review_queue"
+    const val KEY_OPENED_KEY = "review_opened_key"
+    const val KEY_CURRENT_KEY = "review_current_key"
+    const val MAX_SAVED_QUEUE_CHARS = 40_000
   }
 }
 

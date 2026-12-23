@@ -73,9 +73,10 @@ internal fun FoundSongsHeader(
   selectedArtists: Set<String>,
   onOpenArtists: () -> Unit,
   onRemoveArtist: (String) -> Unit,
+  modifier: Modifier = Modifier,
 ) {
   Column(
-    modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+    modifier = modifier.fillMaxWidth().padding(bottom = 4.dp),
     verticalArrangement = Arrangement.spacedBy(4.dp),
   ) {
     Row(
@@ -166,7 +167,6 @@ private fun CompactSearchField(
           IconButton(
             onClick = { onQueryChange("") },
             shapes = IconButtonDefaults.shapes(),
-            modifier = Modifier.size(32.dp),
           ) {
             Icon(
               painterResource(R.drawable.ic_close),

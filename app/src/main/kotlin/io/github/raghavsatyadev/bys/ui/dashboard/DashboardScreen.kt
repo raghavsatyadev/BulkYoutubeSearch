@@ -15,7 +15,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -49,6 +51,7 @@ import io.github.raghavsatyadev.bys.ui.onboarding.BulkResultAction
 import io.github.raghavsatyadev.bys.ui.onboarding.BulkSeparatorMode
 import io.github.raghavsatyadev.bys.ui.onboarding.OnboardingPrefs
 import io.github.raghavsatyadev.bys.ui.onboarding.rememberOnboardingConfig
+import io.github.raghavsatyadev.bys.ui.search.searchStopReasonText
 import io.github.raghavsatyadev.bys.ui.theme.AppTheme
 import io.github.raghavsatyadev.bys.ui.theme.ThemePrefs
 import io.github.raghavsatyadev.bys.ui.theme.savedThemeMode
@@ -56,6 +59,7 @@ import io.github.raghavsatyadev.support.Constants.Other.PRIVACY_POLICY_URL
 import io.github.raghavsatyadev.support.Constants.Other.YOUTUBE_TERMS_URL
 import io.github.raghavsatyadev.support.extensions.ImplicitIntentExtensions.openBrowser
 import io.github.raghavsatyadev.support.extensions.ads.AdConsent
+import io.github.raghavsatyadev.support.work_manager.SearchStopReason
 import kotlinx.coroutines.delay
 
 @Composable
@@ -71,9 +75,13 @@ fun DashboardScreen(
 ) {
   val found by viewModel.foundCount.collectAsStateWithLifecycle()
   val remaining by viewModel.remainingCount.collectAsStateWithLifecycle()
+  val stopped by viewModel.stoppedCount.collectAsStateWithLifecycle()
+  val stopReason by viewModel.searchStopReason.collectAsStateWithLifecycle()
   val keys by viewModel.keys.collectAsStateWithLifecycle()
   val oneTime by viewModel.oneTimeRunning.collectAsStateWithLifecycle()
   val periodic by viewModel.periodicRunning.collectAsStateWithLifecycle()
+  val bulkQueries by viewModel.bulkQueries.collectAsStateWithLifecycle()
+  val bulkDraft = viewModel.bulkDraft
   val context = LocalContext.current
   val theme = savedThemeMode()
   val onboardingConfig = rememberOnboardingConfig()
@@ -81,6 +89,14 @@ fun DashboardScreen(
 
   // Time to full display: the dashboard is ready once its first data (the saved keys) has arrived.
   ReportDrawnWhen { keys != null }
+
+  // Move starter songs into the ViewModel (backed by SavedStateHandle) before consuming prefs.
+  LaunchedEffect(onboardingConfig.pendingStarterQueries) {
+    if (onboardingConfig.pendingStarterQueries.isNotEmpty()) {
+      viewModel.absorbInitialBulkQueries(onboardingConfig.pendingStarterQueries)
+      OnboardingPrefs.consumeStarterQueries(context)
+    }
+  }
 
   // The tiles cascade in on the first open only, never on the way back.
   var entranceDone by rememberSaveable { mutableStateOf(false) }
@@ -92,12 +108,16 @@ fun DashboardScreen(
   DashboardScreenContent(
     foundCount = found,
     remainingCount = remaining,
+    stoppedCount = stopped,
+    stopReason = stopReason,
     keysCount = keys?.size ?: 0,
     searching = oneTime || periodic,
     reviewSummary = reviewSummary,
     separatorMode = onboardingConfig.separatorMode,
-    initialQueries = onboardingConfig.pendingStarterQueries,
-    onConsumeInitialQueries = { OnboardingPrefs.consumeStarterQueries(context) },
+    bulkQueries = bulkQueries,
+    bulkDraft = bulkDraft,
+    onBulkQueriesChange = viewModel::updateBulkQueries,
+    onBulkDraftChange = viewModel::updateBulkDraft,
     onCycleSeparatorMode = {
       OnboardingPrefs.updateSeparatorMode(context, onboardingConfig.separatorMode.next())
     },
@@ -134,9 +154,13 @@ fun DashboardScreenContent(
   onManageKeys: () -> Unit,
   onReview: () -> Unit,
   modifier: Modifier = Modifier,
+  stoppedCount: Long = 0L,
+  stopReason: SearchStopReason? = null,
   separatorMode: BulkSeparatorMode = BulkSeparatorMode.SMART,
-  initialQueries: List<String> = emptyList(),
-  onConsumeInitialQueries: () -> Unit = {},
+  bulkQueries: List<String> = emptyList(),
+  bulkDraft: String = "",
+  onBulkQueriesChange: (List<String>) -> Unit = {},
+  onBulkDraftChange: (String) -> Unit = {},
   onCycleSeparatorMode: () -> Unit = {},
   playEntrance: Boolean = false,
   themeMode: AppThemeMode = AppThemeMode.DARK,
@@ -207,8 +231,10 @@ fun DashboardScreenContent(
               onCycleSeparatorMode = onCycleSeparatorMode,
               onQueueQueries = onQueueQueries,
               onManageKeys = onManageKeys,
-              initialQueries = initialQueries,
-              onConsumeInitialQueries = onConsumeInitialQueries,
+              queries = bulkQueries,
+              draft = bulkDraft,
+              onQueriesChange = onBulkQueriesChange,
+              onDraftChange = onBulkDraftChange,
             )
           }
         }
@@ -218,10 +244,23 @@ fun DashboardScreenContent(
           CompactLibrarySummaryStrip(
             found = foundCount,
             remaining = remainingCount,
+            stopped = stoppedCount,
             searching = searching,
             onFoundClick = { onFoundSongs(FOUND_HERO_CONTAINER) },
             onRemainingClick = { onSearch(REMAINING_CONTAINER) },
           )
+        }
+
+        // Without this, a failed search only shows as "0 found". A missing key has its own banner.
+        if (!searching && remainingCount > 0L && keysCount > 0) {
+          searchStopReasonText(stopReason, keysCount)?.let { reason ->
+            Text(
+              text = reason,
+              modifier = Modifier.padding(horizontal = 4.dp),
+              style = MaterialTheme.typography.bodyMedium,
+              color = MaterialTheme.colorScheme.error,
+            )
+          }
         }
 
         // Secondary tools tucked cleanly below (Queue, Review, API Keys)
@@ -279,6 +318,19 @@ private fun PreviewDashboardScreenEmpty() {
   )
 }
 
+@Preview(name = "Search failed", showBackground = true)
+@Composable
+private fun PreviewDashboardScreenSearchFailed() {
+  DashboardPreview(
+    foundCount = 0L,
+    remainingCount = 2L,
+    keysCount = 2,
+    searching = false,
+    reviewed = 0,
+    stopReason = SearchStopReason.NETWORK_ERROR,
+  )
+}
+
 @Composable
 private fun DashboardPreview(
   foundCount: Long,
@@ -286,6 +338,7 @@ private fun DashboardPreview(
   keysCount: Int,
   searching: Boolean,
   reviewed: Int,
+  stopReason: SearchStopReason? = null,
 ) {
   AppTheme {
     DashboardScreenContent(
@@ -293,6 +346,7 @@ private fun DashboardPreview(
       remainingCount = remainingCount,
       keysCount = keysCount,
       searching = searching,
+      stopReason = stopReason,
       reviewSummary = stringResource(R.string.reviewed_of, reviewed, foundCount.toInt()),
       onSearch = {},
       onFoundSongs = {},

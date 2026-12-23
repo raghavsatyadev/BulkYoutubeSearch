@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -46,6 +48,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -221,6 +224,9 @@ fun FoundSongsScreenContent(
     snackbarHost = { SnackbarHost(snackbarHostState) },
     bottomBar = { AdBanner() },
   ) { padding ->
+    val layoutDirection = LocalLayoutDirection.current
+    val startInset = padding.calculateStartPadding(layoutDirection)
+    val endInset = padding.calculateEndPadding(layoutDirection)
     val list = shown
     when {
       list == null -> DelayedLoading(Modifier.fillMaxSize().padding(padding))
@@ -258,6 +264,7 @@ fun FoundSongsScreenContent(
               selectedArtists = selectedArtists,
               onOpenArtists = onOpenArtistSheet,
               onRemoveArtist = onRemoveArtist,
+              modifier = Modifier.padding(start = startInset, end = endInset),
             )
           }
           if (list.isEmpty()) {
@@ -265,6 +272,7 @@ fun FoundSongsScreenContent(
               painter = painterResource(R.drawable.ic_search),
               title = stringResource(R.string.no_matches_title),
               hint = stringResource(R.string.no_matches_hint),
+              modifier = Modifier.padding(start = startInset, end = endInset),
             )
           } else {
             LazyColumn(
@@ -272,8 +280,8 @@ fun FoundSongsScreenContent(
               modifier = Modifier.fillMaxSize(),
               contentPadding =
                 PaddingValues(
-                  start = 16.dp,
-                  end = 16.dp,
+                  start = startInset + 16.dp,
+                  end = endInset + 16.dp,
                   top = 8.dp,
                   bottom = padding.calculateBottomPadding() + 16.dp,
                 ),

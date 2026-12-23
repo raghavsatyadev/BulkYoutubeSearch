@@ -12,6 +12,7 @@ import io.github.raghavsatyadev.support.extensions.AppExtensions.kotlinFileName
 import io.github.raghavsatyadev.support.preferences.AppPrefsExtensions.getPrefs
 import io.github.raghavsatyadev.support.preferences.AppPrefsUtil
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 
 /** Writes [DbBackup] once a day into the picked videos folder. */
@@ -25,6 +26,7 @@ class DbBackupWorker(appContext: Context, params: WorkerParameters) :
       .fold(
         onSuccess = { Result.success() },
         onFailure = { e ->
+          if (e is CancellationException) throw e
           AppLog.loge(false, kotlinFileName, "doWork", e, Exception())
           // No write access will not fix itself; the review screen asks to pick the folder again.
           if (e is SecurityException) Result.success() else Result.retry()

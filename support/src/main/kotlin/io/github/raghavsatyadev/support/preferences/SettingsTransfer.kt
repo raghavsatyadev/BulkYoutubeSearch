@@ -4,7 +4,6 @@ import android.content.Context
 import io.github.raghavsatyadev.appkit.settings.SettingsImportResult
 import io.github.raghavsatyadev.appkit.settings.SettingsTransferEnvelope
 import io.github.raghavsatyadev.appkit.settings.jsonFields
-import io.github.raghavsatyadev.support.models.general.APIKeyDetail
 import io.github.raghavsatyadev.support.preferences.AppPrefsExtensions.getPrefs
 import io.github.raghavsatyadev.support.preferences.AppPrefsExtensions.savePref
 import kotlinx.coroutines.flow.first
@@ -70,12 +69,7 @@ class SettingsTransfer(private val context: Context) {
       ) { parsed ->
         writes += {
           // Keep the quota cool-down of keys that were already known.
-          val known = AppPrefsUtil.getKeyDetails().first().associateBy { it.key }
-          AppPrefsUtil.saveAllKeyDetail(
-            parsed.mapTo(ArrayList()) { (name, key) ->
-              APIKeyDetail(name, key, known[key]?.expiry ?: 0L)
-            }
-          )
+          AppPrefsUtil.replaceKeyDetails(parsed)
         }
       }
       custom(

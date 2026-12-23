@@ -20,13 +20,17 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -279,44 +283,51 @@ fun PlayerScreenContent(
     containerColor =
       if (fullscreen) MaterialTheme.colorScheme.scrim else MaterialTheme.colorScheme.background,
   ) { padding ->
-    Column(
-      modifier =
-        Modifier.fillMaxSize()
-          .padding(if (immersive) androidx.compose.foundation.layout.PaddingValues() else padding),
-      verticalArrangement = Arrangement.spacedBy(16.dp),
+    BoxWithConstraints(
+      modifier = Modifier.fillMaxSize().padding(if (immersive) PaddingValues() else padding)
     ) {
-      val frameModifier =
-        if (immersive) Modifier.fillMaxSize()
-        else
-          Modifier.padding(16.dp)
-            .fillMaxWidth()
-            .aspectRatio(16f / 9f)
-            .clip(MaterialTheme.shapes.large)
-      playerContent(frameModifier)
-      if (!immersive) {
-        FilledTonalButton(
-          onClick = onEnterFullscreen,
-          shapes = ButtonDefaults.shapes(),
-          modifier = Modifier.padding(horizontal = 16.dp),
-        ) {
-          Icon(
-            painterResource(R.drawable.ic_fullscreen),
-            contentDescription = null,
-            modifier = Modifier.size(ButtonDefaults.IconSize),
-          )
-          Spacer(Modifier.size(ButtonDefaults.IconSpacing))
-          Text(stringResource(R.string.full_screen))
-        }
-        Column(
-          modifier = Modifier.padding(horizontal = 16.dp),
-          verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-          Text(title, style = MaterialTheme.typography.headlineSmall)
-          Text(
-            artist,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-          )
+      val maxVideoHeight = maxHeight * 0.6f
+      val scrollState = rememberScrollState()
+      Column(
+        modifier =
+          if (immersive) Modifier.fillMaxSize()
+          else Modifier.fillMaxSize().verticalScroll(scrollState),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+      ) {
+        val frameModifier =
+          if (immersive) Modifier.fillMaxSize()
+          else
+            Modifier.align(Alignment.CenterHorizontally)
+              .padding(16.dp)
+              .heightIn(max = maxVideoHeight)
+              .aspectRatio(16f / 9f)
+              .clip(MaterialTheme.shapes.large)
+        playerContent(frameModifier)
+        if (!immersive) {
+          FilledTonalButton(
+            onClick = onEnterFullscreen,
+            shapes = ButtonDefaults.shapes(),
+            modifier = Modifier.padding(horizontal = 16.dp),
+          ) {
+            Icon(
+              painterResource(R.drawable.ic_fullscreen),
+              contentDescription = null,
+              modifier = Modifier.size(ButtonDefaults.IconSize),
+            )
+            Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+            Text(stringResource(R.string.full_screen))
+          }
+          Column(
+            modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+          ) {
+            Text(title, style = MaterialTheme.typography.headlineSmall)
+            Text(
+              artist,
+              style = MaterialTheme.typography.titleMedium,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+          }
         }
       }
     }

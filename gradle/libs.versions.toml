@@ -43,9 +43,9 @@ youtube = "13.1.0"
 # Not in AppKit but tied to an AppKit version: keep these equal to AppKit's same-named keys.
 kotlin = "2.5.0"
 activity = "1.14.0-alpha03"
-lifecycle = "2.12.0-alpha07"
-ktor = "3.6.2"
-media3 = "1.12.0-rc01"
+lifecycle = "2.12.0-rc01"
+ktor = "3.6.3"
+media3 = "1.12.0-rc02"
 
 [libraries]
 # Classpaths

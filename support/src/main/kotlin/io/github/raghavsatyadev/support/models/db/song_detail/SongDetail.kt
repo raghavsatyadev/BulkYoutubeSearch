@@ -36,4 +36,10 @@ data class SongDetail(
   @SerialName(Tables.SONG_DETAIL_OLD_TITLE)
   @ColumnInfo(Tables.SONG_DETAIL_OLD_TITLE)
   var oldTitle: String,
+  /**
+   * Consecutive searches that returned no videos; daily retries stop at
+   * [Constants.DB.MAX_EMPTY_SEARCHES].
+   */
+  @ColumnInfo(Tables.SONG_DETAIL_EMPTY_SEARCH_COUNT, defaultValue = "0")
+  var emptySearchCount: Int = 0,
 ) : Parcelable

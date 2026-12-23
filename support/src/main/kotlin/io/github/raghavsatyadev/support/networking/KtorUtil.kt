@@ -1,5 +1,6 @@
 package io.github.raghavsatyadev.support.networking
 
+import io.github.raghavsatyadev.support.BuildConfig
 import io.github.raghavsatyadev.support.StorageUtils
 import io.github.raghavsatyadev.support.extensions.serializer.kotlinJsonSerializer
 import io.ktor.client.HttpClient
@@ -13,8 +14,16 @@ import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.client.plugins.logging.Logging
 import io.ktor.serialization.kotlinx.json.json
 import java.io.File
+import kotlinx.serialization.json.Json
 
 object KtorUtil {
+  // YouTube adds and drops reply fields over time, and that must not fail a search.
+  private val networkJson =
+    Json(kotlinJsonSerializer) {
+      ignoreUnknownKeys = true
+      coerceInputValues = true
+    }
+
   @Volatile
   var httpClient: HttpClient
     private set
@@ -23,8 +32,10 @@ object KtorUtil {
     httpClient =
       HttpClient(Android) {
         expectSuccess = true
-        install(ContentNegotiation) { json(kotlinJsonSerializer) }
-        install(Logging) { level = LogLevel.BODY }
+        install(ContentNegotiation) { json(networkJson) }
+        if (BuildConfig.DEBUG) {
+          install(Logging) { level = LogLevel.BODY }
+        }
         install(HttpRequestRetry) {
           // function enables retrying a request if a 5xx response is received from a server and
           // specifies the number of retries.

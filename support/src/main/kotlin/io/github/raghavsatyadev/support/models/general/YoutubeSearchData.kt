@@ -1,64 +1,37 @@
 package io.github.raghavsatyadev.support.models.general
 
-import android.os.Parcelable
 import androidx.annotation.Keep
-import kotlinx.parcelize.Parcelize
 import kotlinx.serialization.Serializable
 
+/**
+ * The `search` endpoint, limited to the fields the app reads. YouTube can leave out or add fields,
+ * so everything has a default and unknown fields are ignored.
+ */
+@Keep @Serializable data class YoutubeSearchData(val items: List<Item> = emptyList())
+
+@Keep @Serializable data class Item(val id: Id = Id(), val snippet: Snippet = Snippet())
+
+@Keep @Serializable data class Id(val videoId: String = "")
+
 @Keep
-@Parcelize
-@Serializable
-data class YoutubeSearchData(
-  var kind: String,
-  var etag: String,
-  var nextPageToken: String? = null,
-  var regionCode: String,
-  var pageInfo: PageInfo,
-  var items: List<Item>,
-) : Parcelable
-
-@Parcelize
-@Serializable
-data class PageInfo(var totalResults: Int, var resultsPerPage: Int) : Parcelable
-
-@Parcelize
-@Serializable
-data class Item(var kind: String, var etag: String, var id: Id, var snippet: Snippet) : Parcelable
-
-@Parcelize @Serializable data class Id(var kind: String, var videoId: String) : Parcelable
-
-@Parcelize
 @Serializable
 data class Snippet(
-  var publishedAt: String,
-  var channelId: String,
-  var title: String,
-  var description: String,
-  var thumbnails: Thumbnails,
-  var channelTitle: String,
-  var liveBroadcastContent: String,
-  var publishTime: String,
-) : Parcelable
+  val publishedAt: String = "",
+  val title: String = "",
+  val description: String = "",
+  val thumbnails: Thumbnails = Thumbnails(),
+  val channelTitle: String = "",
+)
 
-@Parcelize
+@Keep
 @Serializable
-data class Thumbnails(var default: Default, var medium: Medium, var high: High) : Parcelable
+data class Thumbnails(val default: Thumbnail = Thumbnail(), val high: Thumbnail = Thumbnail())
 
-@Parcelize
-@Serializable
-data class Default(var url: String, var width: Int, var height: Int) : Parcelable
-
-@Parcelize
-@Serializable
-data class Medium(var url: String, var width: Int, var height: Int) : Parcelable
-
-@Parcelize
-@Serializable
-data class High(var url: String, var width: Int, var height: Int) : Parcelable
+@Keep @Serializable data class Thumbnail(val url: String = "")
 
 /** The `videos` endpoint, trimmed by `fields` to ids and release dates. */
 @Keep @Serializable data class YoutubeVideoList(var items: List<VideoItem> = emptyList())
 
-@Keep @Serializable data class VideoItem(var id: String, var snippet: VideoSnippet)
+@Keep @Serializable data class VideoItem(var id: String, var snippet: VideoSnippet = VideoSnippet())
 
 @Keep @Serializable data class VideoSnippet(var publishedAt: String = "")

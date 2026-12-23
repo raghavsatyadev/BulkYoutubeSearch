@@ -35,6 +35,17 @@ object MigrationUtil {
       }
     }
 
+  /** Tracks consecutive empty searches so the daily worker stops retrying dead queries. */
+  private val MIGRATION_4_5: Migration =
+    object : Migration(4, 5) {
+      override suspend fun migrate(connection: SQLiteConnection) {
+        connection.execSQL(
+          "ALTER TABLE `${Constants.DB.Tables.SONG_DETAIL_TABLE}` ADD COLUMN " +
+            "`${Constants.DB.Tables.SONG_DETAIL_EMPTY_SEARCH_COUNT}` INTEGER NOT NULL DEFAULT 0"
+        )
+      }
+    }
+
   val migrations: Array<Migration>
-    get() = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+    get() = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
 }

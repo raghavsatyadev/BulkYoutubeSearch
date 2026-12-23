@@ -30,13 +30,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -68,9 +70,15 @@ import io.github.raghavsatyadev.support.models.db.song_review.ReviewVerdict
 fun ReviewPlayerScreen(viewModel: ReviewViewModel, startKey: String, onBack: () -> Unit) {
   val queue by viewModel.queue.collectAsStateWithLifecycle()
   val items by viewModel.items.collectAsStateWithLifecycle()
+  val savedCurrentKey by viewModel.currentKey.collectAsStateWithLifecycle()
   val keys = queue.ifEmpty { listOf(startKey) }
-  var index by rememberSaveable { mutableIntStateOf(keys.indexOf(startKey).coerceAtLeast(0)) }
-  val key = keys.getOrElse(index) { startKey }
+  // The song, not its position: a long queue is saved shortened, which shifts positions.
+  var currentKey by
+    rememberSaveable(startKey) {
+      mutableStateOf(savedCurrentKey.takeIf { it in keys } ?: startKey)
+    }
+  val index = keys.indexOf(currentKey).takeIf { it >= 0 } ?: keys.indexOf(startKey).coerceAtLeast(0)
+  val key = keys[index]
   val byKey = remember(items) { items.orEmpty().associateBy { it.key } }
   val item = byKey[key]
   var localMuted by rememberSaveable { mutableStateOf(true) }
@@ -80,6 +88,7 @@ fun ReviewPlayerScreen(viewModel: ReviewViewModel, startKey: String, onBack: () 
   val localPlaying = rememberIsPlaying(exo)
   val local = item?.local
 
+  LaunchedEffect(key) { viewModel.setCurrentKey(key) }
   LaunchedEffect(key, local == null) {
     if (local == null) exo.clearMediaItems()
   }
@@ -103,13 +112,15 @@ fun ReviewPlayerScreen(viewModel: ReviewViewModel, startKey: String, onBack: () 
     hasPrevious = index > 0,
     hasNext = index < keys.lastIndex,
     onBack = onBack,
-    onPrevious = { if (index > 0) index-- },
-    onNext = { if (index < keys.lastIndex) index++ },
+    onPrevious = { if (index > 0) currentKey = keys[index - 1] },
+    onNext = { if (index < keys.lastIndex) currentKey = keys[index + 1] },
     onMark = { verdict ->
       val current = item ?: return@ReviewPlayerScreenContent
       viewModel.mark(current, verdict)
       // A new verdict moves on to the next song; tapping the same one only clears it.
-      if (current.review?.verdict != verdict && index < keys.lastIndex) index++
+      if (current.review?.verdict != verdict && index < keys.lastIndex) {
+        currentKey = keys[index + 1]
+      }
     },
     onPlayBoth = {
       youTube?.play()
@@ -208,17 +219,16 @@ fun ReviewPlayerScreenContent(
       )
     },
   ) { padding ->
-    Column(
-      modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()),
-      verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-      youTubeVideo(videoFrame())
-      // One short line under each video, so the videos get the height.
-      TitleLine(label = stringResource(R.string.review_youtube), title = youtubeTitle) {
-        PlayBothButton(playing = bothPlaying, onPlay = onPlayBoth, onPause = onPauseBoth)
-      }
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val scrollModifier =
+      Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
+    val latestYouTubeVideo by rememberUpdatedState(youTubeVideo)
+    val movableYouTubeVideo = remember { movableContentOf { latestYouTubeVideo(videoFrame()) } }
+    val latestLocalVideo by rememberUpdatedState(localVideo)
+    val movableLocalVideo = remember { movableContentOf { latestLocalVideo(videoFrame()) } }
+    val localPane: @Composable () -> Unit = {
       if (hasLocalVideo) {
-        localVideo(videoFrame())
+        movableLocalVideo()
       } else {
         Box(
           modifier = videoFrame().background(MaterialTheme.colorScheme.surfaceContainerHighest),
@@ -233,6 +243,28 @@ fun ReviewPlayerScreenContent(
         }
       }
       TitleLine(label = stringResource(R.string.review_local), title = localTitle)
+    }
+    if (isLandscape) {
+      Row(modifier = scrollModifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+          movableYouTubeVideo()
+          TitleLine(label = stringResource(R.string.review_youtube), title = youtubeTitle) {
+            PlayBothButton(playing = bothPlaying, onPlay = onPlayBoth, onPause = onPauseBoth)
+          }
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+          localPane()
+        }
+      }
+    } else {
+      Column(modifier = scrollModifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        movableYouTubeVideo()
+        // One short line under each video, so the videos get the height.
+        TitleLine(label = stringResource(R.string.review_youtube), title = youtubeTitle) {
+          PlayBothButton(playing = bothPlaying, onPlay = onPlayBoth, onPause = onPauseBoth)
+        }
+        localPane()
+      }
     }
   }
 }

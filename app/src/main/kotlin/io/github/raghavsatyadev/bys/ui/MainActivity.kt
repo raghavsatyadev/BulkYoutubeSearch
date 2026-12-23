@@ -27,6 +27,9 @@ import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -45,6 +48,9 @@ import androidx.navigation3.scene.SinglePaneSceneStrategy
 import androidx.navigation3.scene.rememberNavigationEventState
 import androidx.navigation3.scene.rememberSceneState
 import androidx.navigation3.ui.NavDisplay
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler as SystemNavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState as rememberSystemNavigationEventState
 import io.github.raghavsatyadev.appkit.diagnostics.ui.DiagnosticsHost
 import io.github.raghavsatyadev.appkit.motion.animationsEnabled
 import io.github.raghavsatyadev.appkit.nav3.CONTAINER_DURATION
@@ -159,11 +165,18 @@ private fun popTransition(motion: MotionScheme, animate: Boolean): ContentTransf
   else sharedAxisX(motion, forward = false, animate = true)
 
 private const val GROWS = "bys.containerTransform"
+private const val REVIEW_PLAYER = "bys.reviewPlayer"
 
 private val growsFromCard: Map<String, Any> = mapOf(GROWS to true)
+private val reviewPlayerFromCard: Map<String, Any> = mapOf(GROWS to true, REVIEW_PLAYER to true)
+private val reviewPlayerPlain: Map<String, Any> = mapOf(REVIEW_PLAYER to true)
 
 /** True when the top screen of this scene grows out of a card. */
 private fun Scene<NavKey>.grows(): Boolean = entries.lastOrNull()?.metadata?.get(GROWS) == true
+
+/** True when the top screen of this scene is [ReviewPlayer]. */
+private fun Scene<NavKey>.isReviewPlayer(): Boolean =
+  entries.lastOrNull()?.metadata?.get(REVIEW_PLAYER) == true
 
 /** How long the leaving screen takes to fade once the container transform is nearly done. */
 private const val HOLD_FADE_MILLIS = 80
@@ -190,6 +203,7 @@ private fun BysApp(
   val context = LocalContext.current
   val onboardingConfig = rememberOnboardingConfig()
   val motion = MaterialTheme.motionScheme
+  var replayingOnboarding by rememberSaveable { mutableStateOf(false) }
 
   AnimatedContent(
     targetState = onboardingConfig.hasCompleted,
@@ -199,16 +213,33 @@ private fun BysApp(
     label = "onboardingGate",
   ) { completed ->
     if (!completed) {
+      // Registered outside BysOnboardingScreen so step 2+ goes back a step via AppKit, and step 1
+      // during a replay returns to the dashboard instead of leaving the app.
+      SystemNavigationBackHandler(
+        state = rememberSystemNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = replayingOnboarding,
+        onBackCompleted = {
+          replayingOnboarding = false
+          OnboardingPrefs.complete(
+            context = context,
+            separatorMode = onboardingConfig.separatorMode,
+            resultAction = onboardingConfig.resultAction,
+          )
+        },
+      )
       BysOnboardingScreen(
         viewModel = viewModel,
-        onFinished = {},
+        onFinished = { replayingOnboarding = false },
       )
     } else {
       BysMainNavHost(
         viewModel = viewModel,
         reviewViewModel = reviewViewModel,
         defaultResultAction = onboardingConfig.resultAction,
-        onReplayOnboarding = { OnboardingPrefs.reset(context) },
+        onReplayOnboarding = {
+          replayingOnboarding = true
+          OnboardingPrefs.reset(context)
+        },
         onCheckForUpdates = onCheckForUpdates,
       )
     }
@@ -226,11 +257,13 @@ private fun BysMainNavHost(
   val backStack = rememberNavBackStack(Dashboard)
   val motion = MaterialTheme.motionScheme
   val animate = animationsEnabled()
+  val reviewCardPresent by reviewViewModel.canShrinkBackToCard.collectAsStateWithLifecycle()
   val back: () -> Unit = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }
   // One state object for every back (edge swipe, back key, in-app button):
   // swapping it mid-gesture stops the screen following the finger.
   val pop: Scene<NavKey>.() -> ContentTransform = {
-    if (animate && grows()) hold() else popTransition(motion, animate)
+    val useContainerTransform = animate && grows() && (!isReviewPlayer() || reviewCardPresent)
+    if (useContainerTransform) hold() else popTransition(motion, animate)
   }
   // Entries, scenes and the back handler live inside the layout, so the scenes share its scope.
   SharedTransitionLayout {
@@ -323,9 +356,15 @@ private fun BysMainNavHost(
                 }
               }
               entry<ReviewPlayer>(
-                metadata = { key -> if (key.fromCard) growsFromCard else emptyMap() }
+                metadata = { key -> if (key.fromCard) reviewPlayerFromCard else reviewPlayerPlain }
               ) { key ->
-                GrowingScreen(reviewItemContainer(key.key).takeIf { key.fromCard }) {
+                // After Next or Previous the screen slides back, so it must not also shrink into
+                // the card it was opened from.
+                val current by reviewViewModel.currentKey.collectAsStateWithLifecycle()
+                val onOpenedSong = current.isEmpty() || current == key.key
+                GrowingScreen(
+                  reviewItemContainer(key.key).takeIf { key.fromCard && onOpenedSong }
+                ) {
                   ReviewPlayerScreen(viewModel = reviewViewModel, startKey = key.key, onBack = back)
                 }
               }

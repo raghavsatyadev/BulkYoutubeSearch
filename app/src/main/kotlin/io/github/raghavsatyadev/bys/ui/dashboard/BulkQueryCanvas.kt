@@ -14,6 +14,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -42,8 +43,8 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,6 +59,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -89,28 +91,21 @@ internal fun BulkQueryCanvas(
   onQueueQueries: (List<String>) -> Unit,
   onManageKeys: () -> Unit,
   modifier: Modifier = Modifier,
-  initialQueries: List<String> = emptyList(),
-  onConsumeInitialQueries: () -> Unit = {},
+  queries: List<String> = emptyList(),
+  draft: String = "",
+  onQueriesChange: (List<String>) -> Unit = {},
+  onDraftChange: (String) -> Unit = {},
 ) {
   val scheme = MaterialTheme.colorScheme
   val haptic = LocalHapticFeedback.current
   @Suppress("DEPRECATION") val clipboard = LocalClipboardManager.current
 
-  var queries by remember { mutableStateOf(initialQueries) }
-  var draft by remember { mutableStateOf("") }
   var focused by remember { mutableStateOf(false) }
-
-  LaunchedEffect(initialQueries) {
-    if (initialQueries.isNotEmpty()) {
-      queries = (queries + initialQueries).distinct()
-      onConsumeInitialQueries()
-    }
-  }
 
   fun absorbText(raw: String) {
     val parsed = parseBulkQueries(raw, separatorMode)
     if (parsed.isEmpty()) return
-    queries = (queries + parsed).distinct()
+    onQueriesChange((queries + parsed).distinct())
     haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
   }
 
@@ -198,9 +193,9 @@ internal fun BulkQueryCanvas(
         onValueChange = { incoming ->
           if (separatorMode.hasTriggerDelimiter(incoming)) {
             absorbText(incoming)
-            draft = ""
+            onDraftChange("")
           } else {
-            draft = incoming
+            onDraftChange(incoming)
           }
         },
         placeholder = { Text(stringResource(R.string.bulk_canvas_placeholder)) },
@@ -213,7 +208,7 @@ internal fun BulkQueryCanvas(
           KeyboardActions(
             onDone = {
               absorbText(draft)
-              draft = ""
+              onDraftChange("")
             }
           ),
         colors =
@@ -240,23 +235,27 @@ internal fun BulkQueryCanvas(
             InputChip(
               selected = true,
               onClick = {
-                queries = queries - query
-                draft = query
+                val fromDraft = parseBulkQueries(draft, separatorMode)
+                onQueriesChange((queries - query + fromDraft).distinct())
+                onDraftChange(query)
                 haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
               },
               label = { Text(query, maxLines = 1) },
               trailingIcon = {
-                Icon(
-                  painterResource(R.drawable.ic_close),
-                  contentDescription = stringResource(R.string.remove_query_cd, query),
+                Box(
                   modifier =
-                    Modifier.size(32.dp)
-                      .clickable {
-                        queries = queries - query
-                        haptic.performHapticFeedback(HapticFeedbackType.Reject)
-                      }
-                      .padding(8.dp),
-                )
+                    Modifier.minimumInteractiveComponentSize().clickable(role = Role.Button) {
+                      onQueriesChange(queries - query)
+                      haptic.performHapticFeedback(HapticFeedbackType.Reject)
+                    },
+                  contentAlignment = Alignment.Center,
+                ) {
+                  Icon(
+                    painterResource(R.drawable.ic_close),
+                    contentDescription = stringResource(R.string.remove_query_cd, query),
+                    modifier = Modifier.size(16.dp),
+                  )
+                }
               },
               colors =
                 InputChipDefaults.inputChipColors(
@@ -312,8 +311,8 @@ internal fun BulkQueryCanvas(
           if (all.isNotEmpty()) {
             haptic.performHapticFeedback(HapticFeedbackType.Confirm)
             onQueueQueries(all)
-            queries = emptyList()
-            draft = ""
+            onQueriesChange(emptyList())
+            onDraftChange("")
           }
         },
         enabled = pendingTotal > 0 && keysCount > 0,
@@ -351,7 +350,7 @@ private fun PreviewBulkQueryCanvasLight() {
       onCycleSeparatorMode = {},
       onQueueQueries = {},
       onManageKeys = {},
-      initialQueries = listOf("Daft Punk Instant Crush", "Nujabes Feather", "Khruangbin Time"),
+      queries = listOf("Daft Punk Instant Crush", "Nujabes Feather", "Khruangbin Time"),
       modifier = Modifier.padding(16.dp),
     )
   }

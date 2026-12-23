@@ -26,6 +26,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.raghavsatyadev.bys.R
@@ -120,14 +123,27 @@ private fun VerdictButton(
     shapes = ButtonDefaults.shapes(),
     colors = ButtonDefaults.buttonColors(containerColor = container, contentColor = content),
     contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
-    modifier = modifier.heightIn(min = 52.dp),
+    modifier = modifier.heightIn(min = 52.dp).semantics { this.selected = selected },
   ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-      Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(20.dp))
+      Row(
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(20.dp))
+        if (selected && icon != R.drawable.ic_check) {
+          Icon(
+            painterResource(R.drawable.ic_check),
+            contentDescription = null,
+            modifier = Modifier.size(14.dp),
+          )
+        }
+      }
       Text(
         text,
-        maxLines = 1,
-        softWrap = false,
+        maxLines = 2,
+        softWrap = true,
+        textAlign = TextAlign.Center,
         overflow = TextOverflow.Ellipsis,
         style = MaterialTheme.typography.labelMedium,
       )

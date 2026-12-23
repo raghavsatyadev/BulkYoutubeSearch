@@ -49,19 +49,22 @@ class SongDetailDataUtil : BaseDataUtil<SongDetail, SongDetailDataUtil.SongDetai
   private fun buildOrderByPart(retrievalMode: SongRetrievalMode): String {
     return when (retrievalMode) {
       SongRetrievalMode.FOUND -> "title"
-      SongRetrievalMode.NOT_FOUND -> Constants.DB.Tables.SONG_DETAIL_OLD_TITLE
+      SongRetrievalMode.NOT_FOUND,
+      SongRetrievalMode.STOPPED,
       SongRetrievalMode.ALL -> Constants.DB.Tables.SONG_DETAIL_OLD_TITLE
     }
   }
 
   private fun buildLinkFilter(retrievalMode: SongRetrievalMode): String {
-    val foundQueryPart =
-      when (retrievalMode) {
-        SongRetrievalMode.FOUND -> " WHERE `link` != ''"
-        SongRetrievalMode.NOT_FOUND -> " WHERE `link` == ''"
-        SongRetrievalMode.ALL -> ""
-      }
-    return foundQueryPart
+    val emptyCol = Constants.DB.Tables.SONG_DETAIL_EMPTY_SEARCH_COUNT
+    return when (retrievalMode) {
+      SongRetrievalMode.FOUND -> " WHERE `link` != ''"
+      SongRetrievalMode.NOT_FOUND ->
+        " WHERE `link` == '' AND `$emptyCol` < ${Constants.DB.MAX_EMPTY_SEARCHES}"
+      SongRetrievalMode.STOPPED ->
+        " WHERE `link` == '' AND `$emptyCol` >= ${Constants.DB.MAX_EMPTY_SEARCHES}"
+      SongRetrievalMode.ALL -> ""
+    }
   }
 
   suspend fun getAllSorted(
@@ -72,6 +75,20 @@ class SongDetailDataUtil : BaseDataUtil<SongDetail, SongDetailDataUtil.SongDetai
 
   suspend fun upsert(songDetails: ArrayList<SongDetail>) {
     getDao().upsert(songDetails)
+  }
+
+  suspend fun incrementEmptySearchCount(id: Int) {
+    getDao().incrementEmptySearchCount(id)
+  }
+
+  suspend fun resetStoppedEmptySearchCounts() {
+    getDao().resetStoppedEmptySearchCounts()
+  }
+
+  /** Resets empty-search counts for specific unlinked titles so re-submitted songs search again. */
+  suspend fun resetEmptySearchCounts(oldTitles: List<String>) {
+    if (oldTitles.isEmpty()) return
+    oldTitles.chunked(500).forEach { chunk -> getDao().resetEmptySearchCounts(chunk) }
   }
 
   fun getCountLive(retrievalMode: SongRetrievalMode = SongRetrievalMode.FOUND): Flow<Long> {
@@ -99,6 +116,7 @@ class SongDetailDataUtil : BaseDataUtil<SongDetail, SongDetailDataUtil.SongDetai
           if (songDetail.publishedAt.isEmpty())
             songDetail.publishedAt = existingSongDetail.publishedAt
           if (songDetail.link.isNotEmpty()) {
+            songDetail.emptySearchCount = 0
             update(songDetail)
           }
         } else {
@@ -115,6 +133,30 @@ class SongDetailDataUtil : BaseDataUtil<SongDetail, SongDetailDataUtil.SongDetai
     @RawQuery(observedEntities = [SongDetail::class])
     fun getAllLive(query: RoomRawQuery): Flow<List<SongDetail>>
 
+    @Query(
+      "UPDATE ${Constants.DB.Tables.SONG_DETAIL_TABLE} " +
+        "SET ${Constants.DB.Tables.SONG_DETAIL_EMPTY_SEARCH_COUNT} = " +
+        "${Constants.DB.Tables.SONG_DETAIL_EMPTY_SEARCH_COUNT} + 1 " +
+        "WHERE ${Constants.DB.Tables.SONG_DETAIL_ID} = :id"
+    )
+    suspend fun incrementEmptySearchCount(id: Int)
+
+    @Query(
+      "UPDATE ${Constants.DB.Tables.SONG_DETAIL_TABLE} " +
+        "SET ${Constants.DB.Tables.SONG_DETAIL_EMPTY_SEARCH_COUNT} = 0 " +
+        "WHERE ${Constants.DB.Tables.SONG_DETAIL_LINK} = '' " +
+        "AND ${Constants.DB.Tables.SONG_DETAIL_EMPTY_SEARCH_COUNT} >= :threshold"
+    )
+    suspend fun resetStoppedEmptySearchCounts(threshold: Int = Constants.DB.MAX_EMPTY_SEARCHES)
+
+    @Query(
+      "UPDATE ${Constants.DB.Tables.SONG_DETAIL_TABLE} " +
+        "SET ${Constants.DB.Tables.SONG_DETAIL_EMPTY_SEARCH_COUNT} = 0 " +
+        "WHERE ${Constants.DB.Tables.SONG_DETAIL_LINK} = '' " +
+        "AND ${Constants.DB.Tables.SONG_DETAIL_OLD_TITLE} IN (:oldTitles)"
+    )
+    suspend fun resetEmptySearchCounts(oldTitles: List<String>)
+
     @RawQuery(observedEntities = [SongDetail::class])
     fun getCountLive(query: RoomRawQuery): Flow<Long>
   }
@@ -123,5 +165,6 @@ class SongDetailDataUtil : BaseDataUtil<SongDetail, SongDetailDataUtil.SongDetai
 enum class SongRetrievalMode {
   FOUND,
   NOT_FOUND,
+  STOPPED,
   ALL,
 }

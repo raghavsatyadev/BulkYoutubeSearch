@@ -9,7 +9,6 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -30,12 +29,14 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -62,6 +63,7 @@ import io.github.raghavsatyadev.bys.ui.components.AppTopBar
 import io.github.raghavsatyadev.bys.ui.components.EmptyState
 import io.github.raghavsatyadev.bys.ui.components.StatusPill
 import io.github.raghavsatyadev.bys.ui.components.reviewItemContainer
+import io.github.raghavsatyadev.bys.ui.found_songs.DelayedLoading
 import io.github.raghavsatyadev.support.extensions.ImplicitIntentExtensions.shareFile
 import io.github.raghavsatyadev.support.models.db.song_review.ReviewVerdict
 
@@ -178,25 +180,47 @@ fun ReviewListScreenContent(
         }
       }
       if (backupBlocked && !folderUri.isNullOrEmpty()) {
-        Text(
-          stringResource(R.string.review_backup_blocked),
-          style = MaterialTheme.typography.labelMedium,
-          color = MaterialTheme.colorScheme.error,
-          modifier =
-            Modifier.clickable(onClick = onPickFolder).padding(horizontal = 16.dp, vertical = 4.dp),
-        )
+        TextButton(
+          onClick = onPickFolder,
+          shapes = ButtonDefaults.shapes(),
+          contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+        ) {
+          Text(
+            stringResource(R.string.review_backup_blocked),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.error,
+          )
+        }
       }
-      if (!visibleItems.isNullOrEmpty() || filter != ReviewFilter.ALL) {
+      if (!all.isEmpty()) {
         FilterRow(selected = filter, onSelect = onFilterSelect)
       }
       when {
-        visibleItems == null -> Unit
+        visibleItems == null -> DelayedLoading(Modifier.fillMaxSize())
+        all.isEmpty() ->
+          EmptyState(
+            painter = painterResource(R.drawable.ic_library_music),
+            title = stringResource(R.string.no_songs_title),
+            hint = stringResource(R.string.no_songs_hint),
+            modifier = Modifier.fillMaxSize(),
+          )
         visibleItems.isEmpty() ->
           EmptyState(
             painter = painterResource(R.drawable.ic_compare),
             title = stringResource(R.string.review_empty_title),
             hint = stringResource(R.string.review_empty_hint),
             modifier = Modifier.fillMaxSize(),
+            action =
+              if (filter != ReviewFilter.ALL) {
+                {
+                  FilledTonalButton(
+                    onClick = { onFilterSelect(ReviewFilter.ALL) },
+                    shapes = ButtonDefaults.shapes(),
+                  ) {
+                    Text(stringResource(R.string.review_show_all))
+                  }
+                }
+              } else null,
           )
         else -> {
           val listState = rememberLazyListState()
@@ -206,10 +230,9 @@ fun ReviewListScreenContent(
             verticalArrangement = Arrangement.spacedBy(8.dp),
           ) {
             items(
-              count = visibleItems.size,
-              key = { index -> "${index}-${visibleItems[index].key}" },
-            ) { index ->
-              val item = visibleItems[index]
+              items = visibleItems,
+              key = { item -> if (item.song.id != 0) item.song.id else item.key },
+            ) { item ->
               ReviewRow(
                 item = item,
                 onClick = { onOpenItem(item) },
@@ -257,6 +280,18 @@ private fun PreviewReviewListScreenPickFolder() {
 @Composable
 private fun PreviewReviewListScreenEmptyFilter() {
   ReviewListPreviewHost(items = previewReviewItems.take(1), filter = ReviewFilter.MATCH)
+}
+
+@Preview(name = "Loading", showBackground = true)
+@Composable
+private fun PreviewReviewListScreenLoading() {
+  ReviewListPreviewHost(items = null, filter = ReviewFilter.NOT_REVIEWED)
+}
+
+@Preview(name = "No Songs Yet", showBackground = true)
+@Composable
+private fun PreviewReviewListScreenNoSongs() {
+  ReviewListPreviewHost(items = emptyList(), filter = ReviewFilter.NOT_REVIEWED)
 }
 
 @Composable
