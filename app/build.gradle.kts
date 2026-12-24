@@ -98,6 +98,7 @@ android {
     getByName("release") {
       isMinifyEnabled = true
       isShrinkResources = true
+      vcsInfo { include = false }
       proguardFiles.addAll(
         listOf(getDefaultProguardFile("proguard-android-optimize.txt"), file("proguard-rules.pro"))
       )
@@ -118,6 +119,23 @@ android {
       isShrinkResources = false
       //            applicationIdSuffix = ".debug"
       configure<CrashlyticsExtension> { mappingFileUploadEnabled = false }
+    }
+  }
+  androidResources { localeFilters += listOf("en") }
+  dependenciesInfo {
+    includeInApk = false
+    includeInBundle = false
+  }
+  packaging {
+    resources {
+      excludes +=
+        listOf(
+          "/META-INF/{AL2.0,LGPL2.1}",
+          "DebugProbesKt.bin",
+          "kotlin-tooling-metadata.json",
+          "META-INF/native-image/**",
+          "META-INF/third_party_licenses/**",
+        )
     }
   }
   splits {
