@@ -46,6 +46,21 @@ kotlin { jvmToolchain(21) }
 val generatingBaselineProfile =
   gradle.startParameter.taskNames.any { it.endsWith("BaselineProfile") }
 
+// One release APK per ARM ABI. Off for bundles, and for debug and profiling builds, which need
+// x86_64 on emulators; -PenableAbiSplits overrides.
+val enableAbiSplits =
+  providers
+    .gradleProperty("enableAbiSplits")
+    .map { it.toBoolean() }
+    .orElse(
+      gradle.startParameter.taskNames.none { task ->
+        listOf("bundle", "debug", "benchmark", "nonMinified", "BaselineProfile").any {
+          task.contains(it, ignoreCase = true)
+        }
+      }
+    )
+    .get()
+
 android {
   namespace = libs.versions.nameSpace.get()
   compileSdk { version = release(libs.versions.compileSdk.get().toInt()) { minorApiLevel = 2 } }
@@ -88,11 +103,14 @@ android {
       )
       signingConfig = signingConfigs.getByName("release")
 
-      ndk {
-        abiFilters.clear()
-        abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a"))
-        // The managed device that generates the profile is x86_64.
-        if (generatingBaselineProfile) abiFilters.add("x86_64")
+      // AGP rejects abiFilters together with ABI splits.
+      if (!enableAbiSplits) {
+        ndk {
+          abiFilters.clear()
+          abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a"))
+          // The managed device that generates the profile is x86_64.
+          if (generatingBaselineProfile) abiFilters.add("x86_64")
+        }
       }
     }
     getByName("debug") {
@@ -100,6 +118,16 @@ android {
       isShrinkResources = false
       //            applicationIdSuffix = ".debug"
       configure<CrashlyticsExtension> { mappingFileUploadEnabled = false }
+    }
+  }
+  splits {
+    abi {
+      isEnable = enableAbiSplits
+      reset()
+      if (enableAbiSplits) {
+        include("arm64-v8a", "armeabi-v7a")
+        isUniversalApk = false
+      }
     }
   }
   compileOptions { isCoreLibraryDesugaringEnabled = true }
@@ -164,7 +192,11 @@ androidComponents {
       tasks.register<Copy>("copy${variantNameCapitalized}Apk") {
         from(variant.artifacts.get(SingleArtifact.APK)) {
           include("*.apk")
-          rename { "$outputFullName.apk" }
+          // Keeps the ABI in the name so per-ABI APKs don't overwrite each other.
+          rename { fileName ->
+            val abi = Regex("arm64-v8a|armeabi-v7a|x86_64|x86").find(fileName)?.value
+            if (abi == null) "$outputFullName.apk" else "$outputFullName-$abi.apk"
+          }
         }
         from(variant.artifacts.get(SingleArtifact.OBFUSCATION_MAPPING_FILE)) {
           rename { "$outputFullName.txt" }
