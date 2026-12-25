@@ -57,6 +57,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
@@ -340,7 +341,12 @@ private fun KeyCard(
         size = 48.dp,
       )
       Column(modifier = Modifier.weight(1f)) {
-        Text(key.appName, style = MaterialTheme.typography.titleMedium)
+        Text(
+          key.appName,
+          style = MaterialTheme.typography.titleMedium,
+          maxLines = 2,
+          overflow = TextOverflow.Ellipsis,
+        )
         // Not colour alone: an exhausted key also says so in words.
         Text(
           if (expired)

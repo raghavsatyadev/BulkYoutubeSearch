@@ -107,7 +107,7 @@ internal fun SongCard(row: SongRow, onClick: () -> Unit, onDelete: () -> Unit) {
             Text(
               stringResource(R.string.released_on, released),
               style = MaterialTheme.typography.labelSmall,
-              color = MaterialTheme.colorScheme.tertiary,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
           }
         }

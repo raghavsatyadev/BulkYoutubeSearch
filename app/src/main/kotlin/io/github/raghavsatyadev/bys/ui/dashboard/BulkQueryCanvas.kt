@@ -7,14 +7,7 @@
 package io.github.raghavsatyadev.bys.ui.dashboard
 
 import android.content.res.Configuration
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -33,8 +26,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.InputChip
-import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
@@ -43,7 +34,6 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,7 +49,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -228,52 +217,13 @@ internal fun BulkQueryCanvas(
         modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
       )
 
-      AnimatedVisibility(
-        visible = queries.isNotEmpty(),
-        enter = fadeIn() + expandVertically(),
-        exit = fadeOut() + shrinkVertically(),
-      ) {
-        FlowRow(
-          horizontalArrangement = Arrangement.spacedBy(8.dp),
-          verticalArrangement = Arrangement.spacedBy(6.dp),
-          modifier = Modifier.fillMaxWidth(),
-        ) {
-          queries.forEach { query ->
-            InputChip(
-              selected = true,
-              onClick = {
-                val fromDraft = parseBulkQueries(draft, separatorMode)
-                onQueriesChange((queries - query + fromDraft).distinct())
-                onDraftChange(query)
-                haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-              },
-              label = { Text(query, maxLines = 1) },
-              trailingIcon = {
-                Box(
-                  modifier =
-                    Modifier.minimumInteractiveComponentSize().clickable(role = Role.Button) {
-                      onQueriesChange(queries - query)
-                      haptic.performHapticFeedback(HapticFeedbackType.Reject)
-                    },
-                  contentAlignment = Alignment.Center,
-                ) {
-                  Icon(
-                    painterResource(R.drawable.ic_close),
-                    contentDescription = stringResource(R.string.remove_query_cd, query),
-                    modifier = Modifier.size(16.dp),
-                  )
-                }
-              },
-              colors =
-                InputChipDefaults.inputChipColors(
-                  selectedContainerColor = scheme.primaryContainer,
-                  selectedLabelColor = scheme.onPrimaryContainer,
-                  selectedTrailingIconColor = scheme.onPrimaryContainer,
-                ),
-            )
-          }
-        }
-      }
+      BulkQueryChips(
+        queries = queries,
+        draft = draft,
+        separatorMode = separatorMode,
+        onQueriesChange = onQueriesChange,
+        onDraftChange = onDraftChange,
+      )
 
       // 1-tap clipboard paste chip + separator mode pill (wraps to a second line when the text is
       // large)

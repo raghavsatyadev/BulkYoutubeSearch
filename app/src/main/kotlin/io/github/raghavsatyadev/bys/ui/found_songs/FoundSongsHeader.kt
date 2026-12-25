@@ -192,7 +192,7 @@ private fun ArtistFilterRow(
 ) {
   val picked = remember(selected) { selected.sortedBy { it.lowercase() } }
   LazyRow(
-    contentPadding = PaddingValues(horizontal = 12.dp),
+    contentPadding = PaddingValues(horizontal = 16.dp),
     horizontalArrangement = Arrangement.spacedBy(6.dp),
   ) {
     item(key = "open") {

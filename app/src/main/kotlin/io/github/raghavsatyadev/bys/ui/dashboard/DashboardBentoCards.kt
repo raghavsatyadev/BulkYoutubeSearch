@@ -22,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,6 +35,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.motion.animateCountUp
+import io.github.raghavsatyadev.appkit.motion.flySource
+import io.github.raghavsatyadev.appkit.motion.flyTarget
 import io.github.raghavsatyadev.appkit.nav3.sharedContainer
 import io.github.raghavsatyadev.bys.R
 import io.github.raghavsatyadev.bys.ui.components.FOUND_HERO_CONTAINER
@@ -43,6 +47,7 @@ import io.github.raghavsatyadev.bys.ui.components.REVIEW_CONTAINER
 import io.github.raghavsatyadev.bys.ui.components.ShapeIcon
 import io.github.raghavsatyadev.bys.ui.components.StatusPill
 import io.github.raghavsatyadev.bys.ui.theme.AppTheme
+import kotlin.math.roundToLong
 
 /**
  * Compact library progress row tucked cleanly below the Hero search canvas: one tap to browse found
@@ -60,6 +65,7 @@ internal fun CompactLibrarySummaryStrip(
 ) {
   val scheme = MaterialTheme.colorScheme
   val total = found + remaining
+  val shownFound = rememberFlownFoundCount(found, remaining)
 
   Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
     Row(
@@ -67,13 +73,18 @@ internal fun CompactLibrarySummaryStrip(
       horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
       CompactMetricChip(
-        value = found,
+        value = shownFound,
+        countUp = true,
         label = stringResource(R.string.found),
         painter = painterResource(R.drawable.ic_library_music),
         container = scheme.secondaryContainer,
         onContainer = scheme.onSecondaryContainer,
         onClick = onFoundClick,
-        modifier = Modifier.weight(1f).fillMaxHeight().sharedContainer(FOUND_HERO_CONTAINER),
+        modifier =
+          Modifier.weight(1f)
+            .fillMaxHeight()
+            .sharedContainer(FOUND_HERO_CONTAINER)
+            .flyTarget(FOUND_FLY_TARGET),
       )
       CompactMetricChip(
         value = remaining,
@@ -88,7 +99,11 @@ internal fun CompactLibrarySummaryStrip(
             else -> null
           },
         onClick = onRemainingClick,
-        modifier = Modifier.weight(1f).fillMaxHeight().sharedContainer(REMAINING_CONTAINER),
+        modifier =
+          Modifier.weight(1f)
+            .fillMaxHeight()
+            .sharedContainer(REMAINING_CONTAINER)
+            .flySource(QUEUE_FLY_SOURCE),
       )
     }
 
@@ -118,8 +133,12 @@ private fun CompactMetricChip(
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
   badge: String? = null,
+  countUp: Boolean = false,
 ) {
   val scheme = MaterialTheme.colorScheme
+  // The Found figure rolls to each new real value; the queue figure is always exact.
+  val rolling by animateCountUp(value.toDouble())
+  val shownValue = if (countUp) rolling.roundToLong() else value
   Surface(
     onClick = onClick,
     shape = MaterialTheme.shapes.large,
@@ -135,7 +154,7 @@ private fun CompactMetricChip(
       Icon(painter = painter, contentDescription = null, modifier = Modifier.size(20.dp))
       Column(modifier = Modifier.weight(1f)) {
         Text(
-          text = value.toString(),
+          text = shownValue.toString(),
           style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
           fontWeight = FontWeight.Bold,
           maxLines = 1,
@@ -143,7 +162,7 @@ private fun CompactMetricChip(
         Text(
           text = label,
           style = MaterialTheme.typography.labelMedium,
-          color = onContainer.copy(alpha = 0.8f),
+          color = onContainer,
           maxLines = 1,
         )
       }
