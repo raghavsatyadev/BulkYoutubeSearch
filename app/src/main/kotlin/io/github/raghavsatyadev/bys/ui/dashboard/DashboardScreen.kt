@@ -117,6 +117,7 @@ fun DashboardScreen(
     bulkQueries = bulkQueries,
     bulkDraft = bulkDraft,
     onBulkQueriesChange = viewModel::updateBulkQueries,
+    onBulkAddQueries = viewModel::addBulkQueries,
     onBulkDraftChange = viewModel::updateBulkDraft,
     onCycleSeparatorMode = {
       OnboardingPrefs.updateSeparatorMode(context, onboardingConfig.separatorMode.next())
@@ -160,6 +161,9 @@ fun DashboardScreenContent(
   bulkQueries: List<String> = emptyList(),
   bulkDraft: String = "",
   onBulkQueriesChange: (List<String>) -> Unit = {},
+  onBulkAddQueries: (List<String>) -> Unit = {
+    onBulkQueriesChange((bulkQueries + it).distinct())
+  },
   onBulkDraftChange: (String) -> Unit = {},
   onCycleSeparatorMode: () -> Unit = {},
   playEntrance: Boolean = false,
@@ -234,6 +238,7 @@ fun DashboardScreenContent(
               queries = bulkQueries,
               draft = bulkDraft,
               onQueriesChange = onBulkQueriesChange,
+              onAddQueries = onBulkAddQueries,
               onDraftChange = onBulkDraftChange,
             )
           }

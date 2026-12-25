@@ -19,29 +19,41 @@ enum class BulkSeparatorMode(val id: String, val label: String, val shortLabel: 
   NEWLINE_ONLY("newline", "One title per line", "One per line"),
   COMMA_ONLY("comma", "Comma-separated", "Comma-separated");
 
-  fun parse(raw: String): List<String> {
-    val parts =
-      when (this) {
-        SMART -> raw.split('\n', '\r', ',', ';')
-        NEWLINE_ONLY -> raw.split('\n', '\r')
-        COMMA_ONLY -> raw.split(',', ';')
-      }
-    return parts
+  private fun delimiters(): CharArray =
+    when (this) {
+      SMART -> SMART_DELIMITERS
+      NEWLINE_ONLY -> NEWLINE_DELIMITERS
+      COMMA_ONLY -> COMMA_DELIMITERS
+    }
+
+  fun parse(raw: String): List<String> =
+    raw
+      .split(*delimiters())
       .map { it.trim().trimStart('-', '*', '•', ' ').trim() }
       .filter { it.isNotEmpty() }
       .distinct()
-  }
 
-  fun hasTriggerDelimiter(text: String): Boolean =
-    when (this) {
-      SMART -> text.contains('\n') || text.contains(',') || text.contains(';')
-      NEWLINE_ONLY -> text.contains('\n')
-      COMMA_ONLY -> text.contains(',') || text.contains(';')
-    }
+  fun hasTriggerDelimiter(text: String): Boolean = text.indexOfAny(delimiters()) >= 0
+
+  /**
+   * Splits at the last delimiter so finished items become chips while any trailing text still being
+   * typed stays in the draft field.
+   */
+  fun splitCommittedAndDraft(raw: String): Pair<List<String>, String> {
+    val lastDelimiter = raw.lastIndexOfAny(delimiters())
+    if (lastDelimiter < 0) return emptyList<String>() to raw
+    val committed = parse(raw.substring(0, lastDelimiter))
+    val remaining = raw.substring(lastDelimiter + 1).trimStart()
+    return committed to remaining
+  }
 
   fun next(): BulkSeparatorMode = entries[(ordinal + 1) % entries.size]
 
   companion object {
+    private val SMART_DELIMITERS = charArrayOf('\n', '\r', ',', ';')
+    private val NEWLINE_DELIMITERS = charArrayOf('\n', '\r')
+    private val COMMA_DELIMITERS = charArrayOf(',', ';')
+
     fun fromId(id: String?): BulkSeparatorMode = entries.firstOrNull { it.id == id } ?: SMART
   }
 }

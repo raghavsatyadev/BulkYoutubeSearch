@@ -94,6 +94,7 @@ internal fun BulkQueryCanvas(
   queries: List<String> = emptyList(),
   draft: String = "",
   onQueriesChange: (List<String>) -> Unit = {},
+  onAddQueries: (List<String>) -> Unit = { onQueriesChange((queries + it).distinct()) },
   onDraftChange: (String) -> Unit = {},
 ) {
   val scheme = MaterialTheme.colorScheme
@@ -105,7 +106,7 @@ internal fun BulkQueryCanvas(
   fun absorbText(raw: String) {
     val parsed = parseBulkQueries(raw, separatorMode)
     if (parsed.isEmpty()) return
-    onQueriesChange((queries + parsed).distinct())
+    onAddQueries(parsed)
     haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
   }
 
@@ -192,8 +193,14 @@ internal fun BulkQueryCanvas(
         value = draft,
         onValueChange = { incoming ->
           if (separatorMode.hasTriggerDelimiter(incoming)) {
-            absorbText(incoming)
-            onDraftChange("")
+            val (committed, remaining) = separatorMode.splitCommittedAndDraft(incoming)
+            if (committed.isNotEmpty()) {
+              if (committed.any { it !in queries }) {
+                haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+              }
+              onAddQueries(committed)
+            }
+            onDraftChange(remaining)
           } else {
             onDraftChange(incoming)
           }

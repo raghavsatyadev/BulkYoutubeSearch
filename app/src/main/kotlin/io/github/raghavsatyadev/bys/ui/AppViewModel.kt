@@ -57,7 +57,7 @@ class AppViewModel(private val savedStateHandle: SavedStateHandle = SavedStateHa
     YoutubeSearchWorker.lastStopReason().state(null)
   val periodicRunning: StateFlow<Boolean> = YoutubeSearchWorker.periodicRunning().state(false)
 
-  private val _selectedFile = MutableStateFlow<String?>(null)
+  private val _selectedFile = MutableStateFlow(savedStateHandle.get<String>(KEY_SELECTED_FILE))
   /** The name of the picked list of video names, once it was read. */
   val selectedFile: StateFlow<String?> = _selectedFile.asStateFlow()
 
@@ -90,15 +90,18 @@ class AppViewModel(private val savedStateHandle: SavedStateHandle = SavedStateHa
     savedStateHandle[KEY_BULK_QUERIES] = capForSavedState(queries)
   }
 
+  /** Appends committed queries against the latest list so rapid events cannot drop earlier ones. */
+  fun addBulkQueries(queries: List<String>) {
+    if (queries.isEmpty()) return
+    updateBulkQueries((_bulkQueries.value + queries).distinct())
+  }
+
   fun updateBulkDraft(draft: String) {
     bulkDraft = draft
     savedStateHandle[KEY_BULK_DRAFT] = draft.take(MAX_SAVED_DRAFT_CHARS)
   }
 
-  fun absorbInitialBulkQueries(initial: List<String>) {
-    if (initial.isEmpty()) return
-    updateBulkQueries((_bulkQueries.value + initial).distinct())
-  }
+  fun absorbInitialBulkQueries(initial: List<String>) = addBulkQueries(initial)
 
   fun setupData() {
     viewModelScope.launch(Dispatchers.IO) {
@@ -164,8 +167,7 @@ class AppViewModel(private val savedStateHandle: SavedStateHandle = SavedStateHa
         }
         return@launch
       }
-      _selectedFile.value =
-        if (cleaned.size == 1) "1 pasted song" else "${cleaned.size} pasted songs"
+      setSelectedFile(if (cleaned.size == 1) "1 pasted song" else "${cleaned.size} pasted songs")
       YoutubeSearchWorker.startWorker()
     }
   }
@@ -267,8 +269,13 @@ class AppViewModel(private val savedStateHandle: SavedStateHandle = SavedStateHa
       }
         .onFailure { if (it is CancellationException) throw it }
         .getOrNull()
-      _selectedFile.value = displayName ?: uri.lastPathSegment
+      setSelectedFile(displayName ?: uri.lastPathSegment)
     }
+  }
+
+  private fun setSelectedFile(name: String?) {
+    _selectedFile.value = name
+    savedStateHandle[KEY_SELECTED_FILE] = name
   }
 
   private fun capForSavedState(queries: List<String>): ArrayList<String> {
@@ -284,6 +291,7 @@ class AppViewModel(private val savedStateHandle: SavedStateHandle = SavedStateHa
 
   private companion object {
     const val STOP_TIMEOUT_MILLIS = 5_000L
+    const val KEY_SELECTED_FILE = "selected_file"
     const val KEY_BULK_QUERIES = "bulk_queries"
     const val KEY_BULK_DRAFT = "bulk_draft"
     const val MAX_SAVED_QUERIES_CHARS = 35_000
