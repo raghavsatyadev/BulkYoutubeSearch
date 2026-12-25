@@ -2,7 +2,10 @@
 
 Every BulkYoutubeSearch setting lives in one JSON file. The format is
 [settings.schema.json](settings.schema.json); [settings.example.json](settings.example.json) is an
-example. BulkYoutubeSearch is offline and has no account, so this file is the whole configuration.
+example. BulkYoutubeSearch has no user account, so this file covers its importable settings. It is
+not offline: it calls the YouTube Data API v3, plays embedded YouTube videos, loads AdMob ads after
+UMP consent, uses Firebase (Analytics, Crashlytics, and App Check with Play Integrity) in release
+builds, and checks GitHub Releases for updates in Dev and Git builds.
 
 The schema describes every setting: what it does, its allowed values and its default.
 [settings.defaults.json](settings.defaults.json) has the settings at their fresh-install values, a
