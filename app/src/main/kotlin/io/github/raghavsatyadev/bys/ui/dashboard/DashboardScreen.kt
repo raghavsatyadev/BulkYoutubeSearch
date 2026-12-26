@@ -8,7 +8,9 @@ import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -37,7 +39,6 @@ import io.github.raghavsatyadev.appkit.motion.ENTRANCE_DURATION_MILLIS
 import io.github.raghavsatyadev.appkit.motion.FlyToTargetHost
 import io.github.raghavsatyadev.appkit.motion.StaggeredEntrance
 import io.github.raghavsatyadev.appkit.motion.staggerDelayMillis
-import io.github.raghavsatyadev.appkit.nav3.sharedContainer
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
 import io.github.raghavsatyadev.appkit.theme.ui.ExpressiveThemeToggleButton
 import io.github.raghavsatyadev.bys.BuildConfig
@@ -45,8 +46,8 @@ import io.github.raghavsatyadev.bys.R
 import io.github.raghavsatyadev.bys.ui.AppViewModel
 import io.github.raghavsatyadev.bys.ui.components.AdBanner
 import io.github.raghavsatyadev.bys.ui.components.AppTopBar
-import io.github.raghavsatyadev.bys.ui.components.BULK_QUERY_CONTAINER
 import io.github.raghavsatyadev.bys.ui.components.FOUND_HERO_CONTAINER
+import io.github.raghavsatyadev.bys.ui.components.IMPORT_CONTAINER
 import io.github.raghavsatyadev.bys.ui.components.REMAINING_CONTAINER
 import io.github.raghavsatyadev.bys.ui.onboarding.BulkResultAction
 import io.github.raghavsatyadev.bys.ui.onboarding.BulkSeparatorMode
@@ -217,7 +218,8 @@ fun DashboardScreenContent(
       bottomBar = { AdBanner() },
     ) { padding ->
       Box(
-        modifier = Modifier.fillMaxSize().padding(padding),
+        modifier =
+          Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding(),
         contentAlignment = Alignment.TopCenter,
       ) {
         Column(
@@ -230,21 +232,19 @@ fun DashboardScreenContent(
         ) {
           // #1 Hero: Paste/type bulk list + Paste from Clipboard + Search All CTA
           StaggeredEntrance(index = 0, play = playEntrance) {
-            Box(Modifier.sharedContainer(BULK_QUERY_CONTAINER)) {
-              BulkQueryCanvas(
-                searching = searching,
-                keysCount = keysCount,
-                separatorMode = separatorMode,
-                onCycleSeparatorMode = onCycleSeparatorMode,
-                onQueueQueries = onQueueQueries,
-                onManageKeys = onManageKeys,
-                queries = bulkQueries,
-                draft = bulkDraft,
-                onQueriesChange = onBulkQueriesChange,
-                onAddQueries = onBulkAddQueries,
-                onDraftChange = onBulkDraftChange,
-              )
-            }
+            BulkQueryCanvas(
+              searching = searching,
+              keysCount = keysCount,
+              separatorMode = separatorMode,
+              onCycleSeparatorMode = onCycleSeparatorMode,
+              onQueueQueries = onQueueQueries,
+              onManageKeys = onManageKeys,
+              queries = bulkQueries,
+              draft = bulkDraft,
+              onQueriesChange = onBulkQueriesChange,
+              onAddQueries = onBulkAddQueries,
+              onDraftChange = onBulkDraftChange,
+            )
           }
 
           // Compact library status strip (Found + Queue)
@@ -277,7 +277,7 @@ fun DashboardScreenContent(
             SecondaryToolsStrip(
               keysCount = keysCount,
               reviewSummary = reviewSummary,
-              onOpenSearch = { onSearch(BULK_QUERY_CONTAINER) },
+              onOpenSearch = { onSearch(IMPORT_CONTAINER) },
               onReview = onReview,
               onManageKeys = onManageKeys,
             )

@@ -150,13 +150,14 @@ fun ManageKeysScreenContent(
 ) {
   val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
   val layoutDirection = LocalLayoutDirection.current
+  val uniqueKeys = remember(keys) { keys?.distinctBy { it.key } }
 
   Scaffold(
     modifier = modifier.nestedScroll(scroll.nestedScrollConnection),
     topBar = {
       AppTopBar(
         title = stringResource(R.string.manage_keys),
-        subtitle = keys?.let { pluralStringResource(R.plurals.keys_count, it.size, it.size) },
+        subtitle = uniqueKeys?.let { pluralStringResource(R.plurals.keys_count, it.size, it.size) },
         scrollBehavior = scroll,
         onBack = onBack,
       )
@@ -175,8 +176,8 @@ fun ManageKeysScreenContent(
     bottomBar = { AdBanner() },
   ) { padding ->
     when {
-      keys == null -> DelayedLoading(Modifier.fillMaxSize().padding(padding))
-      keys.isEmpty() ->
+      uniqueKeys == null -> DelayedLoading(Modifier.fillMaxSize().padding(padding))
+      uniqueKeys.isEmpty() ->
         EmptyState(
           painter = painterResource(R.drawable.ic_key),
           title = stringResource(R.string.no_keys_title),
@@ -196,11 +197,11 @@ fun ManageKeysScreenContent(
           // One segmented group: rows meet with a hairline gap and share the outer corners.
           verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-          itemsIndexed(keys, key = { index, key -> "${key.key}-$index" }) { index, key ->
+          itemsIndexed(uniqueKeys, key = { _, key -> key.key }) { index, key ->
             KeyCard(
               key = key,
               nowMillis = nowMillis,
-              shape = getSegmentedItemShape(index, keys.size),
+              shape = getSegmentedItemShape(index, uniqueKeys.size),
               // Springs (M3E) for rows sliding into place when a key is added or removed.
               modifier =
                 Modifier.animateItem(

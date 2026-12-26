@@ -24,6 +24,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.raghavsatyadev.appkit.motion.LocalFlyToTargetState
+import io.github.raghavsatyadev.appkit.motion.animationsEnabled
 import io.github.raghavsatyadev.bys.R
 import io.github.raghavsatyadev.bys.ui.theme.AppTheme
 import kotlinx.coroutines.delay
@@ -80,6 +81,7 @@ private class FlightLedger(private var found: Long, private var remaining: Long)
 @Composable
 internal fun rememberFlownFoundCount(found: Long, remaining: Long): Long {
   val fly = LocalFlyToTargetState.current ?: return found
+  val enabled = animationsEnabled()
   var shown by remember { mutableLongStateOf(found) }
   var inFlight by remember { mutableIntStateOf(0) }
   val ledger = remember { FlightLedger(found, remaining) }
@@ -105,9 +107,11 @@ internal fun rememberFlownFoundCount(found: Long, remaining: Long): Long {
     }
   }
   // Nothing is flying for the change (or it was a drop): show the real figure.
-  LaunchedEffect(shown, found, inFlight) {
+  LaunchedEffect(shown, found, remaining, inFlight, enabled) {
     if (shown != found && inFlight == 0) {
-      delay(SETTLE_MILLIS)
+      if (enabled && found > shown && remaining > 0 && shown > 0) {
+        delay(SETTLE_MILLIS)
+      }
       shown = found
     }
   }

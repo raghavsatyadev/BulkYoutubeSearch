@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.InputChip
@@ -27,8 +28,12 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -39,6 +44,7 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.raghavsatyadev.appkit.motion.AppMotion
@@ -50,6 +56,7 @@ import kotlinx.coroutines.delay
 
 private const val CHIP_STAGGER_STEP_MILLIS = 40
 private const val CHIP_STAGGER_MAX_DELAY_MILLIS = 240
+private const val MAX_COLLAPSED_CHIPS = 12
 
 /** Delay of the chip at [rank] in a freshly added batch: capped, so a long paste never drags. */
 internal fun chipDelayMillis(rank: Int): Int =
@@ -70,16 +77,30 @@ internal fun BulkQueryChips(
 ) {
   val scheme = MaterialTheme.colorScheme
   val haptic = LocalHapticFeedback.current
+  var expanded by rememberSaveable { mutableStateOf(false) }
+  var lastNonEmpty by remember { mutableStateOf(queries) }
   // Chips restored with the screen are "seen" already; only later arrivals play the entrance.
   val seen = remember { HashSet(queries) }
   val fresh = queries.filter { it !in seen }
+  val freshRanks = fresh.withIndex().associate { it.value to it.index }
   SideEffect {
+    if (queries.isNotEmpty()) lastNonEmpty = queries
     seen.retainAll(queries.toSet())
     seen.addAll(queries)
   }
+  LaunchedEffect(queries.size <= MAX_COLLAPSED_CHIPS) {
+    if (queries.size <= MAX_COLLAPSED_CHIPS) expanded = false
+  }
+
+  val active = queries.isNotEmpty()
+  val displayQueries = if (active) queries else lastNonEmpty
+  val visibleQueries =
+    if (expanded || displayQueries.size <= MAX_COLLAPSED_CHIPS) displayQueries
+    else displayQueries.take(MAX_COLLAPSED_CHIPS)
+  val hiddenCount = (displayQueries.size - visibleQueries.size).coerceAtLeast(0)
 
   AnimatedVisibility(
-    visible = queries.isNotEmpty(),
+    visible = active,
     modifier = modifier,
     enter = fadeIn() + expandVertically(),
     exit = fadeOut() + shrinkVertically(),
@@ -89,22 +110,27 @@ internal fun BulkQueryChips(
       verticalArrangement = Arrangement.spacedBy(6.dp),
       modifier = Modifier.fillMaxWidth(),
     ) {
-      queries.forEach { query ->
+      visibleQueries.forEach { query ->
         key(query) {
-          ChipEntrance(rank = fresh.indexOf(query)) {
+          ChipEntrance(rank = freshRanks[query] ?: -1) {
             InputChip(
               selected = true,
+              enabled = active,
               onClick = {
+                if (!active) return@InputChip
                 val fromDraft = parseBulkQueries(draft, separatorMode)
                 onQueriesChange((queries - query + fromDraft).distinct())
                 onDraftChange(query)
                 haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
               },
-              label = { Text(query, maxLines = 1) },
+              label = { Text(query, maxLines = 1, overflow = TextOverflow.Ellipsis) },
               trailingIcon = {
                 Box(
                   modifier =
-                    Modifier.minimumInteractiveComponentSize().clickable(role = Role.Button) {
+                    Modifier.minimumInteractiveComponentSize().clickable(
+                      enabled = active,
+                      role = Role.Button,
+                    ) {
                       onQueriesChange(queries - query)
                       haptic.performHapticFeedback(HapticFeedbackType.Reject)
                     },
@@ -122,10 +148,32 @@ internal fun BulkQueryChips(
                   selectedContainerColor = scheme.primaryContainer,
                   selectedLabelColor = scheme.onPrimaryContainer,
                   selectedTrailingIconColor = scheme.onPrimaryContainer,
+                  disabledSelectedContainerColor = scheme.primaryContainer,
+                  disabledLabelColor = scheme.onPrimaryContainer,
+                  disabledTrailingIconColor = scheme.onPrimaryContainer,
                 ),
             )
           }
         }
+      }
+      if (displayQueries.size > MAX_COLLAPSED_CHIPS) {
+        AssistChip(
+          enabled = active,
+          onClick = {
+            if (!active) return@AssistChip
+            expanded = !expanded
+            haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+          },
+          label = {
+            Text(
+              text =
+                if (expanded) stringResource(R.string.show_less)
+                else stringResource(R.string.chips_more_count, hiddenCount),
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+            )
+          },
+        )
       }
     }
   }

@@ -45,6 +45,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -88,6 +89,7 @@ internal fun BulkQueryCanvas(
 ) {
   val scheme = MaterialTheme.colorScheme
   val haptic = LocalHapticFeedback.current
+  val focusManager = LocalFocusManager.current
   @Suppress("DEPRECATION") val clipboard = LocalClipboardManager.current
 
   var focused by remember { mutableStateOf(false) }
@@ -266,6 +268,7 @@ internal fun BulkQueryCanvas(
         onClick = {
           val all = (queries + parseBulkQueries(draft, separatorMode)).distinct()
           if (all.isNotEmpty()) {
+            focusManager.clearFocus()
             haptic.performHapticFeedback(HapticFeedbackType.Confirm)
             onQueueQueries(all)
             onQueriesChange(emptyList())

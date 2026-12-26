@@ -46,6 +46,8 @@
     <string name="add_key_banner_action">Add key</string>
     <string name="separator_mode_cd">List separator: %1$s</string>
     <string name="remove_query_cd">Remove %1$s</string>
+    <string name="chips_more_count">+%1$d more</string>
+    <string name="show_less">Show less</string>
     <plurals name="bulk_canvas_ready">
         <item quantity="one">%1$d song ready · tap any chip to edit</item>
         <item quantity="other">%1$d songs ready · tap any chip to edit</item>

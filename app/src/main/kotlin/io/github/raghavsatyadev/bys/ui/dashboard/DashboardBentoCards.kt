@@ -41,6 +41,7 @@ import io.github.raghavsatyadev.appkit.motion.flyTarget
 import io.github.raghavsatyadev.appkit.nav3.sharedContainer
 import io.github.raghavsatyadev.bys.R
 import io.github.raghavsatyadev.bys.ui.components.FOUND_HERO_CONTAINER
+import io.github.raghavsatyadev.bys.ui.components.IMPORT_CONTAINER
 import io.github.raghavsatyadev.bys.ui.components.MANAGE_KEYS_CONTAINER
 import io.github.raghavsatyadev.bys.ui.components.REMAINING_CONTAINER
 import io.github.raghavsatyadev.bys.ui.components.REVIEW_CONTAINER
@@ -152,26 +153,29 @@ private fun CompactMetricChip(
       horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
       Icon(painter = painter, contentDescription = null, modifier = Modifier.size(20.dp))
-      Column(modifier = Modifier.weight(1f)) {
+      Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
           text = shownValue.toString(),
           style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
           fontWeight = FontWeight.Bold,
           maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
         )
         Text(
           text = label,
           style = MaterialTheme.typography.labelMedium,
           color = onContainer,
           maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
         )
-      }
-      if (!badge.isNullOrBlank()) {
-        StatusPill(
-          text = badge,
-          container = scheme.primaryContainer,
-          content = scheme.onPrimaryContainer,
-        )
+        if (!badge.isNullOrBlank()) {
+          StatusPill(
+            text = badge,
+            container = scheme.primaryContainer,
+            content = scheme.onPrimaryContainer,
+            modifier = Modifier.padding(top = 2.dp),
+          )
+        }
       }
     }
   }
@@ -209,7 +213,7 @@ internal fun SecondaryToolsStrip(
         iconContainer = scheme.primaryContainer,
         iconContent = scheme.onPrimaryContainer,
         onClick = onOpenSearch,
-        modifier = Modifier.weight(1f).fillMaxHeight(),
+        modifier = Modifier.weight(1f).fillMaxHeight().sharedContainer(IMPORT_CONTAINER),
       )
       CompactToolTile(
         title = stringResource(R.string.review_short),
