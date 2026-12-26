@@ -23,8 +23,8 @@ compileSdkPreview = "Baklava"
 buildTools = "37.0.0"
 
 # App Version Codes
-versionCode = "13"
-versionName = "0.0.12"
+versionCode = "14"
+versionName = "0.0.13"
 
 # Plugin Versions
 com-google-gms = "4.6.0"
