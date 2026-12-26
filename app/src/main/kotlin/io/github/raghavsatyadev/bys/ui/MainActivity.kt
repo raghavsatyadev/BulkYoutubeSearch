@@ -283,7 +283,7 @@ private fun BysMainNavHost(
                   viewModel = viewModel,
                   onSearch = { backStack.add(Search(it)) },
                   onFoundSongs = { backStack.add(FoundSongs(it)) },
-                  onManageKeys = { backStack.add(ManageKeys(fromCard = true)) },
+                  onManageKeys = { fromCard -> backStack.add(ManageKeys(fromCard = fromCard)) },
                   onReview = { backStack.add(ReviewList) },
                   reviewSummary = reviewSummary(reviewViewModel),
                   onReplayOnboarding = onReplayOnboarding,

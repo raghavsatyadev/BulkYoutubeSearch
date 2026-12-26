@@ -69,7 +69,7 @@ fun DashboardScreen(
   viewModel: AppViewModel,
   onSearch: (container: String) -> Unit,
   onFoundSongs: (container: String) -> Unit,
-  onManageKeys: () -> Unit,
+  onManageKeys: (fromCard: Boolean) -> Unit,
   onReview: () -> Unit,
   reviewSummary: String,
   onReplayOnboarding: () -> Unit = {},
@@ -154,7 +154,7 @@ fun DashboardScreenContent(
   onSearch: (container: String) -> Unit,
   onQueueQueries: (List<String>) -> Unit = {},
   onFoundSongs: (container: String) -> Unit,
-  onManageKeys: () -> Unit,
+  onManageKeys: (fromCard: Boolean) -> Unit,
   onReview: () -> Unit,
   modifier: Modifier = Modifier,
   stoppedCount: Long = 0L,
@@ -238,7 +238,7 @@ fun DashboardScreenContent(
               separatorMode = separatorMode,
               onCycleSeparatorMode = onCycleSeparatorMode,
               onQueueQueries = onQueueQueries,
-              onManageKeys = onManageKeys,
+              onManageKeys = { onManageKeys(false) },
               queries = bulkQueries,
               draft = bulkDraft,
               onQueriesChange = onBulkQueriesChange,
@@ -279,7 +279,7 @@ fun DashboardScreenContent(
               reviewSummary = reviewSummary,
               onOpenSearch = { onSearch(IMPORT_CONTAINER) },
               onReview = onReview,
-              onManageKeys = onManageKeys,
+              onManageKeys = { onManageKeys(true) },
             )
           }
         }

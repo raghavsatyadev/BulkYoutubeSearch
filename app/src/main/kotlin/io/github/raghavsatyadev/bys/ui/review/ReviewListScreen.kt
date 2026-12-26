@@ -10,6 +10,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -19,7 +20,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -131,6 +134,9 @@ fun ReviewListScreenContent(
   val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
   val all = items.orEmpty()
   val reviewed = remember(all) { all.reviewedCount() }
+  // The loading frame has no rows, so it must not clamp the list's saved position.
+  val listState = rememberLazyListState()
+  val loadingListState = remember { LazyListState() }
 
   Scaffold(
     modifier = modifier.nestedScroll(scroll.nestedScrollConnection),
@@ -165,70 +171,80 @@ fun ReviewListScreenContent(
       )
     },
   ) { padding ->
-    Column(modifier = Modifier.fillMaxSize().padding(padding)) {
-      when {
-        folderUri == "" -> PickFolderCard(onPick = onPickFolder)
-        scanning -> ScanningRow()
-        folderUri != null -> {
-          val withLocal = remember(all) { all.count { it.local != null } }
-          Text(
-            stringResource(R.string.review_local_found, withLocal, all.size),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-          )
+    Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+      // One list, so the cards above the songs scroll away in landscape or with large text.
+      LazyColumn(
+        state = if (visibleItems == null) loadingListState else listState,
+        modifier = Modifier.widthIn(max = 680.dp).fillMaxSize(),
+        contentPadding = PaddingValues(bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        item(key = "header") {
+          Column(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+            when {
+              folderUri == "" -> PickFolderCard(onPick = onPickFolder)
+              scanning -> ScanningRow()
+              folderUri != null -> {
+                val withLocal = remember(all) { all.count { it.local != null } }
+                Text(
+                  stringResource(R.string.review_local_found, withLocal, all.size),
+                  style = MaterialTheme.typography.labelMedium,
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                )
+              }
+            }
+            if (backupBlocked && !folderUri.isNullOrEmpty()) {
+              TextButton(
+                onClick = onPickFolder,
+                shapes = ButtonDefaults.shapes(),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+              ) {
+                Text(
+                  stringResource(R.string.review_backup_blocked),
+                  style = MaterialTheme.typography.labelMedium,
+                  color = MaterialTheme.colorScheme.error,
+                )
+              }
+            }
+            if (!all.isEmpty()) {
+              FilterRow(selected = filter, onSelect = onFilterSelect)
+            }
+          }
         }
-      }
-      if (backupBlocked && !folderUri.isNullOrEmpty()) {
-        TextButton(
-          onClick = onPickFolder,
-          shapes = ButtonDefaults.shapes(),
-          contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-        ) {
-          Text(
-            stringResource(R.string.review_backup_blocked),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.error,
-          )
-        }
-      }
-      if (!all.isEmpty()) {
-        FilterRow(selected = filter, onSelect = onFilterSelect)
-      }
-      when {
-        visibleItems == null -> DelayedLoading(Modifier.fillMaxSize())
-        all.isEmpty() ->
-          EmptyState(
-            painter = painterResource(R.drawable.ic_library_music),
-            title = stringResource(R.string.no_songs_title),
-            hint = stringResource(R.string.no_songs_hint),
-            modifier = Modifier.fillMaxSize(),
-          )
-        visibleItems.isEmpty() ->
-          EmptyState(
-            painter = painterResource(R.drawable.ic_compare),
-            title = stringResource(R.string.review_empty_title),
-            hint = stringResource(R.string.review_empty_hint),
-            modifier = Modifier.fillMaxSize(),
-            action =
-              if (filter != ReviewFilter.ALL) {
-                {
-                  FilledTonalButton(
-                    onClick = { onFilterSelect(ReviewFilter.ALL) },
-                    shapes = ButtonDefaults.shapes(),
-                  ) {
-                    Text(stringResource(R.string.review_show_all))
-                  }
-                }
-              } else null,
-          )
-        else -> {
-          val listState = rememberLazyListState()
-          LazyColumn(
-            state = listState,
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-          ) {
+        when {
+          visibleItems == null ->
+            item(key = "loading") {
+              DelayedLoading(Modifier.fillMaxWidth().fillParentMaxHeight(0.6f))
+            }
+          all.isEmpty() ->
+            item(key = "no_songs") {
+              EmptyState(
+                painter = painterResource(R.drawable.ic_library_music),
+                title = stringResource(R.string.no_songs_title),
+                hint = stringResource(R.string.no_songs_hint),
+              )
+            }
+          visibleItems.isEmpty() ->
+            item(key = "no_matches") {
+              EmptyState(
+                painter = painterResource(R.drawable.ic_compare),
+                title = stringResource(R.string.review_empty_title),
+                hint = stringResource(R.string.review_empty_hint),
+                action =
+                  if (filter != ReviewFilter.ALL) {
+                    {
+                      FilledTonalButton(
+                        onClick = { onFilterSelect(ReviewFilter.ALL) },
+                        shapes = ButtonDefaults.shapes(),
+                      ) {
+                        Text(stringResource(R.string.review_show_all))
+                      }
+                    }
+                  } else null,
+              )
+            }
+          else ->
             items(
               items = visibleItems,
               key = { item -> if (item.song.id != 0) item.song.id else item.key },
@@ -236,10 +252,12 @@ fun ReviewListScreenContent(
               ReviewRow(
                 item = item,
                 onClick = { onOpenItem(item) },
-                modifier = Modifier.animateItem().sharedContainer(reviewItemContainer(item.key)),
+                modifier =
+                  Modifier.animateItem()
+                    .padding(horizontal = 16.dp)
+                    .sharedContainer(reviewItemContainer(item.key)),
               )
             }
-          }
         }
       }
     }

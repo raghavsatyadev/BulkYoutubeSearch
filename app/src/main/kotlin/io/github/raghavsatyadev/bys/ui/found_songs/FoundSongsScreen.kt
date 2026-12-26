@@ -20,9 +20,12 @@ import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
@@ -228,81 +231,94 @@ fun FoundSongsScreenContent(
     val startInset = padding.calculateStartPadding(layoutDirection)
     val endInset = padding.calculateEndPadding(layoutDirection)
     val list = shown
-    when {
-      list == null -> DelayedLoading(Modifier.fillMaxSize().padding(padding))
-      !hasSongs ->
-        EmptyState(
-          painter = painterResource(R.drawable.ic_library_music),
-          title = stringResource(R.string.no_songs_title),
-          hint = stringResource(R.string.no_songs_hint),
-          modifier = Modifier.padding(padding),
-        )
-      else ->
-        Column(
-          modifier =
-            Modifier.fillMaxSize()
-              .padding(top = padding.calculateTopPadding())
-              .nestedScroll(bars.connection)
-        ) {
-          AnimatedVisibility(
-            visible = showHeader,
-            enter = if (animate) expandVertically() + fadeIn() else EnterTransition.None,
-            exit = if (animate) shrinkVertically() + fadeOut() else ExitTransition.None,
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+      when {
+        list == null -> DelayedLoading(Modifier.fillMaxSize().padding(padding))
+        !hasSongs ->
+          EmptyState(
+            painter = painterResource(R.drawable.ic_library_music),
+            title = stringResource(R.string.no_songs_title),
+            hint = stringResource(R.string.no_songs_hint),
+            modifier =
+              Modifier.widthIn(max = 680.dp)
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState()),
+          )
+        else ->
+          Column(
+            modifier =
+              Modifier.widthIn(max = 680.dp)
+                .fillMaxSize()
+                .padding(top = padding.calculateTopPadding())
+                .nestedScroll(bars.connection)
           ) {
-            FoundSongsHeader(
-              query = query,
-              onQueryChange = onQueryChange,
-              onSearchFocus = { searchFocused = it },
-              shownCount = list.size,
-              onBack = onBack,
-              sort = sort,
-              ascending = ascending,
-              onSort = onSortChange,
-              onDirection = onAscendingChange,
-              // One artist leaves nothing to choose between.
-              showArtistFilter = artists.size > 1,
-              selectedArtists = selectedArtists,
-              onOpenArtists = onOpenArtistSheet,
-              onRemoveArtist = onRemoveArtist,
-              modifier = Modifier.padding(start = startInset, end = endInset),
-            )
-          }
-          if (list.isEmpty()) {
-            EmptyState(
-              painter = painterResource(R.drawable.ic_search),
-              title = stringResource(R.string.no_matches_title),
-              hint = stringResource(R.string.no_matches_hint),
-              modifier = Modifier.padding(start = startInset, end = endInset),
-            )
-          } else {
-            LazyColumn(
-              state = listState,
-              modifier = Modifier.fillMaxSize(),
-              contentPadding =
-                PaddingValues(
-                  start = startInset + 16.dp,
-                  end = endInset + 16.dp,
-                  top = 8.dp,
-                  bottom = padding.calculateBottomPadding() + 16.dp,
-                ),
-              verticalArrangement = Arrangement.spacedBy(12.dp),
+            AnimatedVisibility(
+              visible = showHeader,
+              enter = if (animate) expandVertically() + fadeIn() else EnterTransition.None,
+              exit = if (animate) shrinkVertically() + fadeOut() else ExitTransition.None,
             ) {
-              itemsIndexed(list, key = { _, row -> row.song.id }) { index, row ->
-                StaggeredEntrance(
-                  index = index,
-                  play = playEntrance,
-                  modifier = Modifier.animateItem(),
-                ) {
-                  SongCard(
-                    row = row,
-                    onClick = { onSongClick(row.song) },
-                    onDelete = { onDeleteSong(row.song) },
-                  )
+              FoundSongsHeader(
+                query = query,
+                onQueryChange = onQueryChange,
+                onSearchFocus = { searchFocused = it },
+                shownCount = list.size,
+                onBack = onBack,
+                sort = sort,
+                ascending = ascending,
+                onSort = onSortChange,
+                onDirection = onAscendingChange,
+                // One artist leaves nothing to choose between.
+                showArtistFilter = artists.size > 1,
+                selectedArtists = selectedArtists,
+                onOpenArtists = onOpenArtistSheet,
+                onRemoveArtist = onRemoveArtist,
+                modifier = Modifier.padding(start = startInset, end = endInset),
+              )
+            }
+            if (list.isEmpty()) {
+              EmptyState(
+                painter = painterResource(R.drawable.ic_search),
+                title = stringResource(R.string.no_matches_title),
+                hint = stringResource(R.string.no_matches_hint),
+                modifier =
+                  Modifier.verticalScroll(rememberScrollState())
+                    .padding(
+                      start = startInset,
+                      end = endInset,
+                      bottom = padding.calculateBottomPadding(),
+                    ),
+              )
+            } else {
+              LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding =
+                  PaddingValues(
+                    start = startInset + 16.dp,
+                    end = endInset + 16.dp,
+                    top = 8.dp,
+                    bottom = padding.calculateBottomPadding() + 16.dp,
+                  ),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+              ) {
+                itemsIndexed(list, key = { _, row -> row.song.id }) { index, row ->
+                  StaggeredEntrance(
+                    index = index,
+                    play = playEntrance,
+                    modifier = Modifier.animateItem(),
+                  ) {
+                    SongCard(
+                      row = row,
+                      onClick = { onSongClick(row.song) },
+                      onDelete = { onDeleteSong(row.song) },
+                    )
+                  }
                 }
               }
             }
           }
-        }
+      }
     }
   }
 

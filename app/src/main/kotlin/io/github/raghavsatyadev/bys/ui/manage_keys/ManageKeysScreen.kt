@@ -4,6 +4,7 @@ package io.github.raghavsatyadev.bys.ui.manage_keys
 
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -15,7 +16,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
@@ -175,45 +178,53 @@ fun ManageKeysScreenContent(
     snackbarHost = { SnackbarHost(snackbarHostState) },
     bottomBar = { AdBanner() },
   ) { padding ->
-    when {
-      uniqueKeys == null -> DelayedLoading(Modifier.fillMaxSize().padding(padding))
-      uniqueKeys.isEmpty() ->
-        EmptyState(
-          painter = painterResource(R.drawable.ic_key),
-          title = stringResource(R.string.no_keys_title),
-          hint = stringResource(R.string.no_keys_hint),
-          modifier = Modifier.padding(padding),
-        )
-      else ->
-        LazyColumn(
-          modifier = Modifier.fillMaxSize(),
-          contentPadding =
-            PaddingValues(
-              start = padding.calculateStartPadding(layoutDirection) + 16.dp,
-              end = padding.calculateEndPadding(layoutDirection) + 16.dp,
-              top = padding.calculateTopPadding() + 8.dp,
-              bottom = padding.calculateBottomPadding() + 96.dp,
-            ),
-          // One segmented group: rows meet with a hairline gap and share the outer corners.
-          verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-          itemsIndexed(uniqueKeys, key = { _, key -> key.key }) { index, key ->
-            KeyCard(
-              key = key,
-              nowMillis = nowMillis,
-              shape = getSegmentedItemShape(index, uniqueKeys.size),
-              // Springs (M3E) for rows sliding into place when a key is added or removed.
-              modifier =
-                Modifier.animateItem(
-                  fadeInSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-                  placementSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
-                  fadeOutSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-                ),
-              onCopy = { onCopyKey(key) },
-              onDelete = { onRequestDeleteKey(key) },
-            )
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+      when {
+        uniqueKeys == null -> DelayedLoading(Modifier.fillMaxSize().padding(padding))
+        uniqueKeys.isEmpty() ->
+          EmptyState(
+            painter = painterResource(R.drawable.ic_key),
+            title = stringResource(R.string.no_keys_title),
+            hint = stringResource(R.string.no_keys_hint),
+            modifier =
+              Modifier.widthIn(max = 680.dp)
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                // Clear of the Add button.
+                .padding(bottom = 64.dp),
+          )
+        else ->
+          LazyColumn(
+            modifier = Modifier.widthIn(max = 680.dp).fillMaxSize(),
+            contentPadding =
+              PaddingValues(
+                start = padding.calculateStartPadding(layoutDirection) + 16.dp,
+                end = padding.calculateEndPadding(layoutDirection) + 16.dp,
+                top = padding.calculateTopPadding() + 8.dp,
+                bottom = padding.calculateBottomPadding() + 96.dp,
+              ),
+            // One segmented group: rows meet with a hairline gap and share the outer corners.
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+          ) {
+            itemsIndexed(uniqueKeys, key = { _, key -> key.key }) { index, key ->
+              KeyCard(
+                key = key,
+                nowMillis = nowMillis,
+                shape = getSegmentedItemShape(index, uniqueKeys.size),
+                // Springs (M3E) for rows sliding into place when a key is added or removed.
+                modifier =
+                  Modifier.animateItem(
+                    fadeInSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+                    placementSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+                    fadeOutSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+                  ),
+                onCopy = { onCopyKey(key) },
+                onDelete = { onRequestDeleteKey(key) },
+              )
+            }
           }
-        }
+      }
     }
   }
 

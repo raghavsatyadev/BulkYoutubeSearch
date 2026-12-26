@@ -15,6 +15,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -43,6 +44,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -151,141 +153,146 @@ fun SearchScreenContent(
     topBar = { AppTopBar(stringResource(R.string.search_songs), scroll, onBack = onBack) },
     bottomBar = { AdBanner() },
   ) { padding ->
-    Column(
-      modifier =
-        Modifier.fillMaxSize()
-          .padding(padding)
-          .verticalScroll(rememberScrollState())
-          .padding(horizontal = 16.dp, vertical = 8.dp),
-      verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-      StepCard(
-        step = 1,
-        title = stringResource(R.string.step_pick_list),
-        done = selectedFile != null,
+    Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+      Column(
+        modifier =
+          Modifier.widthIn(max = 680.dp)
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
       ) {
-        Text(
-          selectedFile ?: stringResource(R.string.select_file_hint),
-          style = MaterialTheme.typography.bodyMedium,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        FilledTonalButton(onClick = onSelectFile, shapes = ButtonDefaults.shapes()) {
-          Icon(
-            painterResource(R.drawable.ic_upload),
-            contentDescription = null,
-            modifier = Modifier.size(18.dp),
-          )
-          Text(stringResource(R.string.select_file), modifier = Modifier.padding(start = 8.dp))
-        }
-      }
-
-      StepCard(step = 2, title = stringResource(R.string.step_search), done = false) {
-        val fade = AppMotion.effects<Float>()
-        AnimatedContent(
-          remainingCount,
-          transitionSpec = { fadeIn(fade) togetherWith fadeOut(fade) },
-          label = "remaining",
+        StepCard(
+          step = 1,
+          title = stringResource(R.string.step_pick_list),
+          done = selectedFile != null,
         ) {
           Text(
-            pluralStringResource(R.plurals.songs_remaining, it.toInt(), it.toInt()),
-            style = MaterialTheme.typography.titleMedium,
+            selectedFile ?: stringResource(R.string.select_file_hint),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
+          FilledTonalButton(onClick = onSelectFile, shapes = ButtonDefaults.shapes()) {
+            Icon(
+              painterResource(R.drawable.ic_upload),
+              contentDescription = null,
+              modifier = Modifier.size(18.dp),
+            )
+            Text(stringResource(R.string.select_file), modifier = Modifier.padding(start = 8.dp))
+          }
         }
-        // Gone when idle: an empty row would still take the column's spacing twice.
-        AnimatedVisibility(visible = oneTimeRunning || waitingForNetwork || periodicRunning) {
+
+        StepCard(step = 2, title = stringResource(R.string.step_search), done = false) {
+          val fade = AppMotion.effects<Float>()
+          AnimatedContent(
+            remainingCount,
+            transitionSpec = { fadeIn(fade) togetherWith fadeOut(fade) },
+            label = "remaining",
+          ) {
+            Text(
+              pluralStringResource(R.plurals.songs_remaining, it.toInt(), it.toInt()),
+              style = MaterialTheme.typography.titleMedium,
+            )
+          }
+          // Gone when idle: an empty row would still take the column's spacing twice.
+          AnimatedVisibility(visible = oneTimeRunning || waitingForNetwork || periodicRunning) {
+            FlowRow(
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+              verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+              WorkStatus(
+                running = oneTimeRunning,
+                label = stringResource(R.string.search_now_status),
+              )
+              if (waitingForNetwork) {
+                StatusPill(
+                  text = stringResource(R.string.search_waiting_network),
+                  container = MaterialTheme.colorScheme.tertiaryContainer,
+                  content = MaterialTheme.colorScheme.onTertiaryContainer,
+                )
+              }
+              WorkStatus(
+                running = periodicRunning,
+                label = stringResource(R.string.daily_search_status),
+              )
+            }
+          }
+          searchStopReasonText(stopReason, keysCount)?.let { reason ->
+            Text(
+              text = reason,
+              style = MaterialTheme.typography.bodyMedium,
+              color = MaterialTheme.colorScheme.error,
+            )
+          }
+          if (stoppedCount > 0L) {
+            StoppedSongsBanner(
+              stoppedCount = stoppedCount,
+              retryEnabled = !oneTimeRunning && keysCount > 0,
+              onRetry = onRetryStopped,
+            )
+          }
+          Text(
+            pluralStringResource(R.plurals.keys_count, keysCount, keysCount),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
           FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
           ) {
-            WorkStatus(running = oneTimeRunning, label = stringResource(R.string.search_now_status))
-            if (waitingForNetwork) {
-              StatusPill(
-                text = stringResource(R.string.search_waiting_network),
-                container = MaterialTheme.colorScheme.tertiaryContainer,
-                content = MaterialTheme.colorScheme.onTertiaryContainer,
-              )
+            if (keysCount == 0) {
+              Button(onClick = onManageKeys, shapes = ButtonDefaults.shapes()) {
+                Icon(
+                  painterResource(R.drawable.ic_key),
+                  contentDescription = null,
+                  modifier = Modifier.size(18.dp),
+                )
+                Text(
+                  stringResource(R.string.search_add_api_key_cta),
+                  modifier = Modifier.padding(start = 8.dp),
+                )
+              }
+            } else {
+              Button(
+                onClick = onSearch,
+                enabled = (selectedFile != null || remainingCount > 0L) && !oneTimeRunning,
+                shapes = ButtonDefaults.shapes(),
+              ) {
+                Icon(
+                  painterResource(R.drawable.ic_search),
+                  contentDescription = null,
+                  modifier = Modifier.size(18.dp),
+                )
+                Text(stringResource(R.string.search), modifier = Modifier.padding(start = 8.dp))
+              }
+              OutlinedButton(onClick = onManageKeys, shapes = ButtonDefaults.shapes()) {
+                Text(stringResource(R.string.manage_keys))
+              }
             }
-            WorkStatus(
-              running = periodicRunning,
-              label = stringResource(R.string.daily_search_status),
+          }
+        }
+
+        StepCard(step = 3, title = stringResource(R.string.step_share), done = false) {
+          Text(
+            stringResource(R.string.share_hint),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+          FilledTonalButton(
+            onClick = onShareResults,
+            enabled = foundCount > 0L,
+            shapes = ButtonDefaults.shapes(),
+          ) {
+            Icon(
+              painterResource(R.drawable.ic_share),
+              contentDescription = null,
+              modifier = Modifier.size(18.dp),
+            )
+            Text(
+              stringResource(R.string.share_result_file),
+              modifier = Modifier.padding(start = 8.dp),
             )
           }
-        }
-        searchStopReasonText(stopReason, keysCount)?.let { reason ->
-          Text(
-            text = reason,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.error,
-          )
-        }
-        if (stoppedCount > 0L) {
-          StoppedSongsBanner(
-            stoppedCount = stoppedCount,
-            retryEnabled = !oneTimeRunning && keysCount > 0,
-            onRetry = onRetryStopped,
-          )
-        }
-        Text(
-          pluralStringResource(R.plurals.keys_count, keysCount, keysCount),
-          style = MaterialTheme.typography.bodyMedium,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        FlowRow(
-          horizontalArrangement = Arrangement.spacedBy(8.dp),
-          verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-          if (keysCount == 0) {
-            Button(onClick = onManageKeys, shapes = ButtonDefaults.shapes()) {
-              Icon(
-                painterResource(R.drawable.ic_key),
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-              )
-              Text(
-                stringResource(R.string.search_add_api_key_cta),
-                modifier = Modifier.padding(start = 8.dp),
-              )
-            }
-          } else {
-            Button(
-              onClick = onSearch,
-              enabled = (selectedFile != null || remainingCount > 0L) && !oneTimeRunning,
-              shapes = ButtonDefaults.shapes(),
-            ) {
-              Icon(
-                painterResource(R.drawable.ic_search),
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-              )
-              Text(stringResource(R.string.search), modifier = Modifier.padding(start = 8.dp))
-            }
-            OutlinedButton(onClick = onManageKeys, shapes = ButtonDefaults.shapes()) {
-              Text(stringResource(R.string.manage_keys))
-            }
-          }
-        }
-      }
-
-      StepCard(step = 3, title = stringResource(R.string.step_share), done = false) {
-        Text(
-          stringResource(R.string.share_hint),
-          style = MaterialTheme.typography.bodyMedium,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        FilledTonalButton(
-          onClick = onShareResults,
-          enabled = foundCount > 0L,
-          shapes = ButtonDefaults.shapes(),
-        ) {
-          Icon(
-            painterResource(R.drawable.ic_share),
-            contentDescription = null,
-            modifier = Modifier.size(18.dp),
-          )
-          Text(
-            stringResource(R.string.share_result_file),
-            modifier = Modifier.padding(start = 8.dp),
-          )
         }
       }
     }
