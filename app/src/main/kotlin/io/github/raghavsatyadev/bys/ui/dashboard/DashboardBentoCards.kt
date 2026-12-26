@@ -27,10 +27,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -168,14 +170,16 @@ private fun CompactMetricChip(
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )
-        if (!badge.isNullOrBlank()) {
-          StatusPill(
-            text = badge,
-            container = scheme.primaryContainer,
-            content = scheme.onPrimaryContainer,
-            modifier = Modifier.padding(top = 2.dp),
-          )
-        }
+        val hasBadge = !badge.isNullOrBlank()
+        StatusPill(
+          text = badge.orEmpty().ifBlank { " " },
+          container = scheme.primaryContainer,
+          content = scheme.onPrimaryContainer,
+          modifier =
+            Modifier.padding(top = 2.dp)
+              .graphicsLayer { alpha = if (hasBadge) 1f else 0f }
+              .then(if (hasBadge) Modifier else Modifier.clearAndSetSemantics {}),
+        )
       }
     }
   }
