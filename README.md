@@ -50,7 +50,7 @@
 3. Paste song names on the home screen and tap **Search**, or open **Queue** to pick a JSON array of song titles or an exported links file.
 4. Browse results in **Found Songs**, review them against a local folder in **Review**, or export matched links as JSON from **Queue**.
 
-GitHub Releases (`GitRelease`) match the features described here; `master` may occasionally contain newer internal updates such as baseline profiles.
+GitHub Releases (`GitRelease`) match the features described here; `master` may occasionally contain newer internal updates such as baseline profiles. You can also keep BYS updated automatically alongside other GitHub-released apps with [ReleaseDeck](https://github.com/raghavsatyadev/ReleaseDeck).
 
 ---
 
@@ -83,6 +83,12 @@ cd BulkYoutubeSearch
 </details>
 
 ---
+
+## Related Projects
+
+- [OpenPlayer](https://github.com/raghavsatyadev/OpenPlayer): Offline-first Android music player for local files and self-hosted libraries.
+- [ReleaseDeck](https://github.com/raghavsatyadev/ReleaseDeck): Tracks and updates GitHub-released apps on Android and desktop.
+- [AppKit](https://github.com/raghavsatyadev/AppKit): Shared Kotlin and Compose Multiplatform modules used by BYS.
 
 ## Support
 
