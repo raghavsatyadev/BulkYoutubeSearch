@@ -40,7 +40,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import io.github.raghavsatyadev.appkit.components.EcosystemApps
 import io.github.raghavsatyadev.appkit.components.IconTooltip
+import io.github.raghavsatyadev.appkit.components.RelatedAppsSection
 import io.github.raghavsatyadev.appkit.diagnostics.ui.DiagnosticsDialog
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
 import io.github.raghavsatyadev.appkit.theme.ui.ExpressiveThemeSwitchRow
@@ -72,11 +74,18 @@ fun PrivacyMenu(
   var open by remember { mutableStateOf(initiallyOpen) }
   var showDiagnostics by remember { mutableStateOf(false) }
   var showResultActionDialog by remember { mutableStateOf(false) }
+  var showRelatedApps by remember { mutableStateOf(false) }
   if (showDiagnostics) {
     DiagnosticsDialog(
       onDismissRequest = { showDiagnostics = false },
       title = stringResource(R.string.diagnostics_and_logs),
       closeLabel = stringResource(R.string.close),
+    )
+  }
+  if (showRelatedApps) {
+    RelatedAppsDialog(
+      showReleaseDeck = showCheckForUpdates,
+      onDismiss = { showRelatedApps = false },
     )
   }
   if (showResultActionDialog) {
@@ -139,6 +148,11 @@ fun PrivacyMenu(
           onCheckForUpdates()
         }
       }
+      HorizontalDivider()
+      MenuItem(R.string.works_well_with) {
+        open = false
+        showRelatedApps = true
+      }
     }
   }
 }
@@ -186,6 +200,34 @@ private fun ResultActionDialog(
           }
         }
       }
+    },
+    confirmButton = {
+      TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
+        Text(stringResource(R.string.close))
+      }
+    },
+  )
+}
+
+@Composable
+private fun RelatedAppsDialog(
+  showReleaseDeck: Boolean,
+  onDismiss: () -> Unit,
+) {
+  AlertDialog(
+    modifier = Modifier.padding(horizontal = 16.dp).widthIn(max = 520.dp).fillMaxWidth(),
+    properties = DialogProperties(usePlatformDefaultWidth = false),
+    onDismissRequest = onDismiss,
+    title = { Text(stringResource(R.string.works_well_with)) },
+    text = {
+      RelatedAppsSection(
+        apps =
+          listOfNotNull(
+            EcosystemApps.OpenPlayer,
+            EcosystemApps.ReleaseDeck.takeIf { showReleaseDeck },
+          ),
+        title = "",
+      )
     },
     confirmButton = {
       TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
