@@ -85,6 +85,8 @@ fun ManageKeysScreen(viewModel: AppViewModel, onBack: () -> Unit) {
   val keys by viewModel.keys.collectAsStateWithLifecycle()
   val pendingApiKey = viewModel.pendingApiKey
   val deleting by viewModel.deletingApiKey.collectAsStateWithLifecycle()
+  val savingApiKey by viewModel.savingApiKey.collectAsStateWithLifecycle()
+  val apiKeyError by viewModel.apiKeyError.collectAsStateWithLifecycle()
   val context = LocalContext.current
   val haptic = LocalHapticFeedback.current
   val snackbar = remember { SnackbarHostState() }
@@ -103,15 +105,19 @@ fun ManageKeysScreen(viewModel: AppViewModel, onBack: () -> Unit) {
     },
     onOpenAddDialog = { adding = true },
     onDismissAddDialog = {
-      adding = false
-      addName = ""
-      viewModel.updatePendingApiKey("")
+      if (!savingApiKey) {
+        adding = false
+        addName = ""
+        viewModel.updatePendingApiKey("")
+        viewModel.clearApiKeyError()
+      }
     },
     onAddKey = { name, key ->
-      viewModel.addKey(name, key)
-      adding = false
-      addName = ""
-      viewModel.updatePendingApiKey("")
+      viewModel.addKey(name, key) {
+        adding = false
+        addName = ""
+        viewModel.updatePendingApiKey("")
+      }
     },
     onRequestDeleteKey = viewModel::setDeletingApiKey,
     onDismissDeleteDialog = { viewModel.setDeletingApiKey(null) },
@@ -125,6 +131,8 @@ fun ManageKeysScreen(viewModel: AppViewModel, onBack: () -> Unit) {
     onAddKeyNameChange = { addName = it },
     addKeyValue = pendingApiKey,
     onAddKeyValueChange = viewModel::updatePendingApiKey,
+    savingApiKey = savingApiKey,
+    apiKeyError = apiKeyError,
     keyPendingDelete = deleting,
     snackbarHostState = snackbar,
   )
@@ -147,6 +155,8 @@ fun ManageKeysScreenContent(
   onAddKeyNameChange: (String) -> Unit = {},
   addKeyValue: String = "",
   onAddKeyValueChange: (String) -> Unit = {},
+  savingApiKey: Boolean = false,
+  apiKeyError: String? = null,
   keyPendingDelete: APIKeyDetail? = null,
   snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
   nowMillis: Long = System.currentTimeMillis(),
@@ -234,6 +244,8 @@ fun ManageKeysScreenContent(
       onNameChange = onAddKeyNameChange,
       key = addKeyValue,
       onKeyChange = onAddKeyValueChange,
+      verifying = savingApiKey,
+      verifyError = apiKeyError,
       onDismiss = onDismissAddDialog,
       onAdd = onAddKey,
     )
@@ -429,16 +441,24 @@ private fun AddKeyDialog(
   onNameChange: (String) -> Unit,
   key: String,
   onKeyChange: (String) -> Unit,
+  verifying: Boolean,
+  verifyError: String?,
   onDismiss: () -> Unit,
   onAdd: (String, String) -> Unit,
 ) {
   var tried by rememberSaveable { mutableStateOf(false) }
   val nameError = tried && name.isBlank()
-  val keyError = tried && key.isBlank()
+  val keyBlankError = tried && key.isBlank()
+  val keyErrorMsg =
+    when {
+      keyBlankError -> stringResource(R.string.field_required)
+      verifyError != null -> verifyError
+      else -> null
+    }
   AlertDialog(
     modifier = Modifier.padding(horizontal = 16.dp).widthIn(max = 520.dp).fillMaxWidth(),
     properties = DialogProperties(usePlatformDefaultWidth = false),
-    onDismissRequest = onDismiss,
+    onDismissRequest = { if (!verifying) onDismiss() },
     title = { Text(stringResource(R.string.add_api_key)) },
     text = {
       Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -447,11 +467,10 @@ private fun AddKeyDialog(
           onValueChange = onNameChange,
           modifier = Modifier.fillMaxWidth(),
           label = { Text(stringResource(R.string.key_app_name)) },
+          enabled = !verifying,
           isError = nameError,
           supportingText =
-            if (nameError) {
-              { Text(stringResource(R.string.field_required)) }
-            } else null,
+            if (nameError) ({ Text(stringResource(R.string.field_required)) }) else null,
           singleLine = true,
         )
         OutlinedTextField(
@@ -459,11 +478,9 @@ private fun AddKeyDialog(
           onValueChange = onKeyChange,
           modifier = Modifier.fillMaxWidth(),
           label = { Text(stringResource(R.string.api_key_hint)) },
-          isError = keyError,
-          supportingText =
-            if (keyError) {
-              { Text(stringResource(R.string.field_required)) }
-            } else null,
+          enabled = !verifying,
+          isError = keyErrorMsg != null,
+          supportingText = keyErrorMsg?.let { msg -> { Text(msg) } },
           singleLine = true,
         )
       }
@@ -474,13 +491,14 @@ private fun AddKeyDialog(
           tried = true
           if (name.isNotBlank() && key.isNotBlank()) onAdd(name.trim(), key.trim())
         },
+        enabled = !verifying,
         shapes = ButtonDefaults.shapes(),
       ) {
-        Text(stringResource(R.string.add_key))
+        Text(if (verifying) "Verifying…" else stringResource(R.string.add_key))
       }
     },
     dismissButton = {
-      TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
+      TextButton(onClick = onDismiss, enabled = !verifying, shapes = ButtonDefaults.shapes()) {
         Text(stringResource(android.R.string.cancel))
       }
     },

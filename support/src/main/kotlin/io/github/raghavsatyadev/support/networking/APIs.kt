@@ -50,6 +50,23 @@ object APIs {
   private const val YOUTUBE_VIDEOS_URL =
     "https://www.googleapis.com/youtube/v3/videos?part=snippet&fields=items(id,snippet(publishedAt))"
 
+  private const val YOUTUBE_VERIFY_URL =
+    "https://www.googleapis.com/youtube/v3/i18nLanguages?part=snippet&fields=items(id)"
+
+  /** Lightweight 1-unit test call verifying that [key] is accepted by YouTube Data API v3. */
+  suspend fun verifyApiKey(key: String) {
+    val trimmed = key.trim()
+    if (trimmed.isEmpty()) throw YoutubeApiException(YoutubeApiErrorKind.BadKey)
+    try {
+      val encoded = URLEncoder.encode(trimmed, "UTF-8")
+      KtorUtil.httpClient.get("$YOUTUBE_VERIFY_URL&key=$encoded")
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      throw classifyAndLog("verifyApiKey", e)
+    }
+  }
+
   /** Release dates for up to 50 video ids, keyed by id. */
   suspend fun videoPublishDates(videoIds: List<String>, key: String): Map<String, String> {
     return try {

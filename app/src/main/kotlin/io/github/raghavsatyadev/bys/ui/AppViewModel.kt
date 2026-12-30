@@ -20,6 +20,9 @@ import io.github.raghavsatyadev.support.models.db.song_detail.SongDetail
 import io.github.raghavsatyadev.support.models.db.song_detail.SongDetailDataUtil
 import io.github.raghavsatyadev.support.models.db.song_detail.SongRetrievalMode
 import io.github.raghavsatyadev.support.models.general.APIKeyDetail
+import io.github.raghavsatyadev.support.networking.APIs
+import io.github.raghavsatyadev.support.networking.YoutubeApiErrorKind
+import io.github.raghavsatyadev.support.networking.YoutubeApiException
 import io.github.raghavsatyadev.support.preferences.AppPrefsUtil
 import io.github.raghavsatyadev.support.work_manager.SearchStopReason
 import io.github.raghavsatyadev.support.work_manager.YoutubeSearchUtil
@@ -77,8 +80,19 @@ class AppViewModel(private val savedStateHandle: SavedStateHandle = SavedStateHa
   private val _deletingApiKey = MutableStateFlow<APIKeyDetail?>(null)
   val deletingApiKey: StateFlow<APIKeyDetail?> = _deletingApiKey.asStateFlow()
 
+  private val _savingApiKey = MutableStateFlow(false)
+  val savingApiKey: StateFlow<Boolean> = _savingApiKey.asStateFlow()
+
+  private val _apiKeyError = MutableStateFlow<String?>(null)
+  val apiKeyError: StateFlow<String?> = _apiKeyError.asStateFlow()
+
   fun updatePendingApiKey(value: String) {
     pendingApiKey = value
+    if (_apiKeyError.value != null) _apiKeyError.value = null
+  }
+
+  fun clearApiKeyError() {
+    _apiKeyError.value = null
   }
 
   fun setDeletingApiKey(detail: APIKeyDetail?) {
@@ -172,8 +186,43 @@ class AppViewModel(private val savedStateHandle: SavedStateHandle = SavedStateHa
     }
   }
 
-  fun addKey(appName: String, key: String) {
-    viewModelScope.launch(Dispatchers.IO) { AppPrefsUtil.addKeyDetail(appName, key) }
+  fun addKey(appName: String, key: String, onSuccess: () -> Unit = {}) {
+    val trimmedName = appName.trim()
+    val trimmedKey = key.trim()
+    if (trimmedName.isEmpty() || trimmedKey.isEmpty() || _savingApiKey.value) return
+    viewModelScope.launch {
+      _savingApiKey.value = true
+      _apiKeyError.value = null
+      val failure =
+        withContext(Dispatchers.IO) {
+          try {
+            APIs.verifyApiKey(trimmedKey)
+            AppPrefsUtil.addKeyDetail(trimmedName, trimmedKey)
+            null
+          } catch (e: CancellationException) {
+            throw e
+          } catch (e: YoutubeApiException) {
+            when (e.kind) {
+              YoutubeApiErrorKind.BadKey ->
+                "YouTube rejected this API key. Check that it is valid and YouTube Data API v3 is enabled."
+              YoutubeApiErrorKind.Quota ->
+                "This API key's daily YouTube quota is already exhausted."
+              YoutubeApiErrorKind.RateLimited ->
+                "YouTube rate-limited verification. Try again in a moment."
+              YoutubeApiErrorKind.Network -> "Could not reach YouTube to verify this API key."
+              YoutubeApiErrorKind.Other -> "Could not verify this API key with YouTube."
+            }
+          } catch (_: Exception) {
+            "Could not verify this API key with YouTube."
+          }
+        }
+      _savingApiKey.value = false
+      if (failure == null) {
+        onSuccess()
+      } else {
+        _apiKeyError.value = failure
+      }
+    }
   }
 
   fun deleteKey(key: String) {

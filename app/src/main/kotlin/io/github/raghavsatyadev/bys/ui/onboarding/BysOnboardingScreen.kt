@@ -36,6 +36,8 @@ fun BysOnboardingScreen(
   val context = LocalContext.current
   val res = LocalResources.current
   val keys by viewModel.keys.collectAsStateWithLifecycle()
+  val savingApiKey by viewModel.savingApiKey.collectAsStateWithLifecycle()
+  val apiKeyError by viewModel.apiKeyError.collectAsStateWithLifecycle()
   val savedConfig = rememberOnboardingConfig()
   val themeMode = savedThemeMode()
   val savedKeys = keys.orEmpty()
@@ -45,6 +47,8 @@ fun BysOnboardingScreen(
       keysCount = savedKeys.size,
       separatorMode = savedConfig.separatorMode,
       isKeySaved = { candidate -> savedKeys.any { it.key == candidate } },
+      savingKey = savingApiKey,
+      keyVerifyError = apiKeyError,
     )
   val actions =
     BysOnboardingActions(

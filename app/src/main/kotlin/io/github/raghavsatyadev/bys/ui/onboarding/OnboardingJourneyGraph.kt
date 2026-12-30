@@ -28,6 +28,8 @@ data class BysOnboardingState(
   val keysCount: Int = 0,
   val separatorMode: BulkSeparatorMode = BulkSeparatorMode.SMART,
   val isKeySaved: (String) -> Boolean = { false },
+  val savingKey: Boolean = false,
+  val keyVerifyError: String? = null,
 )
 
 /** Actions invoked directly from the setup guide. */
@@ -175,10 +177,14 @@ private fun apiKeyStep(
           id = "save_api_key",
           title = res.getString(R.string.onboarding_key_save_title),
           subtitle = res.getString(R.string.onboarding_key_save_subtitle),
-          actionLabel = res.getString(R.string.onboarding_key_save_action),
-          status = OnboardingSetupStatus.Pending,
+          actionLabel =
+            if (state.savingKey) "Verifying…"
+            else res.getString(R.string.onboarding_key_save_action),
+          status =
+            state.keyVerifyError?.let { OnboardingSetupStatus.NeedsAttention(it) }
+              ?: OnboardingSetupStatus.Pending,
           icon = OnboardingIcons.Shield,
-          onAction = { actions.saveApiKey(effectiveName, typedKey) },
+          onAction = { if (!state.savingKey) actions.saveApiKey(effectiveName, typedKey) },
         )
       }
       state.keysCount > 0 ->
