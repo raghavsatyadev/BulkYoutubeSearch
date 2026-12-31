@@ -41,7 +41,7 @@ google-id = "1.2.1"
 ump = "4.0.0"
 youtube = "13.1.0"
 # Not in AppKit but tied to an AppKit version: keep these equal to AppKit's same-named keys.
-kotlin = "2.5.0"
+kotlin = "2.5.20-Beta1"
 activity = "1.14.0-alpha03"
 lifecycle = "2.12.0-rc01"
 ktor = "3.6.3"
