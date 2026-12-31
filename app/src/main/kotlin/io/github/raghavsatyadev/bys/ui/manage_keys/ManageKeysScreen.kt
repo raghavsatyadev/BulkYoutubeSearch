@@ -8,36 +8,27 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SmallExtendedFloatingActionButton
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -48,7 +39,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
@@ -60,12 +50,23 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.github.raghavsatyadev.appkit.components.getSegmentedItemShape
+import io.github.raghavsatyadev.appkit.energy.EnergyButton
+import io.github.raghavsatyadev.appkit.energy.EnergyDialog
+import io.github.raghavsatyadev.appkit.energy.EnergyGhostButton
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergyIconButton
+import io.github.raghavsatyadev.appkit.energy.EnergyScaffold
+import io.github.raghavsatyadev.appkit.energy.EnergySnackbarHost
+import io.github.raghavsatyadev.appkit.energy.EnergyTextField
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
+import io.github.raghavsatyadev.appkit.energy.StageLight
+import io.github.raghavsatyadev.appkit.energy.isDarkEnergy
 import io.github.raghavsatyadev.bys.R
 import io.github.raghavsatyadev.bys.ui.AppViewModel
 import io.github.raghavsatyadev.bys.ui.components.AdBanner
@@ -165,7 +166,7 @@ fun ManageKeysScreenContent(
   val layoutDirection = LocalLayoutDirection.current
   val uniqueKeys = remember(keys) { keys?.distinctBy { it.key } }
 
-  Scaffold(
+  EnergyScaffold(
     modifier = modifier.nestedScroll(scroll.nestedScrollConnection),
     topBar = {
       AppTopBar(
@@ -175,20 +176,11 @@ fun ManageKeysScreenContent(
         onBack = onBack,
       )
     },
-    floatingActionButton = {
-      // TalkBack reads one explicit label; the visible text is not read a second time.
-      val addLabel = stringResource(R.string.add_api_key)
-      SmallExtendedFloatingActionButton(
-        onClick = onOpenAddDialog,
-        modifier = Modifier.semantics { contentDescription = addLabel },
-        icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
-        text = { Text(stringResource(R.string.add_key), Modifier.clearAndSetSemantics {}) },
-      )
-    },
-    snackbarHost = { SnackbarHost(snackbarHostState) },
+    snackbarHost = { EnergySnackbarHost(snackbarHostState) },
     bottomBar = { AdBanner() },
   ) { padding ->
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+      StageLight(hue = { EnergyHue.Gold }, gain = { 0.30f })
       when {
         uniqueKeys == null -> DelayedLoading(Modifier.fillMaxSize().padding(padding))
         uniqueKeys.isEmpty() ->
@@ -214,15 +206,12 @@ fun ManageKeysScreenContent(
                 top = padding.calculateTopPadding() + 8.dp,
                 bottom = padding.calculateBottomPadding() + 96.dp,
               ),
-            // One segmented group: rows meet with a hairline gap and share the outer corners.
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
           ) {
-            itemsIndexed(uniqueKeys, key = { _, key -> key.key }) { index, key ->
+            itemsIndexed(uniqueKeys, key = { _, key -> key.key }) { _, key ->
               KeyCard(
                 key = key,
                 nowMillis = nowMillis,
-                shape = getSegmentedItemShape(index, uniqueKeys.size),
-                // Springs (M3E) for rows sliding into place when a key is added or removed.
                 modifier =
                   Modifier.animateItem(
                     fadeInSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
@@ -234,6 +223,27 @@ fun ManageKeysScreenContent(
               )
             }
           }
+      }
+      val addLabel = stringResource(R.string.add_api_key)
+      EnergyButton(
+        onClick = onOpenAddDialog,
+        hue = EnergyHue.Gold,
+        modifier =
+          Modifier.align(Alignment.BottomEnd).padding(padding).padding(16.dp).semantics {
+            contentDescription = addLabel
+          },
+      ) {
+        Icon(
+          painterResource(R.drawable.ic_add),
+          contentDescription = null,
+          modifier = Modifier.size(18.dp),
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+          stringResource(R.string.add_key),
+          fontWeight = FontWeight.SemiBold,
+          modifier = Modifier.clearAndSetSemantics {},
+        )
       }
     }
   }
@@ -251,19 +261,20 @@ fun ManageKeysScreenContent(
     )
   }
   keyPendingDelete?.let { key ->
-    AlertDialog(
+    EnergyDialog(
       modifier = Modifier.padding(horizontal = 16.dp).widthIn(max = 520.dp).fillMaxWidth(),
       properties = DialogProperties(usePlatformDefaultWidth = false),
       onDismissRequest = onDismissDeleteDialog,
+      hue = EnergyHue.Coral,
       title = { Text(stringResource(R.string.confirm_delete_key_title)) },
       text = { Text(stringResource(R.string.confirm_delete_key_message)) },
       confirmButton = {
-        TextButton(onClick = { onConfirmDeleteKey(key) }, shapes = ButtonDefaults.shapes()) {
-          Text(stringResource(R.string.delete_key), color = MaterialTheme.colorScheme.error)
+        EnergyButton(onClick = { onConfirmDeleteKey(key) }, hue = EnergyHue.Coral) {
+          Text(stringResource(R.string.delete_key))
         }
       },
       dismissButton = {
-        TextButton(onClick = onDismissDeleteDialog, shapes = ButtonDefaults.shapes()) {
+        EnergyGhostButton(onClick = onDismissDeleteDialog) {
           Text(stringResource(android.R.string.cancel))
         }
       },
@@ -335,7 +346,6 @@ private val previewSampleKeys =
 private fun KeyCard(
   key: APIKeyDetail,
   nowMillis: Long,
-  shape: Shape,
   modifier: Modifier,
   onCopy: () -> Unit,
   onDelete: () -> Unit,
@@ -343,35 +353,34 @@ private fun KeyCard(
   // YouTube daily quota resets at midnight Pacific time (America/Los_Angeles).
   val resetAt = AppPrefsUtil.nextQuotaResetMillis(key.expiry)
   val expired = AppPrefsUtil.isKeyQuotaExhausted(key.expiry, nowMillis)
-  Card(
+  val dark = isDarkEnergy
+  val stateHue = if (expired) EnergyHue.Coral else EnergyHue.Emerald
+  GlassPanel(
     modifier = modifier.fillMaxWidth(),
-    shape = shape,
-    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+    shape = RoundedCornerShape(22.dp),
+    hue = if (expired) EnergyHue.Coral else null,
+    glow = { if (expired) 0.42f else 0f },
   ) {
     Row(
-      modifier = Modifier.padding(16.dp),
+      modifier = Modifier.fillMaxWidth().padding(16.dp),
       verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(16.dp),
+      horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
       ShapeIcon(
         painter = painterResource(R.drawable.ic_key),
-        container =
-          if (expired) MaterialTheme.colorScheme.errorContainer
-          else MaterialTheme.colorScheme.secondaryContainer,
-        content =
-          if (expired) MaterialTheme.colorScheme.onErrorContainer
-          else MaterialTheme.colorScheme.onSecondaryContainer,
+        container = stateHue.core.copy(alpha = if (dark) 0.18f else 0.12f),
+        content = if (dark) stateHue.darkInk else stateHue.ink,
         shape = MaterialShapes.Gem,
-        size = 48.dp,
+        size = 46.dp,
       )
-      Column(modifier = Modifier.weight(1f)) {
+      Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
           key.appName,
           style = MaterialTheme.typography.titleMedium,
+          fontWeight = FontWeight.SemiBold,
           maxLines = 2,
           overflow = TextOverflow.Ellipsis,
         )
-        // Not colour alone: an exhausted key also says so in words.
         Text(
           if (expired)
             stringResource(
@@ -381,53 +390,24 @@ private fun KeyCard(
           else stringResource(R.string.key_ready),
           style = MaterialTheme.typography.bodySmall,
           color =
-            if (expired) MaterialTheme.colorScheme.error
+            if (expired) (if (dark) EnergyHue.Coral.darkInk else EnergyHue.Coral.ink)
             else MaterialTheme.colorScheme.onSurfaceVariant,
         )
       }
-      // The two actions are one connected group.
-      Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
-        FilledTonalIconButton(
-          onClick = onCopy,
-          shapes =
-            IconButtonDefaults.shapes(
-              shape =
-                RoundedCornerShape(
-                  topStartPercent = 50,
-                  bottomStartPercent = 50,
-                  topEndPercent = 15,
-                  bottomEndPercent = 15,
-                ),
-              pressedShape = MaterialTheme.shapes.small,
-            ),
-        ) {
+      Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        EnergyIconButton(onClick = onCopy) {
           Icon(
             painterResource(R.drawable.ic_copy),
             contentDescription = stringResource(R.string.copy_key_for, key.appName),
+            modifier = Modifier.size(18.dp),
           )
         }
-        FilledTonalIconButton(
-          onClick = onDelete,
-          shapes =
-            IconButtonDefaults.shapes(
-              shape =
-                RoundedCornerShape(
-                  topStartPercent = 15,
-                  bottomStartPercent = 15,
-                  topEndPercent = 50,
-                  bottomEndPercent = 50,
-                ),
-              pressedShape = MaterialTheme.shapes.small,
-            ),
-          colors =
-            IconButtonDefaults.filledTonalIconButtonColors(
-              containerColor = MaterialTheme.colorScheme.errorContainer,
-              contentColor = MaterialTheme.colorScheme.onErrorContainer,
-            ),
-        ) {
+        EnergyIconButton(onClick = onDelete, hue = EnergyHue.Coral) {
           Icon(
             painterResource(R.drawable.ic_delete),
             contentDescription = stringResource(R.string.delete_key_for, key.appName),
+            tint = if (dark) EnergyHue.Coral.darkInk else EnergyHue.Coral.ink,
+            modifier = Modifier.size(18.dp),
           )
         }
       }
@@ -455,50 +435,52 @@ private fun AddKeyDialog(
       verifyError != null -> verifyError
       else -> null
     }
-  AlertDialog(
+  EnergyDialog(
     modifier = Modifier.padding(horizontal = 16.dp).widthIn(max = 520.dp).fillMaxWidth(),
     properties = DialogProperties(usePlatformDefaultWidth = false),
     onDismissRequest = { if (!verifying) onDismiss() },
+    hue = EnergyHue.Gold,
     title = { Text(stringResource(R.string.add_api_key)) },
     text = {
       Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        OutlinedTextField(
+        EnergyTextField(
           value = name,
           onValueChange = onNameChange,
           modifier = Modifier.fillMaxWidth(),
-          label = { Text(stringResource(R.string.key_app_name)) },
+          label = stringResource(R.string.key_app_name),
           enabled = !verifying,
           isError = nameError,
-          supportingText =
-            if (nameError) ({ Text(stringResource(R.string.field_required)) }) else null,
+          supportingText = if (nameError) stringResource(R.string.field_required) else null,
           singleLine = true,
+          hue = EnergyHue.Gold,
         )
-        OutlinedTextField(
+        EnergyTextField(
           value = key,
           onValueChange = onKeyChange,
           modifier = Modifier.fillMaxWidth(),
-          label = { Text(stringResource(R.string.api_key_hint)) },
+          label = stringResource(R.string.api_key_hint),
           enabled = !verifying,
           isError = keyErrorMsg != null,
-          supportingText = keyErrorMsg?.let { msg -> { Text(msg) } },
+          supportingText = keyErrorMsg,
           singleLine = true,
+          hue = EnergyHue.Gold,
         )
       }
     },
     confirmButton = {
-      TextButton(
+      EnergyButton(
         onClick = {
           tried = true
           if (name.isNotBlank() && key.isNotBlank()) onAdd(name.trim(), key.trim())
         },
         enabled = !verifying,
-        shapes = ButtonDefaults.shapes(),
+        hue = EnergyHue.Gold,
       ) {
         Text(if (verifying) "Verifying…" else stringResource(R.string.add_key))
       }
     },
     dismissButton = {
-      TextButton(onClick = onDismiss, enabled = !verifying, shapes = ButtonDefaults.shapes()) {
+      EnergyGhostButton(onClick = onDismiss, enabled = !verifying) {
         Text(stringResource(android.R.string.cancel))
       }
     },

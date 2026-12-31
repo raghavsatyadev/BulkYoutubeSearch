@@ -31,10 +31,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -65,6 +63,7 @@ import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.listeners.Abs
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.listeners.FullscreenListener
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.options.IFramePlayerOptions
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.views.YouTubePlayerView
+import io.github.raghavsatyadev.appkit.energy.EnergySecondaryButton
 import io.github.raghavsatyadev.bys.R
 import io.github.raghavsatyadev.bys.ui.components.AppTopBar
 import io.github.raghavsatyadev.bys.ui.theme.AppTheme
@@ -304,17 +303,16 @@ fun PlayerScreenContent(
               .clip(MaterialTheme.shapes.large)
         playerContent(frameModifier)
         if (!immersive) {
-          FilledTonalButton(
+          EnergySecondaryButton(
             onClick = onEnterFullscreen,
-            shapes = ButtonDefaults.shapes(),
             modifier = Modifier.padding(horizontal = 16.dp),
           ) {
             Icon(
               painterResource(R.drawable.ic_fullscreen),
               contentDescription = null,
-              modifier = Modifier.size(ButtonDefaults.IconSize),
+              modifier = Modifier.size(18.dp),
             )
-            Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+            Spacer(Modifier.size(8.dp))
             Text(stringResource(R.string.full_screen))
           }
           Column(

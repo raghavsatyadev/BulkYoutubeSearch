@@ -19,25 +19,20 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -57,6 +52,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.raghavsatyadev.appkit.energy.EnergyButton
+import io.github.raghavsatyadev.appkit.energy.EnergyDialog
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergyScaffold
+import io.github.raghavsatyadev.appkit.energy.EnergySecondaryButton
+import io.github.raghavsatyadev.appkit.energy.LocalAppEnergyHue
+import io.github.raghavsatyadev.appkit.energy.StageLight
 import io.github.raghavsatyadev.appkit.motion.AppMotion
 import io.github.raghavsatyadev.bys.R
 import io.github.raghavsatyadev.bys.ui.AppViewModel
@@ -147,17 +149,20 @@ fun SearchScreenContent(
   stopReason: SearchStopReason? = null,
 ) {
   val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+  val appHue = LocalAppEnergyHue.current
 
-  Scaffold(
+  EnergyScaffold(
     modifier = modifier.nestedScroll(scroll.nestedScrollConnection),
     topBar = { AppTopBar(stringResource(R.string.search_songs), scroll, onBack = onBack) },
     bottomBar = { AdBanner() },
   ) { padding ->
-    Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+      StageLight(hue = { appHue }, gain = { 0.30f })
       Column(
         modifier =
           Modifier.widthIn(max = 680.dp)
             .fillMaxSize()
+            .padding(padding)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -172,13 +177,14 @@ fun SearchScreenContent(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
-          FilledTonalButton(onClick = onSelectFile, shapes = ButtonDefaults.shapes()) {
+          EnergySecondaryButton(onClick = onSelectFile) {
             Icon(
               painterResource(R.drawable.ic_upload),
               contentDescription = null,
               modifier = Modifier.size(18.dp),
             )
-            Text(stringResource(R.string.select_file), modifier = Modifier.padding(start = 8.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.select_file))
           }
         }
 
@@ -207,8 +213,7 @@ fun SearchScreenContent(
               if (waitingForNetwork) {
                 StatusPill(
                   text = stringResource(R.string.search_waiting_network),
-                  container = MaterialTheme.colorScheme.tertiaryContainer,
-                  content = MaterialTheme.colorScheme.onTertiaryContainer,
+                  hue = EnergyHue.Gold,
                 )
               }
               WorkStatus(
@@ -241,31 +246,29 @@ fun SearchScreenContent(
             verticalArrangement = Arrangement.spacedBy(8.dp),
           ) {
             if (keysCount == 0) {
-              Button(onClick = onManageKeys, shapes = ButtonDefaults.shapes()) {
+              EnergyButton(onClick = onManageKeys, hue = EnergyHue.Gold) {
                 Icon(
                   painterResource(R.drawable.ic_key),
                   contentDescription = null,
                   modifier = Modifier.size(18.dp),
                 )
-                Text(
-                  stringResource(R.string.search_add_api_key_cta),
-                  modifier = Modifier.padding(start = 8.dp),
-                )
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.search_add_api_key_cta))
               }
             } else {
-              Button(
+              EnergyButton(
                 onClick = onSearch,
                 enabled = (selectedFile != null || remainingCount > 0L) && !oneTimeRunning,
-                shapes = ButtonDefaults.shapes(),
               ) {
                 Icon(
                   painterResource(R.drawable.ic_search),
                   contentDescription = null,
                   modifier = Modifier.size(18.dp),
                 )
-                Text(stringResource(R.string.search), modifier = Modifier.padding(start = 8.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.search))
               }
-              OutlinedButton(onClick = onManageKeys, shapes = ButtonDefaults.shapes()) {
+              EnergySecondaryButton(onClick = onManageKeys) {
                 Text(stringResource(R.string.manage_keys))
               }
             }
@@ -278,20 +281,17 @@ fun SearchScreenContent(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
-          FilledTonalButton(
+          EnergySecondaryButton(
             onClick = onShareResults,
             enabled = foundCount > 0L,
-            shapes = ButtonDefaults.shapes(),
           ) {
             Icon(
               painterResource(R.drawable.ic_share),
               contentDescription = null,
               modifier = Modifier.size(18.dp),
             )
-            Text(
-              stringResource(R.string.share_result_file),
-              modifier = Modifier.padding(start = 8.dp),
-            )
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.share_result_file))
           }
         }
       }
@@ -299,16 +299,17 @@ fun SearchScreenContent(
   }
 
   if (invalidFileDialogVisible) {
-    AlertDialog(
+    EnergyDialog(
       modifier = Modifier.padding(horizontal = 16.dp).widthIn(max = 520.dp).fillMaxWidth(),
       properties = DialogProperties(usePlatformDefaultWidth = false),
       onDismissRequest = onDismissInvalidFile,
+      hue = EnergyHue.Coral,
       title = { Text(stringResource(R.string.invalid_file_title)) },
       text = {
         Text(stringResource(io.github.raghavsatyadev.support.R.string.warning_invalid_json_file))
       },
       confirmButton = {
-        TextButton(onClick = onDismissInvalidFile, shapes = ButtonDefaults.shapes()) {
+        EnergyButton(onClick = onDismissInvalidFile) {
           Text(stringResource(android.R.string.ok))
         }
       },

@@ -18,7 +18,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -35,12 +34,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.raghavsatyadev.appkit.energy.EnergyScaffold
+import io.github.raghavsatyadev.appkit.energy.EnergyThemeToggleButton
+import io.github.raghavsatyadev.appkit.energy.LocalAppEnergyHue
+import io.github.raghavsatyadev.appkit.energy.StageLight
 import io.github.raghavsatyadev.appkit.motion.ENTRANCE_DURATION_MILLIS
 import io.github.raghavsatyadev.appkit.motion.FlyToTargetHost
 import io.github.raghavsatyadev.appkit.motion.StaggeredEntrance
 import io.github.raghavsatyadev.appkit.motion.staggerDelayMillis
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
-import io.github.raghavsatyadev.appkit.theme.ui.ExpressiveThemeToggleButton
 import io.github.raghavsatyadev.bys.BuildConfig
 import io.github.raghavsatyadev.bys.R
 import io.github.raghavsatyadev.bys.ui.AppViewModel
@@ -182,10 +184,11 @@ fun DashboardScreenContent(
   onCheckForUpdates: () -> Unit = {},
 ) {
   val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+  val appHue = LocalAppEnergyHue.current
 
   // Found videos fly from the queue tile to the Found tile; the host draws them above everything.
   FlyToTargetHost(modifier = modifier) {
-    Scaffold(
+    EnergyScaffold(
       modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
       topBar = {
         AppTopBar(
@@ -193,11 +196,12 @@ fun DashboardScreenContent(
           subtitle = stringResource(R.string.app_subtitle),
           scrollBehavior = scroll,
           actions = {
-            ExpressiveThemeToggleButton(
+            EnergyThemeToggleButton(
               mode = themeMode,
               onModeChange = onThemeMode,
               toLightLabel = stringResource(R.string.theme_switch_to_light),
               toDarkLabel = stringResource(R.string.theme_switch_to_dark),
+              modifier = Modifier.padding(end = 6.dp),
             )
             PrivacyMenu(
               themeMode = themeMode,
@@ -211,76 +215,80 @@ fun DashboardScreenContent(
               onPrivacyOptions = onPrivacyOptions,
               showCheckForUpdates = showCheckForUpdates,
               onCheckForUpdates = onCheckForUpdates,
+              modifier = Modifier.padding(end = 8.dp),
             )
           },
         )
       },
       bottomBar = { AdBanner() },
     ) { padding ->
-      Box(
-        modifier =
-          Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding(),
-        contentAlignment = Alignment.TopCenter,
-      ) {
-        Column(
+      Box(modifier = Modifier.fillMaxSize()) {
+        StageLight(hue = { appHue }, gain = { 0.34f })
+        Box(
           modifier =
-            Modifier.widthIn(max = 680.dp)
-              .fillMaxSize()
-              .verticalScroll(rememberScrollState())
-              .padding(horizontal = 16.dp, vertical = 10.dp),
-          verticalArrangement = Arrangement.spacedBy(16.dp),
+            Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding(),
+          contentAlignment = Alignment.TopCenter,
         ) {
-          // #1 Hero: Paste/type bulk list + Paste from Clipboard + Search All CTA
-          StaggeredEntrance(index = 0, play = playEntrance) {
-            BulkQueryCanvas(
-              searching = searching,
-              keysCount = keysCount,
-              separatorMode = separatorMode,
-              onCycleSeparatorMode = onCycleSeparatorMode,
-              onQueueQueries = onQueueQueries,
-              onManageKeys = { onManageKeys(false) },
-              queries = bulkQueries,
-              draft = bulkDraft,
-              onQueriesChange = onBulkQueriesChange,
-              onAddQueries = onBulkAddQueries,
-              onDraftChange = onBulkDraftChange,
-            )
-          }
-
-          // Compact library status strip (Found + Queue)
-          StaggeredEntrance(index = 1, play = playEntrance) {
-            CompactLibrarySummaryStrip(
-              found = foundCount,
-              remaining = remainingCount,
-              stopped = stoppedCount,
-              searching = searching,
-              onFoundClick = { onFoundSongs(FOUND_HERO_CONTAINER) },
-              onRemainingClick = { onSearch(REMAINING_CONTAINER) },
-            )
-          }
-
-          // Without this, a failed search only shows as "0 found". A missing key has its own
-          // banner.
-          if (!searching && remainingCount > 0L && keysCount > 0) {
-            searchStopReasonText(stopReason, keysCount)?.let { reason ->
-              Text(
-                text = reason,
-                modifier = Modifier.padding(horizontal = 4.dp),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
+          Column(
+            modifier =
+              Modifier.widthIn(max = 680.dp)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+          ) {
+            // #1 Hero: Paste/type bulk list + Paste from Clipboard + Search All CTA
+            StaggeredEntrance(index = 0, play = playEntrance) {
+              BulkQueryCanvas(
+                searching = searching,
+                keysCount = keysCount,
+                separatorMode = separatorMode,
+                onCycleSeparatorMode = onCycleSeparatorMode,
+                onQueueQueries = onQueueQueries,
+                onManageKeys = { onManageKeys(false) },
+                queries = bulkQueries,
+                draft = bulkDraft,
+                onQueriesChange = onBulkQueriesChange,
+                onAddQueries = onBulkAddQueries,
+                onDraftChange = onBulkDraftChange,
               )
             }
-          }
 
-          // Secondary tools tucked cleanly below (Queue, Review, API Keys)
-          StaggeredEntrance(index = 2, play = playEntrance) {
-            SecondaryToolsStrip(
-              keysCount = keysCount,
-              reviewSummary = reviewSummary,
-              onOpenSearch = { onSearch(IMPORT_CONTAINER) },
-              onReview = onReview,
-              onManageKeys = { onManageKeys(true) },
-            )
+            // Compact library status strip (Found + Queue)
+            StaggeredEntrance(index = 1, play = playEntrance) {
+              CompactLibrarySummaryStrip(
+                found = foundCount,
+                remaining = remainingCount,
+                stopped = stoppedCount,
+                searching = searching,
+                onFoundClick = { onFoundSongs(FOUND_HERO_CONTAINER) },
+                onRemainingClick = { onSearch(REMAINING_CONTAINER) },
+              )
+            }
+
+            // Without this, a failed search only shows as "0 found". A missing key has its own
+            // banner.
+            if (!searching && remainingCount > 0L && keysCount > 0) {
+              searchStopReasonText(stopReason, keysCount)?.let { reason ->
+                Text(
+                  text = reason,
+                  modifier = Modifier.padding(horizontal = 4.dp),
+                  style = MaterialTheme.typography.bodyMedium,
+                  color = MaterialTheme.colorScheme.error,
+                )
+              }
+            }
+
+            // Secondary tools tucked cleanly below (Queue, Review, API Keys)
+            StaggeredEntrance(index = 2, play = playEntrance) {
+              SecondaryToolsStrip(
+                keysCount = keysCount,
+                reviewSummary = reviewSummary,
+                onOpenSearch = { onSearch(IMPORT_CONTAINER) },
+                onReview = onReview,
+                onManageKeys = { onManageKeys(true) },
+              )
+            }
           }
         }
       }

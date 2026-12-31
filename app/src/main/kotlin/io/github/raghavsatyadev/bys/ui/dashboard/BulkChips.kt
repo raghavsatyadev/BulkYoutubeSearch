@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalLayoutApi::class)
 
 package io.github.raghavsatyadev.bys.ui.dashboard
 
@@ -17,14 +17,8 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.InputChip
-import androidx.compose.material3.InputChipDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -47,6 +41,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.energy.EnergyChip
+import io.github.raghavsatyadev.appkit.energy.LocalAppEnergyHue
 import io.github.raghavsatyadev.appkit.motion.AppMotion
 import io.github.raghavsatyadev.appkit.motion.animationsEnabled
 import io.github.raghavsatyadev.bys.R
@@ -75,7 +71,7 @@ internal fun BulkQueryChips(
   onDraftChange: (String) -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val scheme = MaterialTheme.colorScheme
+  val appHue = LocalAppEnergyHue.current
   val haptic = LocalHapticFeedback.current
   var expanded by rememberSaveable { mutableStateOf(false) }
   var lastNonEmpty by remember { mutableStateOf(queries) }
@@ -113,24 +109,21 @@ internal fun BulkQueryChips(
       visibleQueries.forEach { query ->
         key(query) {
           ChipEntrance(rank = freshRanks[query] ?: -1) {
-            InputChip(
+            EnergyChip(
               selected = true,
               enabled = active,
+              hue = appHue,
               onClick = {
-                if (!active) return@InputChip
+                if (!active) return@EnergyChip
                 val fromDraft = parseBulkQueries(draft, separatorMode)
                 onQueriesChange((queries - query + fromDraft).distinct())
                 onDraftChange(query)
                 haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
               },
-              label = { Text(query, maxLines = 1, overflow = TextOverflow.Ellipsis) },
               trailingIcon = {
                 Box(
                   modifier =
-                    Modifier.minimumInteractiveComponentSize().clickable(
-                      enabled = active,
-                      role = Role.Button,
-                    ) {
+                    Modifier.clickable(enabled = active, role = Role.Button) {
                       onQueriesChange(queries - query)
                       haptic.performHapticFeedback(HapticFeedbackType.Reject)
                     },
@@ -143,37 +136,30 @@ internal fun BulkQueryChips(
                   )
                 }
               },
-              colors =
-                InputChipDefaults.inputChipColors(
-                  selectedContainerColor = scheme.primaryContainer,
-                  selectedLabelColor = scheme.onPrimaryContainer,
-                  selectedTrailingIconColor = scheme.onPrimaryContainer,
-                  disabledSelectedContainerColor = scheme.primaryContainer,
-                  disabledLabelColor = scheme.onPrimaryContainer,
-                  disabledTrailingIconColor = scheme.onPrimaryContainer,
-                ),
-            )
+            ) {
+              Text(query, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
           }
         }
       }
       if (displayQueries.size > MAX_COLLAPSED_CHIPS) {
-        AssistChip(
+        EnergyChip(
+          selected = false,
           enabled = active,
           onClick = {
-            if (!active) return@AssistChip
+            if (!active) return@EnergyChip
             expanded = !expanded
             haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
           },
-          label = {
-            Text(
-              text =
-                if (expanded) stringResource(R.string.show_less)
-                else stringResource(R.string.chips_more_count, hiddenCount),
-              maxLines = 1,
-              overflow = TextOverflow.Ellipsis,
-            )
-          },
-        )
+        ) {
+          Text(
+            text =
+              if (expanded) stringResource(R.string.show_less)
+              else stringResource(R.string.chips_more_count, hiddenCount),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
+        }
       }
     }
   }

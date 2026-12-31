@@ -8,32 +8,26 @@ package io.github.raghavsatyadev.bys.ui.dashboard
 
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,7 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalFocusManager
@@ -56,9 +50,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import io.github.raghavsatyadev.appkit.motion.luminousEnergyBorder
+import io.github.raghavsatyadev.appkit.energy.AuroraShape
+import io.github.raghavsatyadev.appkit.energy.EnergyButton
+import io.github.raghavsatyadev.appkit.energy.EnergyChip
+import io.github.raghavsatyadev.appkit.energy.EnergyCometPill
+import io.github.raghavsatyadev.appkit.energy.EnergyGhostButton
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergySecondaryButton
+import io.github.raghavsatyadev.appkit.energy.FourPointSparkIcon
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
+import io.github.raghavsatyadev.appkit.energy.LocalAppEnergyHue
+import io.github.raghavsatyadev.appkit.energy.aurora
+import io.github.raghavsatyadev.appkit.energy.filamentPill
+import io.github.raghavsatyadev.appkit.energy.isDarkEnergy
+import io.github.raghavsatyadev.appkit.energy.rememberEnergyTime
 import io.github.raghavsatyadev.bys.R
-import io.github.raghavsatyadev.bys.ui.components.ShapeIcon
 import io.github.raghavsatyadev.bys.ui.onboarding.BulkSeparatorMode
 import io.github.raghavsatyadev.bys.ui.theme.AppTheme
 
@@ -69,8 +75,9 @@ internal fun parseBulkQueries(
 ): List<String> = mode.parse(raw)
 
 /**
- * Hero bulk-search focus card: pasting or typing turns lines into editable chips immediately, with
- * 1-tap "Paste", inline separator mode toggle, and one prominent "Search All" CTA.
+ * Hero Borealis bulk-search focus card: Coral horizon aurora, BYS's single four-colour AI filament
+ * input box (`cornerRadius = 22.dp`), 1-tap "Paste", inline separator mode pill, and luminous
+ * Coral-to-rose "Search All" CTA.
  */
 @Composable
 internal fun BulkQueryCanvas(
@@ -88,6 +95,8 @@ internal fun BulkQueryCanvas(
   onDraftChange: (String) -> Unit = {},
 ) {
   val scheme = MaterialTheme.colorScheme
+  val appHue = LocalAppEnergyHue.current
+  val dark = isDarkEnergy
   val haptic = LocalHapticFeedback.current
   val focusManager = LocalFocusManager.current
   @Suppress("DEPRECATION") val clipboard = LocalClipboardManager.current
@@ -103,35 +112,30 @@ internal fun BulkQueryCanvas(
 
   val pendingTotal = (queries + parseBulkQueries(draft, separatorMode)).distinct().size
   val isActive = focused || queries.isNotEmpty() || searching
+  val time = rememberEnergyTime(searching || focused)
 
-  Surface(
-    shape = MaterialTheme.shapes.extraLarge,
-    color = scheme.surfaceContainerLow,
-    contentColor = scheme.onSurface,
-    modifier =
-      modifier
-        .fillMaxWidth()
-        .luminousEnergyBorder(
-          active = isActive,
-          shape = RoundedCornerShape(28.dp),
-          seed = scheme.primary,
-        ),
+  GlassPanel(
+    shape = RoundedCornerShape(28.dp),
+    hue = appHue,
+    glow = { if (isActive) 0.72f else 0.42f },
+    modifier = modifier.fillMaxWidth(),
   ) {
     Column(
-      modifier = Modifier.padding(18.dp),
+      modifier =
+        Modifier.fillMaxWidth()
+          .aurora(
+            hue = { appHue },
+            shape = AuroraShape.HORIZON,
+            time = time,
+            gain = { if (isActive) 0.36f else 0.20f },
+          )
+          .padding(18.dp),
       verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
       Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
       ) {
-        ShapeIcon(
-          painter = painterResource(R.drawable.ic_search),
-          container = scheme.primary,
-          content = scheme.onPrimary,
-          shape = MaterialShapes.Cookie9Sided,
-          size = 44.dp,
-        )
         Column(modifier = Modifier.weight(1f)) {
           Text(
             text = stringResource(R.string.bulk_canvas_title),
@@ -147,25 +151,25 @@ internal fun BulkQueryCanvas(
           )
         }
         if (searching) {
-          LoadingIndicator(modifier = Modifier.size(24.dp))
+          EnergyCometPill(
+            text = stringResource(R.string.searching_now),
+            active = true,
+            hue = appHue,
+          )
         }
       }
 
       if (keysCount == 0) {
-        Surface(
-          shape = MaterialTheme.shapes.medium,
-          color = scheme.tertiaryContainer,
-          contentColor = scheme.onTertiaryContainer,
-          modifier = Modifier.fillMaxWidth(),
-        ) {
+        GlassPanel(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
           Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
           ) {
             Icon(
               painterResource(R.drawable.ic_key),
               contentDescription = null,
+              tint = if (dark) EnergyHue.Gold.darkInk else EnergyHue.Gold.ink,
               modifier = Modifier.size(18.dp),
             )
             Text(
@@ -173,51 +177,69 @@ internal fun BulkQueryCanvas(
               style = MaterialTheme.typography.labelLarge,
               modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = onManageKeys, shapes = ButtonDefaults.shapes()) {
+            EnergyGhostButton(onClick = onManageKeys, hue = EnergyHue.Gold) {
               Text(stringResource(R.string.add_key_banner_action))
             }
           }
         }
       }
 
-      OutlinedTextField(
-        value = draft,
-        onValueChange = { incoming ->
-          if (separatorMode.hasTriggerDelimiter(incoming)) {
-            val (committed, remaining) = separatorMode.splitCommittedAndDraft(incoming)
-            if (committed.isNotEmpty()) {
-              if (committed.any { it !in queries }) {
-                haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-              }
-              onAddQueries(committed)
-            }
-            onDraftChange(remaining)
-          } else {
-            onDraftChange(incoming)
+      // BYS's single four-colour AI filament writing surface (22dp rounded rect for multiline)
+      Row(
+        modifier =
+          Modifier.fillMaxWidth()
+            .filamentPill(continuous = true, cornerRadius = 22.dp)
+            .padding(horizontal = 14.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+      ) {
+        FourPointSparkIcon(
+          size = 18.dp,
+          spectral = true,
+          spinDegPerSec = if (searching) 64f else 0f,
+          modifier = Modifier.padding(top = 2.dp),
+        )
+        Box(modifier = Modifier.weight(1f).heightIn(min = 76.dp)) {
+          if (draft.isEmpty()) {
+            Text(
+              text = stringResource(R.string.bulk_canvas_placeholder),
+              style = MaterialTheme.typography.bodyLarge,
+              color = scheme.onSurfaceVariant.copy(alpha = 0.65f),
+            )
           }
-        },
-        placeholder = { Text(stringResource(R.string.bulk_canvas_placeholder)) },
-        singleLine = false,
-        minLines = 3,
-        maxLines = 6,
-        shape = MaterialTheme.shapes.large,
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-        keyboardActions =
-          KeyboardActions(
-            onDone = {
-              absorbText(draft)
-              onDraftChange("")
-            }
-          ),
-        colors =
-          OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = scheme.surfaceContainerLowest,
-            unfocusedContainerColor = scheme.surfaceContainerLowest.copy(alpha = 0.78f),
-            focusedBorderColor = scheme.primary,
-            unfocusedBorderColor = Color.Transparent,
-          ),
-        modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
-      )
+          BasicTextField(
+            value = draft,
+            onValueChange = { incoming ->
+              if (separatorMode.hasTriggerDelimiter(incoming)) {
+                val (committed, remaining) = separatorMode.splitCommittedAndDraft(incoming)
+                if (committed.isNotEmpty()) {
+                  if (committed.any { it !in queries }) {
+                    haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                  }
+                  onAddQueries(committed)
+                }
+                onDraftChange(remaining)
+              } else {
+                onDraftChange(incoming)
+              }
+            },
+            textStyle = MaterialTheme.typography.bodyLarge.copy(color = scheme.onSurface),
+            cursorBrush = SolidColor(if (dark) appHue.darkInk else appHue.ink),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions =
+              KeyboardActions(
+                onDone = {
+                  absorbText(draft)
+                  onDraftChange("")
+                }
+              ),
+            modifier =
+              Modifier.fillMaxWidth().heightIn(min = 76.dp).onFocusChanged {
+                focused = it.isFocused
+              },
+          )
+        }
+      }
 
       BulkQueryChips(
         queries = queries,
@@ -227,44 +249,42 @@ internal fun BulkQueryCanvas(
         onDraftChange = onDraftChange,
       )
 
-      // 1-tap clipboard paste chip + separator mode pill (wraps to a second line when the text is
-      // large)
+      // 1-tap clipboard paste + separator mode pill
       FlowRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
         itemVerticalAlignment = Alignment.CenterVertically,
       ) {
-        FilledTonalButton(
+        EnergySecondaryButton(
           onClick = {
             val clip = clipboard.getText()?.text.orEmpty()
             if (clip.isNotBlank()) absorbText(clip)
-          },
-          shapes = ButtonDefaults.shapes(),
+          }
         ) {
           Icon(
             painterResource(R.drawable.ic_copy),
             contentDescription = null,
             modifier = Modifier.size(16.dp),
           )
-          Text(
-            stringResource(R.string.paste_from_clipboard),
-            modifier = Modifier.padding(start = 6.dp),
-          )
+          Spacer(Modifier.width(6.dp))
+          Text(stringResource(R.string.paste_from_clipboard))
         }
         val modeCd = stringResource(R.string.separator_mode_cd, separatorMode.shortLabel)
-        AssistChip(
+        EnergyChip(
           onClick = {
             haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
             onCycleSeparatorMode()
           },
-          label = { Text(separatorMode.shortLabel, maxLines = 1) },
+          selected = false,
           modifier = Modifier.semantics { contentDescription = modeCd },
-        )
+        ) {
+          Text(separatorMode.shortLabel, maxLines = 1)
+        }
       }
 
       // Dominant primary CTA: Search All
-      Button(
+      EnergyButton(
         onClick = {
           val all = (queries + parseBulkQueries(draft, separatorMode)).distinct()
           if (all.isNotEmpty()) {
@@ -276,7 +296,6 @@ internal fun BulkQueryCanvas(
           }
         },
         enabled = pendingTotal > 0 && keysCount > 0,
-        shapes = ButtonDefaults.shapes(),
         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
       ) {
         Icon(
@@ -284,6 +303,7 @@ internal fun BulkQueryCanvas(
           contentDescription = null,
           modifier = Modifier.size(20.dp),
         )
+        Spacer(Modifier.width(8.dp))
         Text(
           text =
             if (pendingTotal > 0) {
@@ -292,7 +312,7 @@ internal fun BulkQueryCanvas(
               stringResource(R.string.search_all_cta)
             },
           style = MaterialTheme.typography.titleSmall,
-          modifier = Modifier.padding(start = 8.dp),
+          fontWeight = FontWeight.SemiBold,
         )
       }
     }

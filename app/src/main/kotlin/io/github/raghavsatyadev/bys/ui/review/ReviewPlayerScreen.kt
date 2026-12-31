@@ -18,12 +18,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -59,6 +55,9 @@ import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.YouTubePlayer
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.listeners.AbstractYouTubePlayerListener
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.options.IFramePlayerOptions
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.views.YouTubePlayerView
+import io.github.raghavsatyadev.appkit.energy.EnergyIconButton
+import io.github.raghavsatyadev.appkit.energy.EnergyScaffold
+import io.github.raghavsatyadev.appkit.energy.energyTopBarColors
 import io.github.raghavsatyadev.bys.R
 import io.github.raghavsatyadev.support.models.db.song_review.ReviewVerdict
 
@@ -186,7 +185,7 @@ fun ReviewPlayerScreenContent(
     )
   },
 ) {
-  Scaffold(
+  EnergyScaffold(
     modifier = modifier,
     topBar = {
       TopAppBar(
@@ -198,8 +197,9 @@ fun ReviewPlayerScreenContent(
         },
         actions = { Box(Modifier.padding(end = 12.dp)) { VerdictPill(verdict) } },
         expandedHeight = 48.dp,
+        colors = energyTopBarColors(),
         navigationIcon = {
-          IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
+          EnergyIconButton(onClick = onBack, modifier = Modifier.padding(start = 8.dp)) {
             Icon(
               painterResource(io.github.raghavsatyadev.support.R.drawable.ic_back),
               contentDescription = stringResource(R.string.navigate_back),
@@ -466,9 +466,9 @@ private fun rememberIsPlaying(exo: ExoPlayer): Boolean {
 
 @Composable
 private fun PlayBothButton(playing: Boolean, onPlay: () -> Unit, onPause: () -> Unit) {
-  FilledTonalIconButton(
+  EnergyIconButton(
     onClick = if (playing) onPause else onPlay,
-    shapes = IconButtonDefaults.shapes(),
+    filled = playing,
   ) {
     Icon(
       painterResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play),

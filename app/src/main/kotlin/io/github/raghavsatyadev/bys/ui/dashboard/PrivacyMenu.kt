@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3Api::class)
 
 package io.github.raghavsatyadev.bys.ui.dashboard
 
@@ -13,20 +13,12 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,8 +36,13 @@ import io.github.raghavsatyadev.appkit.components.EcosystemApps
 import io.github.raghavsatyadev.appkit.components.IconTooltip
 import io.github.raghavsatyadev.appkit.components.RelatedAppsSection
 import io.github.raghavsatyadev.appkit.diagnostics.ui.DiagnosticsDialog
+import io.github.raghavsatyadev.appkit.energy.EnergyButton
+import io.github.raghavsatyadev.appkit.energy.EnergyDialog
+import io.github.raghavsatyadev.appkit.energy.EnergyDivider
+import io.github.raghavsatyadev.appkit.energy.EnergyIconButton
+import io.github.raghavsatyadev.appkit.energy.EnergyRadio
+import io.github.raghavsatyadev.appkit.energy.EnergyThemeSwitchRow
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
-import io.github.raghavsatyadev.appkit.theme.ui.ExpressiveThemeSwitchRow
 import io.github.raghavsatyadev.bys.R
 import io.github.raghavsatyadev.bys.ui.onboarding.BulkResultAction
 import io.github.raghavsatyadev.bys.ui.theme.AppTheme
@@ -101,7 +98,7 @@ fun PrivacyMenu(
   val label = stringResource(R.string.settings_and_privacy)
   Box(modifier) {
     IconTooltip(label) {
-      IconButton(onClick = { open = true }, shapes = IconButtonDefaults.shapes()) {
+      EnergyIconButton(onClick = { open = true }) {
         Icon(painterResource(R.drawable.ic_settings), contentDescription = label)
       }
     }
@@ -110,10 +107,13 @@ fun PrivacyMenu(
       onDismissRequest = { open = false },
       shape = MaterialTheme.shapes.large,
     ) {
-      ExpressiveThemeSwitchRow(
+      EnergyThemeSwitchRow(
         mode = themeMode,
         onModeChange = onThemeMode,
         title = stringResource(R.string.settings_appearance),
+        lightLabel = stringResource(R.string.theme_light),
+        darkLabel = stringResource(R.string.theme_dark),
+        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
       )
       MenuItem(R.string.open_found_videos) {
         open = false
@@ -127,7 +127,7 @@ fun PrivacyMenu(
         open = false
         showDiagnostics = true
       }
-      HorizontalDivider()
+      EnergyDivider(modifier = Modifier.padding(vertical = 4.dp))
       MenuItem(R.string.privacy_policy) {
         open = false
         onPrivacyPolicy()
@@ -148,7 +148,7 @@ fun PrivacyMenu(
           onCheckForUpdates()
         }
       }
-      HorizontalDivider()
+      EnergyDivider(modifier = Modifier.padding(vertical = 4.dp))
       MenuItem(R.string.works_well_with) {
         open = false
         showRelatedApps = true
@@ -168,7 +168,7 @@ private fun ResultActionDialog(
   onSelect: (BulkResultAction) -> Unit,
   onDismiss: () -> Unit,
 ) {
-  AlertDialog(
+  EnergyDialog(
     modifier = Modifier.padding(horizontal = 16.dp).widthIn(max = 520.dp).fillMaxWidth(),
     properties = DialogProperties(usePlatformDefaultWidth = false),
     onDismissRequest = onDismiss,
@@ -195,14 +195,14 @@ private fun ResultActionDialog(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
           ) {
-            RadioButton(selected = action == current, onClick = null)
+            EnergyRadio(selected = action == current, onClick = null)
             Text(stringResource(labelRes), style = MaterialTheme.typography.bodyLarge)
           }
         }
       }
     },
     confirmButton = {
-      TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
+      EnergyButton(onClick = onDismiss) {
         Text(stringResource(R.string.close))
       }
     },
@@ -214,7 +214,7 @@ private fun RelatedAppsDialog(
   showReleaseDeck: Boolean,
   onDismiss: () -> Unit,
 ) {
-  AlertDialog(
+  EnergyDialog(
     modifier = Modifier.padding(horizontal = 16.dp).widthIn(max = 520.dp).fillMaxWidth(),
     properties = DialogProperties(usePlatformDefaultWidth = false),
     onDismissRequest = onDismiss,
@@ -230,7 +230,7 @@ private fun RelatedAppsDialog(
       )
     },
     confirmButton = {
-      TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
+      EnergyButton(onClick = onDismiss) {
         Text(stringResource(R.string.close))
       }
     },

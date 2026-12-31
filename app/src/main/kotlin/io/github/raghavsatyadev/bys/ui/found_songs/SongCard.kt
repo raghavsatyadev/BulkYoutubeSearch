@@ -9,12 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,6 +26,10 @@ import androidx.compose.ui.unit.dp
 import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.constraintlayout.compose.Dimension
 import coil3.compose.AsyncImage
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergyIconButton
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
+import io.github.raghavsatyadev.appkit.energy.isDarkEnergy
 import io.github.raghavsatyadev.bys.R
 import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
@@ -43,15 +43,14 @@ private fun formatReleaseDate(publishedAt: String): String? = runCatching {
 }
   .getOrNull()
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun SongCard(row: SongRow, onClick: () -> Unit, onDelete: () -> Unit) {
   val song = row.song
-  Card(
+  val dark = isDarkEnergy
+  GlassPanel(
     onClick = onClick,
     modifier = Modifier.fillMaxWidth(),
-    shape = MaterialTheme.shapes.large,
-    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+    shape = RoundedCornerShape(22.dp),
   ) {
     ConstraintLayout(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
       val (thumbnail, details, deleteButton) = createRefs()
@@ -101,7 +100,7 @@ internal fun SongCard(row: SongRow, onClick: () -> Unit, onDelete: () -> Unit) {
             Icon(
               painterResource(R.drawable.ic_event),
               contentDescription = null,
-              tint = MaterialTheme.colorScheme.tertiary,
+              tint = if (dark) EnergyHue.Gold.darkInk else EnergyHue.Gold.ink,
               modifier = Modifier.size(14.dp),
             )
             Text(
@@ -112,23 +111,20 @@ internal fun SongCard(row: SongRow, onClick: () -> Unit, onDelete: () -> Unit) {
           }
         }
       }
-      FilledTonalIconButton(
+      EnergyIconButton(
         onClick = onDelete,
+        hue = EnergyHue.Coral,
         modifier =
           Modifier.constrainAs(deleteButton) {
             end.linkTo(parent.end)
             centerVerticallyTo(parent)
           },
-        shapes = IconButtonDefaults.shapes(),
-        colors =
-          IconButtonDefaults.filledTonalIconButtonColors(
-            containerColor = MaterialTheme.colorScheme.errorContainer,
-            contentColor = MaterialTheme.colorScheme.onErrorContainer,
-          ),
       ) {
         Icon(
           painterResource(R.drawable.ic_delete),
           contentDescription = stringResource(R.string.delete_song),
+          tint = if (dark) EnergyHue.Coral.darkInk else EnergyHue.Coral.ink,
+          modifier = Modifier.size(18.dp),
         )
       }
     }

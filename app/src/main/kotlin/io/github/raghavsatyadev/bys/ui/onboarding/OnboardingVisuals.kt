@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -23,6 +22,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.energy.EnergyBadge
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
+import io.github.raghavsatyadev.appkit.energy.LocalAppEnergyHue
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingChoiceStepBody
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingIcons
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingOption
@@ -83,6 +86,7 @@ internal fun BulkLivePreviewCard(
   modifier: Modifier = Modifier,
 ) {
   val colors = MaterialTheme.colorScheme
+  val appHue = LocalAppEnergyHue.current
   val rawSample =
     when (separatorMode) {
       BulkSeparatorMode.SMART ->
@@ -92,9 +96,10 @@ internal fun BulkLivePreviewCard(
     }
   val parsed = separatorMode.parse(rawSample)
 
-  Surface(
-    shape = RoundedCornerShape(20.dp),
-    color = colors.surfaceContainerLow,
+  GlassPanel(
+    shape = RoundedCornerShape(22.dp),
+    hue = appHue,
+    glow = { 0.35f },
     modifier = modifier.fillMaxWidth(),
   ) {
     Column(
@@ -112,10 +117,7 @@ internal fun BulkLivePreviewCard(
           fontWeight = FontWeight.SemiBold,
           color = colors.onSurface,
         )
-        Surface(
-          shape = RoundedCornerShape(999.dp),
-          color = colors.secondaryContainer,
-        ) {
+        EnergyBadge(hue = EnergyHue.Emerald) {
           Text(
             text =
               pluralStringResource(
@@ -124,13 +126,11 @@ internal fun BulkLivePreviewCard(
                 parsed.size,
               ),
             style = MaterialTheme.typography.labelSmall,
-            color = colors.onSecondaryContainer,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
           )
         }
       }
 
-      Surface(
+      GlassPanel(
         shape = RoundedCornerShape(14.dp),
         color = colors.surfaceContainerLowest,
         modifier = Modifier.fillMaxWidth(),
@@ -145,20 +145,15 @@ internal fun BulkLivePreviewCard(
 
       FlowRow(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
         modifier = Modifier.fillMaxWidth(),
       ) {
         parsed.forEach { query ->
-          Surface(
-            shape = RoundedCornerShape(8.dp),
-            color = colors.primaryContainer,
-            contentColor = colors.onPrimaryContainer,
-          ) {
+          EnergyBadge(hue = appHue, shape = RoundedCornerShape(10.dp)) {
             Text(
               text = query,
               maxLines = 1,
               style = MaterialTheme.typography.labelMedium,
-              modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
             )
           }
         }

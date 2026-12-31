@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3Api::class)
 
 package io.github.raghavsatyadev.bys.ui.found_songs
 
@@ -10,27 +10,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,16 +31,23 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.energy.EnergyButton
+import io.github.raghavsatyadev.appkit.energy.EnergyCheckbox
+import io.github.raghavsatyadev.appkit.energy.EnergyGhostButton
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergyIconButton
+import io.github.raghavsatyadev.appkit.energy.EnergySheet
+import io.github.raghavsatyadev.appkit.energy.EnergyTextField
 import io.github.raghavsatyadev.bys.R
 import io.github.raghavsatyadev.bys.ui.theme.AppTheme
 import kotlinx.coroutines.launch
@@ -84,7 +81,7 @@ internal fun ArtistFilterSheet(
       if (needle.isEmpty()) artists else artists.filter { it.name.contains(needle, true) }
     }
 
-  ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+  EnergySheet(onDismissRequest = onDismiss, sheetState = sheetState) {
     ArtistFilterContent(
       matches = matches,
       selected = selected,
@@ -115,6 +112,7 @@ private fun ArtistFilterContent(
     Text(
       stringResource(R.string.filter_by_artist),
       style = MaterialTheme.typography.titleLarge,
+      fontWeight = FontWeight.Bold,
       modifier = Modifier.padding(horizontal = 24.dp),
     )
     ArtistSearchField(
@@ -133,7 +131,7 @@ private fun ArtistFilterContent(
     }
     LazyColumn(
       modifier = Modifier.weight(1f, fill = false),
-      contentPadding = PaddingValues(horizontal = 8.dp),
+      contentPadding = PaddingValues(horizontal = 16.dp),
     ) {
       items(matches, key = { it.name }) { artist ->
         ArtistRow(
@@ -148,14 +146,13 @@ private fun ArtistFilterContent(
       horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
       verticalAlignment = Alignment.CenterVertically,
     ) {
-      TextButton(
+      EnergyGhostButton(
         onClick = onClear,
         enabled = selected.isNotEmpty(),
-        shapes = ButtonDefaults.shapes(),
       ) {
         Text(stringResource(R.string.clear_all))
       }
-      Button(onClick = onDone, shapes = ButtonDefaults.shapes()) {
+      EnergyButton(onClick = onDone, hue = EnergyHue.Emerald) {
         Text(stringResource(R.string.done))
       }
     }
@@ -169,21 +166,28 @@ private fun ArtistSearchField(
   onSearch: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  OutlinedTextField(
+  EnergyTextField(
     value = value,
     onValueChange = onValueChange,
     modifier = modifier,
     singleLine = true,
-    shape = MaterialTheme.shapes.extraLarge,
-    placeholder = { Text(stringResource(R.string.search_artists)) },
-    leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
+    hue = EnergyHue.Emerald,
+    placeholder = stringResource(R.string.search_artists),
+    leadingIcon = {
+      Icon(
+        painterResource(R.drawable.ic_search),
+        contentDescription = null,
+        modifier = Modifier.size(18.dp),
+      )
+    },
     trailingIcon =
       if (value.isNotEmpty()) {
         {
-          IconButton(onClick = { onValueChange("") }, shapes = IconButtonDefaults.shapes()) {
+          EnergyIconButton(onClick = { onValueChange("") }, size = 34.dp) {
             Icon(
               painterResource(R.drawable.ic_close),
               contentDescription = stringResource(R.string.clear_search),
+              modifier = Modifier.size(16.dp),
             )
           }
         }
@@ -197,18 +201,29 @@ private fun ArtistSearchField(
 
 @Composable
 private fun ArtistRow(artist: ArtistCount, checked: Boolean, onToggle: () -> Unit) {
-  ListItem(
-    headlineContent = { Text(artist.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-    supportingContent = {
-      Text(pluralStringResource(R.plurals.songs_count, artist.songs, artist.songs))
-    },
-    // The whole row toggles; the box only shows the state.
-    leadingContent = { Checkbox(checked = checked, onCheckedChange = null) },
-    // Transparent, so the rows sit on the sheet's own colour.
-    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+  Row(
     modifier =
-      Modifier.toggleable(value = checked, role = Role.Checkbox, onValueChange = { onToggle() }),
-  )
+      Modifier.fillMaxWidth()
+        .toggleable(value = checked, role = Role.Checkbox, onValueChange = { onToggle() })
+        .padding(horizontal = 8.dp, vertical = 12.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(12.dp),
+  ) {
+    EnergyCheckbox(checked = checked, onCheckedChange = null, hue = EnergyHue.Emerald)
+    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+      Text(
+        artist.name,
+        style = MaterialTheme.typography.bodyLarge,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+      )
+      Text(
+        pluralStringResource(R.plurals.songs_count, artist.songs, artist.songs),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+    }
+  }
 }
 
 private val previewArtists =

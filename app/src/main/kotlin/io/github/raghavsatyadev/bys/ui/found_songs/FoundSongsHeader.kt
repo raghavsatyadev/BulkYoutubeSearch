@@ -1,8 +1,5 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
-
 package io.github.raghavsatyadev.bys.ui.found_songs
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,16 +20,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.InputChip
-import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,7 +30,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -52,11 +39,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.raghavsatyadev.appkit.energy.EnergyChip
+import io.github.raghavsatyadev.appkit.energy.EnergyDivider
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergyIconButton
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
 import io.github.raghavsatyadev.bys.R
 
 /**
- * The found songs' whole header in two slim rows: back, search and sort, then the artist filter. It
- * stands in for a top app bar, so the list gets the room.
+ * The found songs' whole header in two slim Borealis rows: glass back, glass search and sort, then
+ * the artist filter pills.
  */
 @Composable
 internal fun FoundSongsHeader(
@@ -76,15 +68,15 @@ internal fun FoundSongsHeader(
   modifier: Modifier = Modifier,
 ) {
   Column(
-    modifier = modifier.fillMaxWidth().padding(bottom = 4.dp),
-    verticalArrangement = Arrangement.spacedBy(4.dp),
+    modifier = modifier.fillMaxWidth().padding(top = 6.dp, bottom = 6.dp),
+    verticalArrangement = Arrangement.spacedBy(6.dp),
   ) {
     Row(
-      modifier = Modifier.fillMaxWidth().height(48.dp).padding(end = 8.dp),
+      modifier = Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 8.dp),
       verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(4.dp),
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-      IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
+      EnergyIconButton(onClick = onBack) {
         Icon(
           painter = painterResource(io.github.raghavsatyadev.support.R.drawable.ic_back),
           contentDescription = stringResource(R.string.navigate_back),
@@ -109,7 +101,7 @@ internal fun FoundSongsHeader(
   }
 }
 
-/** A 40 dp pill search; its placeholder carries the song count the old top bar showed. */
+/** A glass pill search field; its placeholder carries the song count. */
 @Composable
 private fun CompactSearchField(
   query: String,
@@ -124,55 +116,54 @@ private fun CompactSearchField(
   BasicTextField(
     value = query,
     onValueChange = onQueryChange,
-    modifier = modifier.heightIn(min = 48.dp).onFocusChanged { onFocusChange(it.isFocused) },
+    modifier = modifier.heightIn(min = 44.dp).onFocusChanged { onFocusChange(it.isFocused) },
     singleLine = true,
     textStyle = textStyle.copy(color = colors.onSurface),
     cursorBrush = SolidColor(colors.primary),
     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
     keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
     decorationBox = { field ->
-      Row(
-        modifier =
-          Modifier.fillMaxSize()
-            .clip(CircleShape)
-            .background(colors.surfaceContainerHigh)
-            .padding(start = 12.dp, end = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        Icon(
-          painterResource(R.drawable.ic_search),
-          contentDescription = null,
-          tint = colors.onSurfaceVariant,
-          modifier = Modifier.size(18.dp),
-        )
-        Box(Modifier.weight(1f).padding(horizontal = 8.dp)) {
-          if (query.isEmpty()) {
+      GlassPanel(shape = CircleShape, modifier = Modifier.fillMaxSize()) {
+        Row(
+          modifier = Modifier.fillMaxSize().padding(start = 14.dp, end = 6.dp),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Icon(
+            painterResource(R.drawable.ic_search),
+            contentDescription = null,
+            tint = colors.onSurfaceVariant,
+            modifier = Modifier.size(18.dp),
+          )
+          Box(Modifier.weight(1f).padding(horizontal = 8.dp)) {
+            if (query.isEmpty()) {
+              Text(
+                pluralStringResource(R.plurals.search_songs_count, shownCount, shownCount),
+                style = textStyle,
+                color = colors.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+              )
+            }
+            field()
+          }
+          if (query.isNotEmpty()) {
             Text(
-              pluralStringResource(R.plurals.search_songs_count, shownCount, shownCount),
-              style = textStyle,
+              pluralStringResource(R.plurals.songs_count, shownCount, shownCount),
+              style = MaterialTheme.typography.labelSmall,
               color = colors.onSurfaceVariant,
               maxLines = 1,
-              overflow = TextOverflow.Ellipsis,
             )
-          }
-          field()
-        }
-        if (query.isNotEmpty()) {
-          Text(
-            pluralStringResource(R.plurals.songs_count, shownCount, shownCount),
-            style = MaterialTheme.typography.labelSmall,
-            color = colors.onSurfaceVariant,
-            maxLines = 1,
-          )
-          IconButton(
-            onClick = { onQueryChange("") },
-            shapes = IconButtonDefaults.shapes(),
-          ) {
-            Icon(
-              painterResource(R.drawable.ic_close),
-              contentDescription = stringResource(R.string.clear_search),
-              modifier = Modifier.size(18.dp),
-            )
+            EnergyIconButton(
+              onClick = { onQueryChange("") },
+              size = 34.dp,
+              modifier = Modifier.padding(start = 4.dp),
+            ) {
+              Icon(
+                painterResource(R.drawable.ic_close),
+                contentDescription = stringResource(R.string.clear_search),
+                modifier = Modifier.size(16.dp),
+              )
+            }
           }
         }
       }
@@ -196,39 +187,41 @@ private fun ArtistFilterRow(
     horizontalArrangement = Arrangement.spacedBy(6.dp),
   ) {
     item(key = "open") {
-      FilterChip(
+      EnergyChip(
         selected = selected.isNotEmpty(),
+        hue = EnergyHue.Emerald,
         onClick = onOpen,
-        label = {
-          Text(
-            if (selected.isEmpty()) stringResource(R.string.artists_filter)
-            else stringResource(R.string.artists_filter_selected, selected.size)
-          )
-        },
         trailingIcon = {
           Icon(
             painterResource(R.drawable.ic_arrow_drop_down),
             contentDescription = null,
-            modifier = Modifier.size(FilterChipDefaults.IconSize),
+            modifier = Modifier.size(18.dp),
           )
         },
-      )
+      ) {
+        Text(
+          if (selected.isEmpty()) stringResource(R.string.artists_filter)
+          else stringResource(R.string.artists_filter_selected, selected.size)
+        )
+      }
     }
     items(picked, key = { it }) { artist ->
       val remove = stringResource(R.string.remove_artist_filter, artist)
-      InputChip(
+      EnergyChip(
         selected = true,
+        hue = EnergyHue.Emerald,
         onClick = { onRemove(artist) },
-        label = { Text(artist, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         trailingIcon = {
           Icon(
             painterResource(R.drawable.ic_close),
             contentDescription = remove,
-            modifier = Modifier.size(InputChipDefaults.IconSize),
+            modifier = Modifier.size(16.dp),
           )
         },
         modifier = Modifier.widthIn(max = 200.dp).animateItem(),
-      )
+      ) {
+        Text(artist, maxLines = 1, overflow = TextOverflow.Ellipsis)
+      }
     }
   }
 }
@@ -242,7 +235,7 @@ private fun SortMenu(
 ) {
   var open by remember { mutableStateOf(false) }
   Box {
-    FilledTonalIconButton(onClick = { open = true }, shapes = IconButtonDefaults.shapes()) {
+    EnergyIconButton(onClick = { open = true }) {
       Icon(
         painterResource(R.drawable.ic_sort),
         contentDescription = stringResource(R.string.sort_songs),
@@ -269,7 +262,7 @@ private fun SortMenu(
           leadingIcon = { CheckSlot(option == sort) },
         )
       }
-      HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+      EnergyDivider(modifier = Modifier.padding(vertical = 4.dp))
       listOf(true to R.string.sort_ascending, false to R.string.sort_descending).forEach {
         (up, label) ->
         DropdownMenuItem(

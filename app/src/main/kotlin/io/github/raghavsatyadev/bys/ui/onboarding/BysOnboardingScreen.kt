@@ -13,11 +13,11 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.raghavsatyadev.appkit.energy.EnergyThemeToggleButton
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingAnswers
 import io.github.raghavsatyadev.appkit.onboarding.OnboardingFlowScaffold
 import io.github.raghavsatyadev.appkit.onboarding.rememberOnboardingFlowState
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
-import io.github.raghavsatyadev.appkit.theme.ui.ExpressiveThemeToggleButton
 import io.github.raghavsatyadev.bys.R
 import io.github.raghavsatyadev.bys.ui.AppViewModel
 import io.github.raghavsatyadev.bys.ui.theme.AppTheme
@@ -140,7 +140,7 @@ fun BysOnboardingScreenContent(
     state = flowState,
     onSkip = { onSkip(flowState.answers) },
     topBarTrailing = {
-      ExpressiveThemeToggleButton(
+      EnergyThemeToggleButton(
         mode = themeMode,
         onModeChange = onThemeMode,
         toLightLabel = stringResource(R.string.theme_switch_to_light),

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,20 +27,12 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -53,6 +46,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -60,6 +54,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import io.github.raghavsatyadev.appkit.components.OverflowMenu
 import io.github.raghavsatyadev.appkit.components.OverflowMenuItem
+import io.github.raghavsatyadev.appkit.energy.EnergyButton
+import io.github.raghavsatyadev.appkit.energy.EnergyChip
+import io.github.raghavsatyadev.appkit.energy.EnergyCometPill
+import io.github.raghavsatyadev.appkit.energy.EnergyGhostButton
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergyScaffold
+import io.github.raghavsatyadev.appkit.energy.EnergySecondaryButton
+import io.github.raghavsatyadev.appkit.energy.GlassPanel
+import io.github.raghavsatyadev.appkit.energy.StageLight
 import io.github.raghavsatyadev.appkit.nav3.sharedContainer
 import io.github.raghavsatyadev.bys.R
 import io.github.raghavsatyadev.bys.ui.components.AppTopBar
@@ -138,7 +141,7 @@ fun ReviewListScreenContent(
   val listState = rememberLazyListState()
   val loadingListState = remember { LazyListState() }
 
-  Scaffold(
+  EnergyScaffold(
     modifier = modifier.nestedScroll(scroll.nestedScrollConnection),
     topBar = {
       AppTopBar(
@@ -171,11 +174,12 @@ fun ReviewListScreenContent(
       )
     },
   ) { padding ->
-    Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+      StageLight(hue = { EnergyHue.Violet }, gain = { 0.28f })
       // One list, so the cards above the songs scroll away in landscape or with large text.
       LazyColumn(
         state = if (visibleItems == null) loadingListState else listState,
-        modifier = Modifier.widthIn(max = 680.dp).fillMaxSize(),
+        modifier = Modifier.widthIn(max = 680.dp).fillMaxSize().padding(padding),
         contentPadding = PaddingValues(bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
       ) {
@@ -195,15 +199,14 @@ fun ReviewListScreenContent(
               }
             }
             if (backupBlocked && !folderUri.isNullOrEmpty()) {
-              TextButton(
+              EnergyGhostButton(
                 onClick = onPickFolder,
-                shapes = ButtonDefaults.shapes(),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                danger = true,
+                modifier = Modifier.padding(horizontal = 12.dp),
               ) {
                 Text(
                   stringResource(R.string.review_backup_blocked),
                   style = MaterialTheme.typography.labelMedium,
-                  color = MaterialTheme.colorScheme.error,
                 )
               }
             }
@@ -234,10 +237,7 @@ fun ReviewListScreenContent(
                 action =
                   if (filter != ReviewFilter.ALL) {
                     {
-                      FilledTonalButton(
-                        onClick = { onFilterSelect(ReviewFilter.ALL) },
-                        shapes = ButtonDefaults.shapes(),
-                      ) {
+                      EnergySecondaryButton(onClick = { onFilterSelect(ReviewFilter.ALL) }) {
                         Text(stringResource(R.string.review_show_all))
                       }
                     }
@@ -314,30 +314,31 @@ private fun PreviewReviewListScreenNoSongs() {
 
 @Composable
 private fun PickFolderCard(onPick: () -> Unit) {
-  Card(
+  GlassPanel(
     modifier = Modifier.fillMaxWidth().padding(16.dp),
-    shape = MaterialTheme.shapes.extraLarge,
-    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+    shape = RoundedCornerShape(24.dp),
+    hue = EnergyHue.Gold,
+    glow = { 0.45f },
   ) {
-    Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
       Text(
         stringResource(R.string.review_pick_folder_title),
         style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.SemiBold,
       )
       Text(
         stringResource(R.string.review_pick_folder_hint),
         style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
-      Button(onClick = onPick, shapes = ButtonDefaults.shapes()) {
+      EnergyButton(onClick = onPick, hue = EnergyHue.Gold) {
         Icon(
           painterResource(R.drawable.ic_folder),
           contentDescription = null,
-          modifier = Modifier.size(ButtonDefaults.IconSize),
+          modifier = Modifier.size(18.dp),
         )
-        Text(
-          stringResource(R.string.review_pick_folder),
-          modifier = Modifier.padding(start = ButtonDefaults.IconSpacing),
-        )
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(R.string.review_pick_folder))
       }
     }
   }
@@ -345,28 +346,36 @@ private fun PickFolderCard(onPick: () -> Unit) {
 
 @Composable
 private fun ScanningRow() {
-  Row(
-    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-    verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.spacedBy(8.dp),
-  ) {
-    LoadingIndicator(modifier = Modifier.size(24.dp))
-    Text(stringResource(R.string.review_scanning), style = MaterialTheme.typography.labelMedium)
+  Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+    EnergyCometPill(
+      text = stringResource(R.string.review_scanning),
+      active = true,
+      hue = EnergyHue.Violet,
+    )
   }
 }
 
 @Composable
 private fun FilterRow(selected: ReviewFilter, onSelect: (ReviewFilter) -> Unit) {
   LazyRow(
-    contentPadding = PaddingValues(horizontal = 12.dp),
-    horizontalArrangement = Arrangement.spacedBy(6.dp),
+    contentPadding = PaddingValues(horizontal = 16.dp),
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
   ) {
     items(ReviewFilter.entries.toList(), key = { it.name }) { filter ->
-      FilterChip(
+      val hue =
+        when (filter) {
+          ReviewFilter.MATCH -> EnergyHue.Emerald
+          ReviewFilter.REJECTED -> EnergyHue.Gold
+          ReviewFilter.MISMATCH -> EnergyHue.Coral
+          else -> EnergyHue.Violet
+        }
+      EnergyChip(
         selected = filter == selected,
+        hue = hue,
         onClick = { onSelect(filter) },
-        label = { Text(filter.label()) },
-      )
+      ) {
+        Text(filter.label())
+      }
     }
   }
 }
@@ -390,14 +399,13 @@ internal fun htmlText(text: String): String =
 @Composable
 private fun ReviewRow(item: ReviewItem, onClick: () -> Unit, modifier: Modifier = Modifier) {
   val song = item.song
-  Card(
+  GlassPanel(
     onClick = onClick,
     modifier = modifier.fillMaxWidth(),
-    shape = MaterialTheme.shapes.large,
-    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+    shape = RoundedCornerShape(22.dp),
   ) {
     Row(
-      modifier = Modifier.padding(12.dp),
+      modifier = Modifier.fillMaxWidth().padding(12.dp),
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -432,11 +440,7 @@ private fun ReviewRow(item: ReviewItem, onClick: () -> Unit, modifier: Modifier 
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
           VerdictPill(item.review?.verdict)
           if (item.local == null) {
-            StatusPill(
-              text = stringResource(R.string.review_no_local),
-              container = MaterialTheme.colorScheme.surfaceContainerHighest,
-              content = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            StatusPill(text = stringResource(R.string.review_no_local))
           }
         }
       }
@@ -446,31 +450,23 @@ private fun ReviewRow(item: ReviewItem, onClick: () -> Unit, modifier: Modifier 
 
 @Composable
 internal fun VerdictPill(verdict: ReviewVerdict?) {
-  val colors = MaterialTheme.colorScheme
   when (verdict) {
     ReviewVerdict.MATCH ->
       StatusPill(
-        stringResource(R.string.review_filter_match),
-        colors.primaryContainer,
-        colors.onPrimaryContainer,
+        text = stringResource(R.string.review_filter_match),
+        hue = EnergyHue.Emerald,
+        filled = true,
       )
     ReviewVerdict.REJECTED ->
       StatusPill(
-        stringResource(R.string.review_filter_rejected),
-        colors.tertiaryContainer,
-        colors.onTertiaryContainer,
+        text = stringResource(R.string.review_filter_rejected),
+        hue = EnergyHue.Gold,
       )
     ReviewVerdict.MISMATCH ->
       StatusPill(
-        stringResource(R.string.review_filter_mismatch),
-        colors.errorContainer,
-        colors.onErrorContainer,
+        text = stringResource(R.string.review_filter_mismatch),
+        hue = EnergyHue.Coral,
       )
-    null ->
-      StatusPill(
-        stringResource(R.string.review_filter_not_reviewed),
-        colors.surfaceContainerHighest,
-        colors.onSurfaceVariant,
-      )
+    null -> StatusPill(text = stringResource(R.string.review_filter_not_reviewed))
   }
 }

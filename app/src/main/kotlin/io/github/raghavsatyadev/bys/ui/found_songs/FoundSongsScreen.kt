@@ -28,9 +28,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.TopAppBarDefaults
@@ -58,6 +55,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.raghavsatyadev.appkit.components.rememberHideOnScroll
+import io.github.raghavsatyadev.appkit.energy.EnergyHue
+import io.github.raghavsatyadev.appkit.energy.EnergyOpenRing
+import io.github.raghavsatyadev.appkit.energy.EnergyScaffold
+import io.github.raghavsatyadev.appkit.energy.EnergySnackbarHost
+import io.github.raghavsatyadev.appkit.energy.StageLight
 import io.github.raghavsatyadev.appkit.motion.ENTRANCE_DURATION_MILLIS
 import io.github.raghavsatyadev.appkit.motion.StaggeredEntrance
 import io.github.raghavsatyadev.appkit.motion.animationsEnabled
@@ -212,7 +214,7 @@ fun FoundSongsScreenContent(
   val animate = animationsEnabled()
   val hasSongs = !songs.isNullOrEmpty()
 
-  Scaffold(
+  EnergyScaffold(
     modifier = modifier,
     topBar = {
       // Nothing to search yet: a plain bar keeps the title and the way back.
@@ -224,7 +226,7 @@ fun FoundSongsScreenContent(
         )
       }
     },
-    snackbarHost = { SnackbarHost(snackbarHostState) },
+    snackbarHost = { EnergySnackbarHost(snackbarHostState) },
     bottomBar = { AdBanner() },
   ) { padding ->
     val layoutDirection = LocalLayoutDirection.current
@@ -232,6 +234,7 @@ fun FoundSongsScreenContent(
     val endInset = padding.calculateEndPadding(layoutDirection)
     val list = shown
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+      StageLight(hue = { EnergyHue.Emerald }, gain = { 0.30f })
       when {
         list == null -> DelayedLoading(Modifier.fillMaxSize().padding(padding))
         !hasSongs ->
@@ -412,5 +415,7 @@ fun DelayedLoading(modifier: Modifier = Modifier) {
       show = true
     }
   }
-  Box(modifier = modifier, contentAlignment = Alignment.Center) { if (show) LoadingIndicator() }
+  Box(modifier = modifier, contentAlignment = Alignment.Center) {
+    if (show) EnergyOpenRing(size = 44.dp)
+  }
 }
