@@ -50,7 +50,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import io.github.raghavsatyadev.appkit.energy.AuroraShape
 import io.github.raghavsatyadev.appkit.energy.EnergyButton
 import io.github.raghavsatyadev.appkit.energy.EnergyChip
 import io.github.raghavsatyadev.appkit.energy.EnergyCometPill
@@ -60,10 +59,8 @@ import io.github.raghavsatyadev.appkit.energy.EnergySecondaryButton
 import io.github.raghavsatyadev.appkit.energy.FourPointSparkIcon
 import io.github.raghavsatyadev.appkit.energy.GlassPanel
 import io.github.raghavsatyadev.appkit.energy.LocalAppEnergyHue
-import io.github.raghavsatyadev.appkit.energy.aurora
 import io.github.raghavsatyadev.appkit.energy.filamentPill
 import io.github.raghavsatyadev.appkit.energy.isDarkEnergy
-import io.github.raghavsatyadev.appkit.energy.rememberEnergyTime
 import io.github.raghavsatyadev.bys.R
 import io.github.raghavsatyadev.bys.ui.onboarding.BulkSeparatorMode
 import io.github.raghavsatyadev.bys.ui.theme.AppTheme
@@ -112,24 +109,15 @@ internal fun BulkQueryCanvas(
 
   val pendingTotal = (queries + parseBulkQueries(draft, separatorMode)).distinct().size
   val isActive = focused || queries.isNotEmpty() || searching
-  val time = rememberEnergyTime(searching || focused)
 
   GlassPanel(
     shape = RoundedCornerShape(28.dp),
     hue = appHue,
-    glow = { if (isActive) 0.72f else 0.42f },
+    glow = { if (isActive) 0.58f else 0.36f },
     modifier = modifier.fillMaxWidth(),
   ) {
     Column(
-      modifier =
-        Modifier.fillMaxWidth()
-          .aurora(
-            hue = { appHue },
-            shape = AuroraShape.HORIZON,
-            time = time,
-            gain = { if (isActive) 0.36f else 0.20f },
-          )
-          .padding(18.dp),
+      modifier = Modifier.fillMaxWidth().padding(18.dp),
       verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
       Row(
