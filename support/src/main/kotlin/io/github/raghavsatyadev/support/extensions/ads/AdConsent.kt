@@ -8,6 +8,7 @@ import com.google.android.ump.ConsentRequestParameters
 import com.google.android.ump.FormError
 import com.google.android.ump.UserMessagingPlatform
 import io.github.raghavsatyadev.support.AppLog
+import io.github.raghavsatyadev.support.BuildConfig
 import io.github.raghavsatyadev.support.extensions.AppExtensions.kotlinFileName
 import io.github.raghavsatyadev.support.extensions.GoogleExtensions.checkPlayServiceAvailability
 import java.util.concurrent.atomic.AtomicBoolean
@@ -89,8 +90,19 @@ object AdConsent {
     scope.launch { MobileAds.initialize(appContext) { _canShowAds.value = true } }
   }
 
+  private const val UMP_PUBLISHER_MISCONFIGURATION_CODE = 3
+
   private fun logError(method: String, error: FormError?) {
     if (error == null) return
+    if (BuildConfig.DEBUG && error.errorCode == UMP_PUBLISHER_MISCONFIGURATION_CODE) {
+      AppLog.log(
+        AppLog.LogLevel.D,
+        true,
+        kotlinFileName,
+        "$method : ${error.errorCode}: ${error.message}",
+      )
+      return
+    }
     AppLog.loge(true, kotlinFileName, method, "${error.errorCode}: ${error.message}", Exception())
   }
 }

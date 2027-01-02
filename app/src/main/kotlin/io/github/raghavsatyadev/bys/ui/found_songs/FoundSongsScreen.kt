@@ -242,6 +242,7 @@ fun FoundSongsScreenContent(
             painter = painterResource(R.drawable.ic_library_music),
             title = stringResource(R.string.no_songs_title),
             hint = stringResource(R.string.no_songs_hint),
+            hue = EnergyHue.Emerald,
             modifier =
               Modifier.widthIn(max = 680.dp)
                 .fillMaxSize()
@@ -284,6 +285,7 @@ fun FoundSongsScreenContent(
                 painter = painterResource(R.drawable.ic_search),
                 title = stringResource(R.string.no_matches_title),
                 hint = stringResource(R.string.no_matches_hint),
+                hue = EnergyHue.Emerald,
                 modifier =
                   Modifier.verticalScroll(rememberScrollState())
                     .padding(

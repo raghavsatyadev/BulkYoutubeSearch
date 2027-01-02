@@ -44,6 +44,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -188,13 +189,7 @@ internal fun BulkQueryCanvas(
           modifier = Modifier.padding(top = 2.dp),
         )
         Box(modifier = Modifier.weight(1f).heightIn(min = 76.dp)) {
-          if (draft.isEmpty()) {
-            Text(
-              text = stringResource(R.string.bulk_canvas_placeholder),
-              style = MaterialTheme.typography.bodyLarge,
-              color = scheme.onSurfaceVariant.copy(alpha = 0.65f),
-            )
-          }
+          val placeholderText = stringResource(R.string.bulk_canvas_placeholder)
           BasicTextField(
             value = draft,
             onValueChange = { incoming ->
@@ -213,7 +208,7 @@ internal fun BulkQueryCanvas(
             },
             textStyle = MaterialTheme.typography.bodyLarge.copy(color = scheme.onSurface),
             cursorBrush = SolidColor(if (dark) appHue.darkInk else appHue.ink),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
             keyboardActions =
               KeyboardActions(
                 onDone = {
@@ -221,10 +216,24 @@ internal fun BulkQueryCanvas(
                   onDraftChange("")
                 }
               ),
+            decorationBox = { innerTextField ->
+              Box(modifier = Modifier.fillMaxWidth().heightIn(min = 76.dp)) {
+                if (draft.isEmpty()) {
+                  Text(
+                    text = placeholderText,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = scheme.onSurfaceVariant.copy(alpha = 0.78f),
+                    modifier = Modifier.clearAndSetSemantics {},
+                  )
+                }
+                innerTextField()
+              }
+            },
             modifier =
-              Modifier.fillMaxWidth().heightIn(min = 76.dp).onFocusChanged {
-                focused = it.isFocused
-              },
+              Modifier.fillMaxWidth()
+                .heightIn(min = 76.dp)
+                .semantics { contentDescription = placeholderText }
+                .onFocusChanged { focused = it.isFocused },
           )
         }
       }

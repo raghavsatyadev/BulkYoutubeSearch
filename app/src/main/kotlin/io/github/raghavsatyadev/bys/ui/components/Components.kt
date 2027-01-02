@@ -4,15 +4,18 @@ package io.github.raghavsatyadev.bys.ui.components
 
 import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -175,6 +178,29 @@ private fun StatusPillPreview() {
   }
 }
 
+/** Borealis glass dropdown menu surface replacing plain Material 3 tonal popup chrome. */
+@Composable
+fun BorealisDropdownMenu(
+  expanded: Boolean,
+  onDismissRequest: () -> Unit,
+  modifier: Modifier = Modifier,
+  content: @Composable ColumnScope.() -> Unit,
+) {
+  val scheme = MaterialTheme.colorScheme
+  val dark = isDarkEnergy
+  DropdownMenu(
+    expanded = expanded,
+    onDismissRequest = onDismissRequest,
+    modifier = modifier,
+    shape = RoundedCornerShape(22.dp),
+    containerColor = scheme.surfaceContainerLow,
+    tonalElevation = 0.dp,
+    shadowElevation = 8.dp,
+    border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = if (dark) 0.55f else 0.75f)),
+    content = content,
+  )
+}
+
 /**
  * A friendly Borealis glass empty state: soft hue-tinted icon, title, hint, and optional action.
  */
@@ -184,9 +210,9 @@ fun EmptyState(
   title: String,
   hint: String,
   modifier: Modifier = Modifier,
+  hue: EnergyHue = LocalAppEnergyHue.current,
   action: (@Composable () -> Unit)? = null,
 ) {
-  val appHue = LocalAppEnergyHue.current
   val dark = isDarkEnergy
   Box(modifier = modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
     GlassPanel(shape = RoundedCornerShape(28.dp), modifier = Modifier.fillMaxWidth()) {
@@ -197,8 +223,8 @@ fun EmptyState(
       ) {
         ShapeIcon(
           painter = painter,
-          container = appHue.core.copy(alpha = if (dark) 0.16f else 0.12f),
-          content = if (dark) appHue.darkInk else appHue.ink,
+          container = hue.core.copy(alpha = if (dark) 0.16f else 0.12f),
+          content = if (dark) hue.darkInk else hue.ink,
           shape = MaterialShapes.SoftBurst,
           size = 84.dp,
         )

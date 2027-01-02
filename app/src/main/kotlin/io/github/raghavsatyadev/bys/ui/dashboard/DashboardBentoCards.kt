@@ -41,7 +41,7 @@ import io.github.raghavsatyadev.appkit.energy.isDarkEnergy
 import io.github.raghavsatyadev.appkit.motion.animateCountUp
 import io.github.raghavsatyadev.appkit.motion.flySource
 import io.github.raghavsatyadev.appkit.motion.flyTarget
-import io.github.raghavsatyadev.appkit.nav3.sharedContainer
+import io.github.raghavsatyadev.appkit.nav.sharedContainer
 import io.github.raghavsatyadev.bys.R
 import io.github.raghavsatyadev.bys.ui.components.FOUND_HERO_CONTAINER
 import io.github.raghavsatyadev.bys.ui.components.IMPORT_CONTAINER

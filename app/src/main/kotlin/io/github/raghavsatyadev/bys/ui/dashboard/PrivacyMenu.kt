@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -44,6 +43,7 @@ import io.github.raghavsatyadev.appkit.energy.EnergyRadio
 import io.github.raghavsatyadev.appkit.energy.EnergyThemeSwitchRow
 import io.github.raghavsatyadev.appkit.theme.AppThemeMode
 import io.github.raghavsatyadev.bys.R
+import io.github.raghavsatyadev.bys.ui.components.BorealisDropdownMenu
 import io.github.raghavsatyadev.bys.ui.onboarding.BulkResultAction
 import io.github.raghavsatyadev.bys.ui.theme.AppTheme
 
@@ -102,10 +102,9 @@ fun PrivacyMenu(
         Icon(painterResource(R.drawable.ic_settings), contentDescription = label)
       }
     }
-    DropdownMenu(
+    BorealisDropdownMenu(
       expanded = open,
       onDismissRequest = { open = false },
-      shape = MaterialTheme.shapes.large,
     ) {
       EnergyThemeSwitchRow(
         mode = themeMode,
@@ -115,10 +114,6 @@ fun PrivacyMenu(
         darkLabel = stringResource(R.string.theme_dark),
         modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
       )
-      MenuItem(R.string.open_found_videos) {
-        open = false
-        showResultActionDialog = true
-      }
       MenuItem(R.string.rerun_setup_guide) {
         open = false
         onReplayOnboarding()
@@ -126,6 +121,17 @@ fun PrivacyMenu(
       MenuItem(R.string.diagnostics_and_logs) {
         open = false
         showDiagnostics = true
+      }
+      if (showCheckForUpdates) {
+        MenuItem(R.string.check_for_updates) {
+          open = false
+          onCheckForUpdates()
+        }
+      }
+      EnergyDivider(modifier = Modifier.padding(vertical = 4.dp))
+      MenuItem(R.string.open_found_videos) {
+        open = false
+        showResultActionDialog = true
       }
       EnergyDivider(modifier = Modifier.padding(vertical = 4.dp))
       MenuItem(R.string.privacy_policy) {
@@ -140,12 +146,6 @@ fun PrivacyMenu(
         MenuItem(R.string.privacy_options) {
           open = false
           onPrivacyOptions()
-        }
-      }
-      if (showCheckForUpdates) {
-        MenuItem(R.string.check_for_updates) {
-          open = false
-          onCheckForUpdates()
         }
       }
       EnergyDivider(modifier = Modifier.padding(vertical = 4.dp))

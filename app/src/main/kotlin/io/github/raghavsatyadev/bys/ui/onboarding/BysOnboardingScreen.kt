@@ -5,8 +5,11 @@ package io.github.raghavsatyadev.bys.ui.onboarding
 import android.content.res.Configuration
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -53,26 +56,12 @@ fun BysOnboardingScreen(
   val actions =
     BysOnboardingActions(
       saveApiKey = { name, key -> viewModel.addKey(name, key) },
+      onApiKeyInputChanged = viewModel::clearApiKeyError,
       openApiKeyConsole = { context.openBrowser(YOUTUBE_API_CONSOLE_URL) },
     )
+  var jumpToStepId by remember { mutableStateOf<String?>(null) }
 
-  fun finishWith(answers: OnboardingAnswers, saveEnteredKey: Boolean) {
-    if (saveEnteredKey) {
-      val enteredKey =
-        answers.secrets[OnboardingAnswers.fieldKey(STEP_API_KEY, FIELD_API_KEY)].orEmpty().trim()
-      if (
-        enteredKey.isNotEmpty() &&
-          validateApiKeyInput(res, enteredKey) == null &&
-          savedKeys.none { it.key == enteredKey }
-      ) {
-        val enteredName =
-          answers.texts[OnboardingAnswers.fieldKey(STEP_API_KEY, FIELD_KEY_NAME)].orEmpty().trim()
-        val effectiveName = enteredName.ifEmpty {
-          res.getString(R.string.onboarding_key_default_name)
-        }
-        viewModel.addKey(effectiveName, enteredKey)
-      }
-    }
+  fun completeOnboarding(answers: OnboardingAnswers) {
     val separator =
       answers.selectedOption(STEP_SEPARATOR)?.let(BulkSeparatorMode::fromId)
         ?: savedConfig.separatorMode
@@ -84,6 +73,33 @@ fun BysOnboardingScreen(
     onFinished()
   }
 
+  fun finishWith(answers: OnboardingAnswers, saveEnteredKey: Boolean) {
+    if (saveEnteredKey) {
+      val enteredKey =
+        answers.secrets[OnboardingAnswers.fieldKey(STEP_API_KEY, FIELD_API_KEY)].orEmpty().trim()
+      if (
+        enteredKey.isNotEmpty() &&
+          apiKeyError == null &&
+          validateApiKeyInput(res, enteredKey) == null &&
+          savedKeys.none { it.key == enteredKey }
+      ) {
+        val enteredName =
+          answers.texts[OnboardingAnswers.fieldKey(STEP_API_KEY, FIELD_KEY_NAME)].orEmpty().trim()
+        val effectiveName = enteredName.ifEmpty {
+          res.getString(R.string.onboarding_key_default_name)
+        }
+        viewModel.addKey(
+          appName = effectiveName,
+          key = enteredKey,
+          onFailure = { jumpToStepId = STEP_API_KEY },
+          onSuccess = { completeOnboarding(answers) },
+        )
+        return
+      }
+    }
+    completeOnboarding(answers)
+  }
+
   BysOnboardingScreenContent(
     state = state,
     actions = actions,
@@ -93,6 +109,8 @@ fun BysOnboardingScreen(
     onThemeMode = { ThemePrefs.set(context, it) },
     onComplete = { answers -> finishWith(answers, saveEnteredKey = true) },
     onSkip = { answers -> finishWith(answers, saveEnteredKey = false) },
+    requestedStepId = jumpToStepId,
+    onStepJumpHandled = { jumpToStepId = null },
     modifier = modifier,
   )
 }
@@ -110,6 +128,8 @@ fun BysOnboardingScreenContent(
   themeMode: AppThemeMode = AppThemeMode.DARK,
   onThemeMode: (AppThemeMode) -> Unit = {},
   initialStepId: String? = null,
+  requestedStepId: String? = null,
+  onStepJumpHandled: () -> Unit = {},
 ) {
   val res = LocalResources.current
   val flowState =
@@ -132,8 +152,24 @@ fun BysOnboardingScreenContent(
       )
     }
 
+  val currentKeyInput =
+    flowState.answers.secrets[OnboardingAnswers.fieldKey(STEP_API_KEY, FIELD_API_KEY)].orEmpty()
+  var previousKeyInput by remember { mutableStateOf(currentKeyInput) }
+  LaunchedEffect(currentKeyInput) {
+    if (currentKeyInput != previousKeyInput) {
+      previousKeyInput = currentKeyInput
+      actions.onApiKeyInputChanged()
+    }
+  }
+
   if (initialStepId != null) {
     remember(flowState, initialStepId) { flowState.jumpTo(initialStepId) }
+  }
+  LaunchedEffect(requestedStepId) {
+    if (requestedStepId != null) {
+      flowState.jumpTo(requestedStepId)
+      onStepJumpHandled()
+    }
   }
 
   OnboardingFlowScaffold(

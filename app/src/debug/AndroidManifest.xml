@@ -5,4 +5,16 @@
     <!-- DevDebug runs the self-updater too. The installer FileProvider comes from AppKit updater-android-installer. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+
+    <application>
+        <!-- DevDebug skips processDevDebugGoogleServices; deactivate Analytics so FirebaseInitProvider stays quiet. -->
+        <meta-data
+            android:name="firebase_analytics_collection_deactivated"
+            android:value="true"
+            />
+        <meta-data
+            android:name="google_analytics_adid_collection_enabled"
+            android:value="false"
+            />
+    </application>
 </manifest>

@@ -24,7 +24,11 @@ abstract class BaseDataUtil<T, D : BaseDao<T>> {
 
   open suspend fun delete(id: Long): Int =
     getDao()
-      .delete(RoomRawQuery("DELETE FROM `${getTableName()}` WHERE `${getPrimaryKey()}` = $id"))
+      .delete(
+        RoomRawQuery("DELETE FROM `${getTableName()}` WHERE `${getPrimaryKey()}` = ?") {
+          it.bindLong(1, id)
+        }
+      )
 
   open suspend fun delete(t: T): Int = getDao().delete(t)
 
@@ -67,7 +71,9 @@ abstract class BaseDataUtil<T, D : BaseDao<T>> {
   open suspend fun getItem(id: Long): T =
     getDao()
       .getItem(
-        RoomRawQuery("SELECT * FROM `${getTableName()}` WHERE `${getPrimaryKey()}` = $id LIMIT 1")
+        RoomRawQuery("SELECT * FROM `${getTableName()}` WHERE `${getPrimaryKey()}` = ? LIMIT 1") {
+          it.bindLong(1, id)
+        }
       )
 
   open suspend fun getCount(): Long =

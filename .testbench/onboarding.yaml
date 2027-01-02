@@ -1,5 +1,5 @@
-# Setup guide (AppKit onboarding): full walk, in-app Back, Skip, replay. Emulators only.
-# System Back is not tested here: the guide has no BackHandler.
+# Setup guide (AppKit onboarding): full walk, in-app & system Back, Skip, replay. Emulators only.
+# AppKit OnboardingFlowScaffold handles system Back on step 2+, and MainActivity handles replay step 1 Back.
 # wait_for/assert needles match the raw UI XML, so they must not contain & ' " < >.
 
 - id: "bys_onboarding_full_walk"
@@ -138,7 +138,10 @@
     - {action: "tap_text", target: "Continue"}
     - {action: "wait", value: "1.5"}
     - {action: "assert_ui_text", value: "How lists are split"}
-    - {action: "tap_text", target: "Skip"}
+    - {action: "press_back"}
+    - {action: "wait", value: "1.5"}
+    - {action: "assert_ui_text", value: "Step 1 of 4"}
+    - {action: "press_back"}
     - {action: "wait", value: "1.5"}
     - {action: "wait_for_ui_text", value: "Find the video for every song you have", timeout_sec: 20}
     - {action: "relaunch", value: "3"}

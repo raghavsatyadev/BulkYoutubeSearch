@@ -262,7 +262,7 @@ dependencies {
   implementation(appkit.appkit.theme.ui)
   implementation(appkit.appkit.ui.motion)
   implementation(appkit.appkit.ui.components)
-  implementation(appkit.appkit.ui.nav3)
+  implementation(appkit.appkit.ui.nav)
   implementation(appkit.bundles.appkit.energy)
   implementation(appkit.appkit.onboarding)
   implementation(appkit.appkit.updater.core)
@@ -304,7 +304,7 @@ dependencies {
   // Includes androidx Compose ui and foundation on the same version.
   implementation(appkit.bundles.compose)
   implementation(appkit.lifecycle.runtime.compose)
-  implementation(appkit.bundles.navigation)
+  implementation(appkit.androidx.navigation.compose)
   implementation(appkit.navigationevent.compose)
   implementation(appkit.compose.constraint)
   debugImplementation(appkit.androidx.compose.ui.tooling)

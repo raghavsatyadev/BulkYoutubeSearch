@@ -7,7 +7,6 @@ import io.github.raghavsatyadev.support.Constants.Other.YOUTUBE_LINK
 import io.github.raghavsatyadev.support.StorageUtils
 import io.github.raghavsatyadev.support.extensions.AppExtensions.kotlinFileName
 import io.github.raghavsatyadev.support.extensions.Randoms
-import io.github.raghavsatyadev.support.extensions.serializer.SerializationExtensions.toJsonString
 import io.github.raghavsatyadev.support.extensions.serializer.SerializationExtensions.toKotlinObject
 import io.github.raghavsatyadev.support.models.db.song_detail.SongDetail
 import io.github.raghavsatyadev.support.models.db.song_detail.SongDetailDataUtil
@@ -19,7 +18,6 @@ import io.github.raghavsatyadev.support.networking.YoutubeApiErrorKind
 import io.github.raghavsatyadev.support.networking.YoutubeApiException
 import io.github.raghavsatyadev.support.preferences.AppPrefsUtil
 import java.io.File
-import java.io.FileWriter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -142,15 +140,23 @@ object YoutubeSearchUtil {
     return true to remainingTitles
   }
 
-  /** Copies the songs in the import files into the database. Call with [filesMutex] held. */
+  /**
+   * One-time migration for upgrades from builds that mirrored songs in plaintext
+   * `files/Videos/video_{names,links}.json`: moves any remaining rows into encrypted Room and
+   * removes the plaintext mirror files. Call with [filesMutex] held.
+   */
   private suspend fun importFilesLocked() {
+    val hasLegacyNames = readerFile.exists()
+    val hasLegacyLinks = resultFile.exists()
+    if (!hasLegacyNames && !hasLegacyLinks) return
+
     val videoTitles = ArrayList<String>()
     val oldVideoData = ArrayList<SongDetail>()
 
-    if (readerFile.exists()) {
+    if (hasLegacyNames) {
       videoTitles.addAll(readerFile.readFile())
     }
-    if (resultFile.exists()) {
+    if (hasLegacyLinks) {
       oldVideoData.addAll(resultFile.readFile())
     }
     videoTitles.forEach { videoTitle ->
@@ -158,79 +164,34 @@ object YoutubeSearchUtil {
         oldVideoData.add(SongDetail(oldTitle = videoTitle))
       }
     }
-    oldVideoData.sortBy { detail -> detail.oldTitle.lowercase() }
-    SongDetailDataUtil.getInstance().upsert(oldVideoData)
+    if (oldVideoData.isNotEmpty()) {
+      oldVideoData.sortBy { detail -> detail.oldTitle.lowercase() }
+      SongDetailDataUtil.getInstance().upsert(oldVideoData)
+    }
+    if (hasLegacyNames) runCatching { readerFile.delete() }
+    if (hasLegacyLinks) runCatching { resultFile.delete() }
   }
 
   /**
-   * Replaces the video names JSON file and imports it at once, under one lock: the search may wait
-   * for a network, and a second list would overwrite this file before then.
+   * Imports a JSON list of song titles directly into encrypted Room under [filesMutex] without
+   * leaving an unencrypted mirror file on disk.
    */
   suspend fun importVideoNames(json: String) {
     withContext(Dispatchers.IO) {
       filesMutex.withLock {
-        StorageUtils.createFile(
-            Constants.FileNames.PARENT_FOLDER_NAME,
-            Constants.FileNames.VIDEO_NAMES,
-            true,
-          )
-          .writeText(json)
         importFilesLocked()
-      }
-    }
-  }
-
-  /** Replaces the video links JSON file under the shared files lock. */
-  suspend fun writeVideoLinksFile(json: String) {
-    withContext(Dispatchers.IO) {
-      filesMutex.withLock {
-        StorageUtils.createFile(
-            Constants.FileNames.PARENT_FOLDER_NAME,
-            Constants.FileNames.VIDEO_LINKS,
-            true,
-          )
-          .writeText(json)
-      }
-    }
-  }
-
-  /** Removes a deleted song from the import JSON files so it is not re-imported on restart. */
-  suspend fun removeSongFromFiles(oldTitle: String) {
-    withContext(Dispatchers.IO) {
-      filesMutex.withLock {
-        if (readerFile.exists()) {
-          val titles = readerFile.readFile<String>()
-          if (titles.removeAll { it == oldTitle }) {
-            runCatching { readerFile.writeText(titles.toJsonString()) }
-          }
-        }
-        if (resultFile.exists()) {
-          val details = resultFile.readFile<SongDetail>()
-          if (details.removeAll { it.oldTitle == oldTitle }) {
-            runCatching { resultFile.writeText(details.toJsonString()) }
-          }
-        }
-      }
-    }
-  }
-
-  /** Restores an undone song deletion back into the import JSON files if those files exist. */
-  suspend fun restoreSongToFiles(songDetail: SongDetail) {
-    withContext(Dispatchers.IO) {
-      filesMutex.withLock {
-        if (readerFile.exists()) {
-          val titles = readerFile.readFile<String>()
-          if (songDetail.oldTitle !in titles) {
-            titles.add(songDetail.oldTitle)
-            runCatching { readerFile.writeText(titles.toJsonString()) }
-          }
-        }
-        if (resultFile.exists()) {
-          val details = resultFile.readFile<SongDetail>()
-          if (details.none { it.oldTitle == songDetail.oldTitle }) {
-            details.add(songDetail)
-            runCatching { resultFile.writeText(details.toJsonString()) }
-          }
+        val titles =
+          json
+            .toKotlinObject<ArrayList<String>>()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+        if (titles.isNotEmpty()) {
+          val rows =
+            titles
+              .sortedBy { it.lowercase() }
+              .mapTo(ArrayList(titles.size)) { SongDetail(oldTitle = it) }
+          SongDetailDataUtil.getInstance().upsert(rows)
         }
       }
     }
@@ -348,11 +309,7 @@ object YoutubeSearchUtil {
 
   private inline fun <reified T> File.readFile(): ArrayList<T> {
     try {
-      if (!exists()) {
-        createNewFile()
-        FileWriter(this).use { writer -> writer.write("[]") }
-      }
-
+      if (!exists()) return ArrayList()
       val readStringFromFile = readText()
       if (readStringFromFile.isEmpty()) {
         return ArrayList()

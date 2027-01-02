@@ -142,7 +142,7 @@
 
 - id: "bys_core_api_key_add_delete"
   project_id: "bys"
-  name: "API keys: add a dummy key, then delete it"
+  name: "API keys: verify invalid-key rejection and cancel cleanly"
   journey: "core"
   driver: "androidworld"
   tier: "nightly"
@@ -168,26 +168,72 @@
     - {action: "type", value: "TestBench Key"}
     - {action: "tap_text", target: "API Key"}
     - {action: "type", value: "not-a-real-key"}
-    - {action: "tap_text", target: "Add key"}
-    - {action: "wait", value: "1.5"}
-    - {action: "swipe_up"}
-    - {action: "swipe_up"}
-    - {action: "assert_ui_text", value: "Delete TestBench Key"}
-    - {action: "assert_ui_text", value: "Ready to search"}
-    - {action: "tap_text", target: "Delete TestBench Key"}
-    - {action: "wait", value: "1.5"}
-    - {action: "assert_ui_text", value: "Are you sure you want to delete this API key?"}
-    - {action: "tap_text", target: "Delete"}
+    - {action: "tap_text", target: "Add Key"}
+    - {action: "wait_for_ui_text", value: "YouTube rejected this API key|Could not reach YouTube|Could not verify", timeout_sec: 15}
+    - {action: "tap_text", target: "Cancel"}
     - {action: "wait", value: "1.5"}
     - {action: "assert_ui_not_text", value: "TestBench Key"}
+    - {action: "assert_ui_text", value: "Manage API keys"}
     - {action: "tap_text", target: "Back"}
     - {action: "wait", value: "1.5"}
     - {action: "assert_ui_text", value: "Find the video for every song you have"}
   visual_expectations:
-    - "New key card named TestBench Key appears"
-    - "Delete asks for confirmation and the card disappears"
+    - "Tapping App Name and API Key focuses each field and submits to live YouTube key verification"
+    - "Invalid key surfaces an inline verification error inside the dialog without adding a broken key card"
+    - "Cancel closes the dialog cleanly and Back returns to Home"
   forbidden_visuals:
     - "Blank white or black screen after launch"
     - "App crash dialog ('keeps stopping' or 'isn't responding')"
     - "Stacktrace or unhandled error banner on screen"
     - "Full API key value shown on the key list"
+
+- id: "bys_core_found_and_review_browse"
+  project_id: "bys"
+  name: "Found Songs sort/filter and Review Songs overflow/verdict filters"
+  journey: "core"
+  driver: "androidworld"
+  tier: "nightly"
+  precondition: "none"
+  target_surface: "android"
+  component_tags: ["BulkYoutubeSearch", "AppKit", "Diagnostics", "AppLog", "YoutubeSearch"]
+  timeout_sec: 300
+  steps:
+    - {action: "relaunch", value: "3"}
+    - {action: "tap_text_optional", target: "Not now", screenshot: false}
+    - {action: "assert_foreground"}
+    - {action: "tap_text_optional", target: "Later"}
+    - {action: "tap_text_optional", target: "Skip"}
+    - {action: "wait_for_ui_text", value: "Find the video for every song you have", timeout_sec: 20}
+    - {action: "tap_text", target: "found"}
+    - {action: "wait", value: "1.5"}
+    - {action: "assert_ui_text", value: "Found Songs|Artists|Search"}
+    - {action: "tap_text_optional", target: "Sort"}
+    - {action: "tap_text_optional", target: "Artist"}
+    - {action: "tap_text_optional", target: "Artists"}
+    - {action: "tap_text_optional", target: "Done"}
+    - {action: "press_back"}
+    - {action: "wait", value: "1.5"}
+    - {action: "assert_ui_text", value: "Find the video for every song you have"}
+    - {action: "tap_text", target: "Review"}
+    - {action: "wait", value: "1.5"}
+    - {action: "assert_ui_text", value: "Review songs"}
+    - {action: "tap_text", target: "More options"}
+    - {action: "wait", value: "1.0"}
+    - {action: "assert_ui_text", value: "Change videos folder"}
+    - {action: "assert_ui_text", value: "Back up now"}
+    - {action: "assert_ui_text", value: "Export reviews"}
+    - {action: "press_back"}
+    - {action: "wait", value: "1.0"}
+    - {action: "tap_text_optional", target: "All"}
+    - {action: "tap_text_optional", target: "Not reviewed"}
+    - {action: "press_back"}
+    - {action: "wait", value: "1.5"}
+    - {action: "assert_ui_text", value: "Find the video for every song you have"}
+    - {action: "assert_foreground"}
+  visual_expectations:
+    - "Found Songs opens (and exercises Sort and Artists sheet when populated) and returns cleanly on system Back"
+    - "Review Songs top-right Borealis overflow button opens the glass menu with Change videos folder, Back up now, and Export reviews"
+  forbidden_visuals:
+    - "Blank white or black screen after launch"
+    - "App crash dialog ('keeps stopping' or 'isn't responding')"
+    - "Stacktrace or unhandled error banner on screen"

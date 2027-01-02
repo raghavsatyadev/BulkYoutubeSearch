@@ -49,12 +49,13 @@ object AppPrefsUtil {
 
   private suspend fun writeAllKeyDetails(apiKeyDetails: ArrayList<APIKeyDetail>) {
     apiKeyDetails.sortBy { it.expiry }
-    CoreApp.instance.savePref(Keys.API_KEY_DETAILS, apiKeyDetails.toJsonString())
+    val encrypted = ApiKeyCrypto.encrypt(apiKeyDetails.toJsonString())
+    CoreApp.instance.savePref(Keys.API_KEY_DETAILS, encrypted)
     CoreApp.instance.savePref(Keys.BUILT_IN_KEYS_SEEDED, true)
   }
 
   fun getKeyDetails(): Flow<ArrayList<APIKeyDetail>> {
-    return CoreApp.instance.getPrefs(Keys.API_KEY_DETAILS, "[]").map { it.toKotlinObject() }
+    return CoreApp.instance.getPrefs(Keys.API_KEY_DETAILS, "[]").map { decodeStoredKeys(it) }
   }
 
   suspend fun addKeyDetail(appName: String, key: String) {
@@ -113,8 +114,19 @@ object AppPrefsUtil {
   }
 
   private suspend fun getAllKeyDetails(): ArrayList<APIKeyDetail> {
-    return CoreApp.instance.getPrefs(Keys.API_KEY_DETAILS, "[]").first().toKotlinObject()
+    val raw = CoreApp.instance.getPrefs(Keys.API_KEY_DETAILS, "[]").first()
+    val decoded = decodeStoredKeys(raw)
+    // Upgrade legacy plaintext DataStore entries to Android Keystore ciphertext in place.
+    if (raw.isNotBlank() && raw != "[]" && !ApiKeyCrypto.isEncrypted(raw) && decoded.isNotEmpty()) {
+      CoreApp.instance.savePref(Keys.API_KEY_DETAILS, ApiKeyCrypto.encrypt(decoded.toJsonString()))
+    }
+    return decoded
   }
+
+  private fun decodeStoredKeys(raw: String): ArrayList<APIKeyDetail> = runCatching {
+    ApiKeyCrypto.decryptOrPlain(raw).toKotlinObject<ArrayList<APIKeyDetail>>()
+  }
+    .getOrElse { ArrayList() }
 
   suspend fun getNonExpiredKeyDetails(): ArrayList<APIKeyDetail> {
     val now = System.currentTimeMillis()

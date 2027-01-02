@@ -18,7 +18,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -36,6 +35,9 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -45,6 +47,7 @@ import io.github.raghavsatyadev.appkit.energy.EnergyHue
 import io.github.raghavsatyadev.appkit.energy.EnergyIconButton
 import io.github.raghavsatyadev.appkit.energy.GlassPanel
 import io.github.raghavsatyadev.bys.R
+import io.github.raghavsatyadev.bys.ui.components.BorealisDropdownMenu
 
 /**
  * The found songs' whole header in two slim Borealis rows: glass back, glass search and sort, then
@@ -113,10 +116,15 @@ private fun CompactSearchField(
   val keyboard = LocalSoftwareKeyboardController.current
   val colors = MaterialTheme.colorScheme
   val textStyle = MaterialTheme.typography.bodyMedium
+  val searchHint = pluralStringResource(R.plurals.search_songs_count, shownCount, shownCount)
   BasicTextField(
     value = query,
     onValueChange = onQueryChange,
-    modifier = modifier.heightIn(min = 44.dp).onFocusChanged { onFocusChange(it.isFocused) },
+    modifier =
+      modifier
+        .heightIn(min = 44.dp)
+        .semantics { contentDescription = searchHint }
+        .onFocusChanged { onFocusChange(it.isFocused) },
     singleLine = true,
     textStyle = textStyle.copy(color = colors.onSurface),
     cursorBrush = SolidColor(colors.primary),
@@ -137,11 +145,12 @@ private fun CompactSearchField(
           Box(Modifier.weight(1f).padding(horizontal = 8.dp)) {
             if (query.isEmpty()) {
               Text(
-                pluralStringResource(R.plurals.search_songs_count, shownCount, shownCount),
+                searchHint,
                 style = textStyle,
-                color = colors.onSurfaceVariant,
+                color = colors.onSurfaceVariant.copy(alpha = 0.78f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.clearAndSetSemantics {},
               )
             }
             field()
@@ -241,10 +250,9 @@ private fun SortMenu(
         contentDescription = stringResource(R.string.sort_songs),
       )
     }
-    DropdownMenu(
+    BorealisDropdownMenu(
       expanded = open,
       onDismissRequest = { open = false },
-      shape = MaterialTheme.shapes.large,
     ) {
       SongSort.entries.forEach { option ->
         val label =

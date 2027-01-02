@@ -8,22 +8,14 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.ContentTransform
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SharedTransitionLayout
-import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -33,29 +25,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.IntOffset
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
-import androidx.navigation3.runtime.NavKey
-import androidx.navigation3.runtime.entryProvider
-import androidx.navigation3.runtime.rememberDecoratedNavEntries
-import androidx.navigation3.runtime.rememberNavBackStack
-import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
-import androidx.navigation3.scene.NavigationBackHandler
-import androidx.navigation3.scene.Scene
-import androidx.navigation3.scene.SinglePaneSceneStrategy
-import androidx.navigation3.scene.rememberNavigationEventState
-import androidx.navigation3.scene.rememberSceneState
-import androidx.navigation3.ui.NavDisplay
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler as SystemNavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState as rememberSystemNavigationEventState
 import io.github.raghavsatyadev.appkit.diagnostics.ui.DiagnosticsHost
 import io.github.raghavsatyadev.appkit.motion.animationsEnabled
-import io.github.raghavsatyadev.appkit.nav3.CONTAINER_DURATION
-import io.github.raghavsatyadev.appkit.nav3.LocalSharedTransitionScope
-import io.github.raghavsatyadev.appkit.nav3.sharedContainer
+import io.github.raghavsatyadev.appkit.nav.AppNavTransitions
+import io.github.raghavsatyadev.appkit.nav.LocalSharedTransitionScope
+import io.github.raghavsatyadev.appkit.nav.ProvideNavVisibility
+import io.github.raghavsatyadev.appkit.nav.sharedContainer
 import io.github.raghavsatyadev.appkit.updater.ui.UpdateDialog
 import io.github.raghavsatyadev.bys.R
 import io.github.raghavsatyadev.bys.ui.components.MANAGE_KEYS_CONTAINER
@@ -84,18 +71,18 @@ import io.github.raghavsatyadev.support.extensions.ads.AdConsent
 import io.github.raghavsatyadev.support.extensions.serializer.SerializationExtensions.toJsonString
 import kotlinx.serialization.Serializable
 
-@Serializable data object Dashboard : NavKey
+@Serializable data object Dashboard
 
 /** [container]: the dashboard card the screen grows out of, or null. */
-@Serializable data class Search(val container: String? = null) : NavKey
+@Serializable data class Search(val container: String? = null)
 
-@Serializable data class FoundSongs(val container: String) : NavKey
+@Serializable data class FoundSongs(val container: String)
 
-@Serializable data class ManageKeys(val fromCard: Boolean = false) : NavKey
+@Serializable data class ManageKeys(val fromCard: Boolean = false)
 
-@Serializable data object ReviewList : NavKey
+@Serializable data object ReviewList
 
-@Serializable data class ReviewPlayer(val key: String, val fromCard: Boolean = true) : NavKey
+@Serializable data class ReviewPlayer(val key: String, val fromCard: Boolean = true)
 
 class MainActivity : ComponentActivity() {
   private val viewModel: AppViewModel by viewModels()
@@ -133,66 +120,19 @@ class MainActivity : ComponentActivity() {
   }
 }
 
-private const val SLIDE_MILLIS = 350
+/** True when [this] destination opens via a card-to-screen container transform. */
+private fun NavBackStackEntry.growsFromCard(): Boolean =
+  when {
+    destination.hasRoute<FoundSongs>() || destination.hasRoute<ReviewList>() -> true
+    destination.hasRoute<Search>() -> toRoute<Search>().container != null
+    destination.hasRoute<ManageKeys>() -> toRoute<ManageKeys>().fromCard
+    destination.hasRoute<ReviewPlayer>() -> toRoute<ReviewPlayer>().fromCard
+    else -> false
+  }
 
-private const val FADE_IN_MILLIS = 220
-
-private const val FADE_OUT_MILLIS = 120
-
-private val SlideEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
-
-/**
- * Peer screens slide on the shared X axis: forward enters from the right, back retraces it to the
- * right, so predictive back shows the true reversal. With motion off the screens only fade.
- */
-private fun sharedAxisX(
-  motion: MotionScheme,
-  forward: Boolean,
-  animate: Boolean,
-): ContentTransform {
-  if (!animate)
-    return fadeIn(motion.defaultEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec())
-  val dir = if (forward) 1 else -1
-  // Fixed-duration tweens, not springs: predictive back seeks them by duration.
-  val slide = tween<IntOffset>(SLIDE_MILLIS, easing = SlideEasing)
-  return (slideInHorizontally(slide) { (it * 0.3f).toInt() * dir } +
-    fadeIn(tween(FADE_IN_MILLIS))) togetherWith
-    (slideOutHorizontally(slide) { -(it * 0.3f).toInt() * dir } + fadeOut(tween(FADE_OUT_MILLIS)))
-}
-
-private fun popTransition(motion: MotionScheme, animate: Boolean): ContentTransform =
-  if (!animate) EnterTransition.None togetherWith ExitTransition.None
-  else sharedAxisX(motion, forward = false, animate = true)
-
-private const val GROWS = "bys.containerTransform"
-private const val REVIEW_PLAYER = "bys.reviewPlayer"
-
-private val growsFromCard: Map<String, Any> = mapOf(GROWS to true)
-private val reviewPlayerFromCard: Map<String, Any> = mapOf(GROWS to true, REVIEW_PLAYER to true)
-private val reviewPlayerPlain: Map<String, Any> = mapOf(REVIEW_PLAYER to true)
-
-/** True when the top screen of this scene grows out of a card. */
-private fun Scene<NavKey>.grows(): Boolean = entries.lastOrNull()?.metadata?.get(GROWS) == true
-
-/** True when the top screen of this scene is [ReviewPlayer]. */
-private fun Scene<NavKey>.isReviewPlayer(): Boolean =
-  entries.lastOrNull()?.metadata?.get(REVIEW_PLAYER) == true
-
-/** How long the leaving screen takes to fade once the container transform is nearly done. */
-private const val HOLD_FADE_MILLIS = 80
-
-/**
- * Both screens hold still while a screen grows out of its card (or shrinks back into it): the
- * shared bounds carry the motion, and the screen underneath stays drawn until the end.
- *
- * The entering side keeps a real (if invisible, 0.99 → 1) fade that lasts the whole transform, so
- * the scene transition always has something to run. The leaving side fades only at the end, as in
- * JobFinder and SCUS. Under a predictive back swipe navigation3 1.3 scrubs only these fades (delays
- * ignored); the shared bounds follow the finger through sharedContainer's SeekToTarget config.
- */
-private fun hold(): ContentTransform =
-  fadeIn(tween(CONTAINER_DURATION), initialAlpha = 0.99f) togetherWith
-    fadeOut(tween(HOLD_FADE_MILLIS, delayMillis = CONTAINER_DURATION - HOLD_FADE_MILLIS))
+/** True when [this] destination shrinks back into its card on pop / predictive back. */
+private fun NavBackStackEntry.shrinksToCard(reviewCardPresent: Boolean): Boolean =
+  growsFromCard() && (!destination.hasRoute<ReviewPlayer>() || reviewCardPresent)
 
 @Composable
 private fun BysApp(
@@ -254,141 +194,159 @@ private fun BysMainNavHost(
   onReplayOnboarding: () -> Unit,
   onCheckForUpdates: () -> Unit,
 ) {
-  val backStack = rememberNavBackStack(Dashboard)
-  val motion = MaterialTheme.motionScheme
+  val navController = rememberNavController()
   val animate = animationsEnabled()
   val reviewCardPresent by reviewViewModel.canShrinkBackToCard.collectAsStateWithLifecycle()
-  val back: () -> Unit = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }
-  // One state object for every back (edge swipe, back key, in-app button):
-  // swapping it mid-gesture stops the screen following the finger.
-  val pop: Scene<NavKey>.() -> ContentTransform = {
-    val useContainerTransform = animate && grows() && (!isReviewPlayer() || reviewCardPresent)
-    if (useContainerTransform) hold() else popTransition(motion, animate)
+  val back: () -> Unit = {
+    if (
+      navController.previousBackStackEntry != null &&
+        navController.currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED
+    ) {
+      navController.popBackStack()
+    }
   }
-  // Entries, scenes and the back handler live inside the layout, so the scenes share its scope.
+
   SharedTransitionLayout {
     CompositionLocalProvider(LocalSharedTransitionScope provides this) {
-      val decoratedEntries =
-        rememberDecoratedNavEntries(
-          backStack = backStack,
-          entryDecorators =
-            listOf(
-              rememberSaveableStateHolderNavEntryDecorator(),
-              rememberViewModelStoreNavEntryDecorator(),
-            ),
-          entryProvider =
-            entryProvider {
-              entry<Dashboard> {
-                DashboardScreen(
-                  viewModel = viewModel,
-                  onSearch = { backStack.add(Search(it)) },
-                  onFoundSongs = { backStack.add(FoundSongs(it)) },
-                  onManageKeys = { fromCard -> backStack.add(ManageKeys(fromCard = fromCard)) },
-                  onReview = { backStack.add(ReviewList) },
-                  reviewSummary = reviewSummary(reviewViewModel),
-                  onReplayOnboarding = onReplayOnboarding,
-                  onCheckForUpdates = onCheckForUpdates,
-                )
-              }
-              entry<Search>(
-                metadata = { key -> if (key.container != null) growsFromCard else emptyMap() }
-              ) { key ->
-                GrowingScreen(key.container) {
-                  SearchScreen(
-                    viewModel = viewModel,
-                    onBack = back,
-                    onManageKeys = { backStack.add(ManageKeys()) },
-                  )
-                }
-              }
-              entry<FoundSongs>(metadata = growsFromCard) { key ->
-                GrowingScreen(key.container) {
-                  FoundSongsScreen(
-                    viewModel = viewModel,
-                    onBack = back,
-                    onPlay = { song, context ->
-                      when (defaultResultAction) {
-                        BulkResultAction.QUEUE_REVIEW -> {
-                          val reviewKey = song.oldTitle
-                          if (reviewKey.isNotBlank()) {
-                            reviewViewModel.startQueue(reviewKey)
-                            backStack.add(ReviewPlayer(reviewKey, fromCard = false))
-                          } else {
-                            context.startActivity(
-                              PlayerActivity.intent(context, song.toJsonString())
-                            )
-                          }
-                        }
-                        BulkResultAction.OPEN_YOUTUBE -> {
-                          if (song.link.isNotBlank()) {
-                            val url =
-                              if (song.link.startsWith("http")) song.link
-                              else "$YOUTUBE_LINK${song.link}"
-                            context.openBrowser(url)
-                          } else {
-                            context.startActivity(
-                              PlayerActivity.intent(context, song.toJsonString())
-                            )
-                          }
-                        }
-                        BulkResultAction.IN_APP_PLAYER -> {
-                          context.startActivity(PlayerActivity.intent(context, song.toJsonString()))
-                        }
-                      }
-                    },
-                  )
-                }
-              }
-              entry<ManageKeys>(
-                metadata = { key -> if (key.fromCard) growsFromCard else emptyMap() }
-              ) { key ->
-                GrowingScreen(MANAGE_KEYS_CONTAINER.takeIf { key.fromCard }) {
-                  ManageKeysScreen(viewModel = viewModel, onBack = back)
-                }
-              }
-              entry<ReviewList>(metadata = growsFromCard) {
-                GrowingScreen(REVIEW_CONTAINER) {
-                  ReviewListScreen(
-                    viewModel = reviewViewModel,
-                    onBack = back,
-                    onOpen = { key -> backStack.add(ReviewPlayer(key)) },
-                  )
-                }
-              }
-              entry<ReviewPlayer>(
-                metadata = { key -> if (key.fromCard) reviewPlayerFromCard else reviewPlayerPlain }
-              ) { key ->
-                // After Next or Previous the screen slides back, so it must not also shrink into
-                // the card it was opened from.
-                val current by reviewViewModel.currentKey.collectAsStateWithLifecycle()
-                val onOpenedSong = current.isEmpty() || current == key.key
-                GrowingScreen(
-                  reviewItemContainer(key.key).takeIf { key.fromCard && onOpenedSong }
-                ) {
-                  ReviewPlayerScreen(viewModel = reviewViewModel, startKey = key.key, onBack = back)
-                }
-              }
-            },
-        )
-      val sceneState =
-        rememberSceneState(
-          entries = decoratedEntries,
-          sceneStrategies = listOf(SinglePaneSceneStrategy()),
-          sharedTransitionScope = this@SharedTransitionLayout,
-          onBack = back,
-        )
-      val backEventState = rememberNavigationEventState(sceneState)
-      NavigationBackHandler(sceneState, backEventState, onBackCompleted = back)
-      NavDisplay(
-        sceneState = sceneState,
-        navigationEventState = backEventState,
-        transitionSpec = {
-          if (animate && targetState.grows()) hold()
-          else sharedAxisX(motion, forward = true, animate)
+      NavHost(
+        navController = navController,
+        startDestination = Dashboard,
+        enterTransition = {
+          if (targetState.growsFromCard()) AppNavTransitions.containerEnter(animate)
+          else AppNavTransitions.pushEnter(animate)
         },
-        popTransitionSpec = { initialState.pop() },
-        predictivePopTransitionSpec = { initialState.pop() },
-      )
+        exitTransition = {
+          if (targetState.growsFromCard()) AppNavTransitions.containerExit(enabled = animate)
+          else AppNavTransitions.pushExit(animate)
+        },
+        popEnterTransition = {
+          if (initialState.shrinksToCard(reviewCardPresent)) {
+            AppNavTransitions.containerPopEnter(animate)
+          } else {
+            AppNavTransitions.popEnter(animate)
+          }
+        },
+        popExitTransition = {
+          if (initialState.shrinksToCard(reviewCardPresent)) {
+            AppNavTransitions.containerPopExit(enabled = animate)
+          } else {
+            AppNavTransitions.popExit(animate)
+          }
+        },
+        predictivePopEnterTransition = {
+          if (initialState.shrinksToCard(reviewCardPresent)) {
+            AppNavTransitions.containerPopEnter(animate)
+          } else {
+            AppNavTransitions.predictivePopEnter(animate)
+          }
+        },
+        predictivePopExitTransition = {
+          if (initialState.shrinksToCard(reviewCardPresent)) {
+            AppNavTransitions.containerPopExit(enabled = animate)
+          } else {
+            AppNavTransitions.predictivePopExit(animate)
+          }
+        },
+      ) {
+        composable<Dashboard> {
+          ProvideNavVisibility(this) {
+            DashboardScreen(
+              viewModel = viewModel,
+              onSearch = { navController.navigate(Search(it)) },
+              onFoundSongs = { navController.navigate(FoundSongs(it)) },
+              onManageKeys = { fromCard ->
+                navController.navigate(ManageKeys(fromCard = fromCard))
+              },
+              onReview = { navController.navigate(ReviewList) },
+              reviewSummary = reviewSummary(reviewViewModel),
+              onReplayOnboarding = onReplayOnboarding,
+              onCheckForUpdates = onCheckForUpdates,
+            )
+          }
+        }
+        composable<Search> { entry ->
+          val route = entry.toRoute<Search>()
+          ProvideNavVisibility(this) {
+            GrowingScreen(route.container) {
+              SearchScreen(
+                viewModel = viewModel,
+                onBack = back,
+                onManageKeys = { navController.navigate(ManageKeys()) },
+              )
+            }
+          }
+        }
+        composable<FoundSongs> { entry ->
+          val route = entry.toRoute<FoundSongs>()
+          ProvideNavVisibility(this) {
+            GrowingScreen(route.container) {
+              FoundSongsScreen(
+                viewModel = viewModel,
+                onBack = back,
+                onPlay = { song, context ->
+                  when (defaultResultAction) {
+                    BulkResultAction.QUEUE_REVIEW -> {
+                      val reviewKey = song.oldTitle
+                      if (reviewKey.isNotBlank()) {
+                        reviewViewModel.startQueue(reviewKey)
+                        navController.navigate(ReviewPlayer(reviewKey, fromCard = false))
+                      } else {
+                        context.startActivity(PlayerActivity.intent(context, song.toJsonString()))
+                      }
+                    }
+                    BulkResultAction.OPEN_YOUTUBE -> {
+                      if (song.link.isNotBlank()) {
+                        val url =
+                          if (song.link.startsWith("http")) song.link
+                          else "$YOUTUBE_LINK${song.link}"
+                        context.openBrowser(url)
+                      } else {
+                        context.startActivity(PlayerActivity.intent(context, song.toJsonString()))
+                      }
+                    }
+                    BulkResultAction.IN_APP_PLAYER -> {
+                      context.startActivity(PlayerActivity.intent(context, song.toJsonString()))
+                    }
+                  }
+                },
+              )
+            }
+          }
+        }
+        composable<ManageKeys> { entry ->
+          val route = entry.toRoute<ManageKeys>()
+          ProvideNavVisibility(this) {
+            GrowingScreen(MANAGE_KEYS_CONTAINER.takeIf { route.fromCard }) {
+              ManageKeysScreen(viewModel = viewModel, onBack = back)
+            }
+          }
+        }
+        composable<ReviewList> {
+          ProvideNavVisibility(this) {
+            GrowingScreen(REVIEW_CONTAINER) {
+              ReviewListScreen(
+                viewModel = reviewViewModel,
+                onBack = back,
+                onOpen = { key -> navController.navigate(ReviewPlayer(key)) },
+              )
+            }
+          }
+        }
+        composable<ReviewPlayer> { entry ->
+          val route = entry.toRoute<ReviewPlayer>()
+          ProvideNavVisibility(this) {
+            // After Next or Previous the screen slides back, so it must not also shrink into
+            // the card it was opened from.
+            val current by reviewViewModel.currentKey.collectAsStateWithLifecycle()
+            val onOpenedSong = current.isEmpty() || current == route.key
+            GrowingScreen(
+              reviewItemContainer(route.key).takeIf { route.fromCard && onOpenedSong }
+            ) {
+              ReviewPlayerScreen(viewModel = reviewViewModel, startKey = route.key, onBack = back)
+            }
+          }
+        }
+      }
     }
   }
 }

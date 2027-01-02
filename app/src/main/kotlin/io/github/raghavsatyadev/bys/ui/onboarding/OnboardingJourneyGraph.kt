@@ -35,6 +35,7 @@ data class BysOnboardingState(
 /** Actions invoked directly from the setup guide. */
 data class BysOnboardingActions(
   val saveApiKey: (appName: String, apiKey: String) -> Unit = { _, _ -> },
+  val onApiKeyInputChanged: () -> Unit = {},
   val openApiKeyConsole: () -> Unit = {},
 )
 
@@ -120,12 +121,15 @@ private fun apiKeyStep(
       helperText = res.getString(R.string.onboarding_key_name_helper),
       required = false,
     )
+  val rawKey =
+    answers.secrets[OnboardingAnswers.fieldKey(STEP_API_KEY, FIELD_API_KEY)].orEmpty().trim()
+  val keyError = if (rawKey.isNotEmpty()) validateApiKeyInput(res, rawKey) else null
   val keyField =
     OnboardingTextField(
       id = FIELD_API_KEY,
       label = res.getString(R.string.onboarding_key_value_label),
       placeholder = res.getString(R.string.onboarding_key_value_placeholder),
-      helperText = res.getString(R.string.onboarding_key_value_helper),
+      helperText = keyError ?: res.getString(R.string.onboarding_key_value_helper),
       required = false,
       secret = true,
       validate = { validateApiKeyInput(res, it) },
@@ -133,7 +137,6 @@ private fun apiKeyStep(
 
   val typedName = answers.fieldValue(STEP_API_KEY, nameField).trim()
   val typedKey = answers.fieldValue(STEP_API_KEY, keyField).trim()
-  val keyError = if (typedKey.isNotEmpty()) validateApiKeyInput(res, typedKey) else null
   val typedKeySaved = typedKey.isNotEmpty() && state.isKeySaved(typedKey)
 
   val subtitle =
@@ -151,13 +154,13 @@ private fun apiKeyStep(
     when {
       typedKey.isNotEmpty() && keyError != null ->
         OnboardingSetupItem(
-          id = "save_api_key",
-          title = res.getString(R.string.onboarding_key_save_title),
-          subtitle = res.getString(R.string.onboarding_key_save_subtitle),
-          actionLabel = res.getString(R.string.onboarding_key_save_action),
+          id = "api_key_guide",
+          title = res.getString(R.string.onboarding_key_guide_title),
+          subtitle = res.getString(R.string.onboarding_key_guide_steps),
+          actionLabel = res.getString(R.string.onboarding_key_open_console),
           status = OnboardingSetupStatus.NeedsAttention(keyError),
           icon = OnboardingIcons.Shield,
-          onAction = {},
+          onAction = actions.openApiKeyConsole,
         )
       typedKeySaved ->
         OnboardingSetupItem(
@@ -167,7 +170,7 @@ private fun apiKeyStep(
           actionLabel = res.getString(R.string.onboarding_key_saved_badge),
           status = OnboardingSetupStatus.Completed,
           icon = OnboardingIcons.Check,
-          onAction = {},
+          onAction = actions.openApiKeyConsole,
         )
       typedKey.isNotEmpty() -> {
         val effectiveName = typedName.ifEmpty {
@@ -178,11 +181,16 @@ private fun apiKeyStep(
           title = res.getString(R.string.onboarding_key_save_title),
           subtitle = res.getString(R.string.onboarding_key_save_subtitle),
           actionLabel =
-            if (state.savingKey) "Verifying…"
-            else res.getString(R.string.onboarding_key_save_action),
+            res.getString(
+              if (state.savingKey) R.string.verifying_key else R.string.onboarding_key_save_action
+            ),
           status =
-            state.keyVerifyError?.let { OnboardingSetupStatus.NeedsAttention(it) }
-              ?: OnboardingSetupStatus.Pending,
+            when {
+              state.savingKey -> OnboardingSetupStatus.InProgress
+              state.keyVerifyError != null ->
+                OnboardingSetupStatus.NeedsAttention(state.keyVerifyError)
+              else -> OnboardingSetupStatus.Pending
+            },
           icon = OnboardingIcons.Shield,
           onAction = { if (!state.savingKey) actions.saveApiKey(effectiveName, typedKey) },
         )
@@ -242,13 +250,7 @@ private fun readyStep(
       }
     )
 
-  val typedKey =
-    answers.secrets[OnboardingAnswers.fieldKey(STEP_API_KEY, FIELD_API_KEY)].orEmpty().trim()
-  val hasUnsavedValidKey =
-    typedKey.isNotEmpty() &&
-      validateApiKeyInput(res, typedKey) == null &&
-      !state.isKeySaved(typedKey)
-  val effectiveKeysCount = state.keysCount + if (hasUnsavedValidKey) 1 else 0
+  val effectiveKeysCount = state.keysCount
   val hasKeys = effectiveKeysCount > 0
 
   return OnboardingStep.ReadyStep(

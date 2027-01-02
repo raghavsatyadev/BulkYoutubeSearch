@@ -181,18 +181,30 @@ class AppViewModel(private val savedStateHandle: SavedStateHandle = SavedStateHa
         }
         return@launch
       }
-      setSelectedFile(if (cleaned.size == 1) "1 pasted song" else "${cleaned.size} pasted songs")
+      setSelectedFile(
+        CoreApp.instance.resources.getQuantityString(
+          R.plurals.pasted_songs_label,
+          cleaned.size,
+          cleaned.size,
+        )
+      )
       YoutubeSearchWorker.startWorker()
     }
   }
 
-  fun addKey(appName: String, key: String, onSuccess: () -> Unit = {}) {
+  fun addKey(
+    appName: String,
+    key: String,
+    onFailure: () -> Unit = {},
+    onSuccess: () -> Unit = {},
+  ) {
     val trimmedName = appName.trim()
     val trimmedKey = key.trim()
     if (trimmedName.isEmpty() || trimmedKey.isEmpty() || _savingApiKey.value) return
     viewModelScope.launch {
       _savingApiKey.value = true
       _apiKeyError.value = null
+      val app = CoreApp.instance
       val failure =
         withContext(Dispatchers.IO) {
           try {
@@ -202,18 +214,17 @@ class AppViewModel(private val savedStateHandle: SavedStateHandle = SavedStateHa
           } catch (e: CancellationException) {
             throw e
           } catch (e: YoutubeApiException) {
-            when (e.kind) {
-              YoutubeApiErrorKind.BadKey ->
-                "YouTube rejected this API key. Check that it is valid and YouTube Data API v3 is enabled."
-              YoutubeApiErrorKind.Quota ->
-                "This API key's daily YouTube quota is already exhausted."
-              YoutubeApiErrorKind.RateLimited ->
-                "YouTube rate-limited verification. Try again in a moment."
-              YoutubeApiErrorKind.Network -> "Could not reach YouTube to verify this API key."
-              YoutubeApiErrorKind.Other -> "Could not verify this API key with YouTube."
-            }
+            app.getString(
+              when (e.kind) {
+                YoutubeApiErrorKind.BadKey -> R.string.api_key_error_bad_key
+                YoutubeApiErrorKind.Quota -> R.string.api_key_error_quota
+                YoutubeApiErrorKind.RateLimited -> R.string.api_key_error_rate_limited
+                YoutubeApiErrorKind.Network -> R.string.api_key_error_network
+                YoutubeApiErrorKind.Other -> R.string.api_key_error_generic
+              }
+            )
           } catch (_: Exception) {
-            "Could not verify this API key with YouTube."
+            app.getString(R.string.api_key_error_generic)
           }
         }
       _savingApiKey.value = false
@@ -221,6 +232,7 @@ class AppViewModel(private val savedStateHandle: SavedStateHandle = SavedStateHa
         onSuccess()
       } else {
         _apiKeyError.value = failure
+        onFailure()
       }
     }
   }
@@ -230,19 +242,12 @@ class AppViewModel(private val savedStateHandle: SavedStateHandle = SavedStateHa
   }
 
   fun deleteSong(song: SongDetail) {
-    viewModelScope.launch(Dispatchers.IO) {
-      // Files first: an import running now would otherwise add the song back.
-      YoutubeSearchUtil.removeSongFromFiles(song.oldTitle)
-      songs.delete(song)
-    }
+    viewModelScope.launch(Dispatchers.IO) { songs.delete(song) }
   }
 
   /** Puts back a song removed by [deleteSong] (the snackbar's undo). */
   fun restoreSong(song: SongDetail) {
-    viewModelScope.launch(Dispatchers.IO) {
-      songs.insertReplace(song)
-      YoutubeSearchUtil.restoreSongToFiles(song)
-    }
+    viewModelScope.launch(Dispatchers.IO) { songs.insertReplace(song) }
   }
 
   /** Writes the found songs to two JSON files and hands the links file to [onReady]. */
@@ -300,8 +305,6 @@ class AppViewModel(private val savedStateHandle: SavedStateHandle = SavedStateHa
       }
       val stored = runCatching {
         if (links != null) {
-          // The search merges this file in too, so the songs survive a reinstall of the list.
-          YoutubeSearchUtil.writeVideoLinksFile(links.toJsonString())
           songs.upsert(links)
         } else {
           YoutubeSearchUtil.importVideoNames(json)

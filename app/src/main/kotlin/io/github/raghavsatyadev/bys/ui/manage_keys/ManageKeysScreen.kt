@@ -101,7 +101,7 @@ fun ManageKeysScreen(viewModel: AppViewModel, onBack: () -> Unit) {
     onBack = onBack,
     onCopyKey = { key ->
       haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-      context.copyToClipboard("API Key", key.key)
+      context.copyToClipboard(context.getString(R.string.api_key_hint), key.key)
       scope.launch { snackbar.showSnackbar(copied) }
     },
     onOpenAddDialog = { adding = true },
@@ -188,6 +188,7 @@ fun ManageKeysScreenContent(
             painter = painterResource(R.drawable.ic_key),
             title = stringResource(R.string.no_keys_title),
             hint = stringResource(R.string.no_keys_hint),
+            hue = EnergyHue.Gold,
             modifier =
               Modifier.widthIn(max = 680.dp)
                 .fillMaxSize()
@@ -476,7 +477,7 @@ private fun AddKeyDialog(
         enabled = !verifying,
         hue = EnergyHue.Gold,
       ) {
-        Text(if (verifying) "Verifying…" else stringResource(R.string.add_key))
+        Text(stringResource(if (verifying) R.string.verifying_key else R.string.add_key))
       }
     },
     dismissButton = {

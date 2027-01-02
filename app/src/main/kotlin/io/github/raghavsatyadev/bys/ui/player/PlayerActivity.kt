@@ -35,7 +35,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -63,7 +62,10 @@ import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.listeners.Abs
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.listeners.FullscreenListener
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.options.IFramePlayerOptions
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.views.YouTubePlayerView
+import io.github.raghavsatyadev.appkit.energy.EnergyScaffold
 import io.github.raghavsatyadev.appkit.energy.EnergySecondaryButton
+import io.github.raghavsatyadev.appkit.energy.LocalAppEnergyHue
+import io.github.raghavsatyadev.appkit.energy.StageLight
 import io.github.raghavsatyadev.bys.R
 import io.github.raghavsatyadev.bys.ui.components.AppTopBar
 import io.github.raghavsatyadev.bys.ui.theme.AppTheme
@@ -264,9 +266,10 @@ fun PlayerScreenContent(
   },
 ) {
   val scroll = TopAppBarDefaults.pinnedScrollBehavior()
+  val appHue = LocalAppEnergyHue.current
   // The player stays in the same place in the tree in and out of picture-in-picture, so the
   // video keeps playing; only the chrome around it comes and goes.
-  Scaffold(
+  EnergyScaffold(
     modifier = modifier,
     topBar = {
       if (!immersive) {
@@ -279,12 +282,16 @@ fun PlayerScreenContent(
     },
     // No ads on this screen: it shows an embedded YouTube player (YouTube API Services policy),
     // and it shrinks into picture-in-picture, where nothing may cover the video.
-    containerColor =
-      if (fullscreen) MaterialTheme.colorScheme.scrim else MaterialTheme.colorScheme.background,
   ) { padding ->
     BoxWithConstraints(
-      modifier = Modifier.fillMaxSize().padding(if (immersive) PaddingValues() else padding)
+      modifier =
+        Modifier.fillMaxSize()
+          .then(if (fullscreen) Modifier.background(MaterialTheme.colorScheme.scrim) else Modifier)
+          .padding(if (immersive) PaddingValues() else padding)
     ) {
+      if (!immersive) {
+        StageLight(hue = { appHue }, gain = { 0.28f })
+      }
       val maxVideoHeight = maxHeight * 0.6f
       val scrollState = rememberScrollState()
       Column(

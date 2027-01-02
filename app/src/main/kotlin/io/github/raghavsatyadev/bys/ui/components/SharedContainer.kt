@@ -1,12 +1,11 @@
 package io.github.raghavsatyadev.bys.ui.components
 
 // Shared-element keys for AppKit's `sharedContainer` container transform
-// (io.github.raghavsatyadev.appkit.nav3).
+// (io.github.raghavsatyadev.appkit.nav).
 
 const val IMPORT_CONTAINER = "import-tile"
 const val REMAINING_CONTAINER = "remaining-tile"
 const val FOUND_HERO_CONTAINER = "found-hero-tile"
-const val FOUND_ACTION_CONTAINER = "found-action-tile"
 const val MANAGE_KEYS_CONTAINER = "manage-keys-tile"
 const val REVIEW_CONTAINER = "review-strip"
 

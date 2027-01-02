@@ -70,8 +70,10 @@ object APIs {
   /** Release dates for up to 50 video ids, keyed by id. */
   suspend fun videoPublishDates(videoIds: List<String>, key: String): Map<String, String> {
     return try {
-      val response =
-        KtorUtil.httpClient.get("$YOUTUBE_VIDEOS_URL&id=${videoIds.joinToString(",")}&key=$key")
+      val encodedIds =
+        videoIds.joinToString(",") { URLEncoder.encode(it, Charsets.UTF_8.displayName()) }
+      val encodedKey = URLEncoder.encode(key.trim(), Charsets.UTF_8.displayName())
+      val response = KtorUtil.httpClient.get("$YOUTUBE_VIDEOS_URL&id=$encodedIds&key=$encodedKey")
       response.body<YoutubeVideoList>().items.associate { it.id to it.snippet.publishedAt }
     } catch (e: CancellationException) {
       throw e
@@ -146,9 +148,8 @@ object APIs {
         HtmlCompat.fromHtml(query, HtmlCompat.FROM_HTML_MODE_LEGACY).toString(),
         Charsets.UTF_8.displayName(),
       )
-    return "$YOUTUBE_SEARCH_URL${
-            encodedQuery
-        }&key=$key"
+    val encodedKey = URLEncoder.encode(key.trim(), Charsets.UTF_8.displayName())
+    return "$YOUTUBE_SEARCH_URL$encodedQuery&key=$encodedKey"
   }
   // endregion
 }
